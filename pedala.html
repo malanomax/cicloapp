@@ -26,6 +26,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 #cv,#gsv,#av{position:absolute;inset:0;width:100%;height:100%}
 #gsv{display:none;z-index:1}#gsv .gp{position:absolute;inset:0;will-change:transform,opacity;transform-origin:50% 52%}
 #av{z-index:2;pointer-events:none}
+#nav{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;z-index:1;background:#eae6df;transition:opacity .25s}
+#navIn{position:absolute;left:-60%;top:-75%;width:220%;height:220%;transform-origin:50% 50%;will-change:transform}
+#navIn .leaflet-container{background:#eae6df}
+#navTag{position:absolute;left:50%;top:calc(var(--topH,58px) + 70px);transform:translateX(-50%);background:rgba(17,20,20,.78);color:#fff;font:700 13px Muli,sans-serif;padding:5px 12px;border-radius:14px}
 #view::after{content:"";position:absolute;inset:auto 0 0 0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:5;pointer-events:none}
 .ov{position:absolute;z-index:10}
 /* barra alta */
@@ -41,7 +45,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 #play{min-width:110px}
 </style>
 <main id="view">
-  <canvas id="cv"></canvas><div id="gsv"></div><canvas id="av" aria-label="Avatar ciclista"></canvas>
+  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navTag">Mappa · qui non ci sono foto della strada</div></div><canvas id="av" aria-label="Avatar ciclista"></canvas>
 
   <style>
   #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
@@ -84,8 +88,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
   </div>
 
   <style>
-  #mapBox{top:calc(var(--topH,58px) + 14px);right:16px;width:240px}#cred{justify-content:flex-end}
-  #map{height:160px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.25);background:#1a2620}
+  #mapBox{top:calc(var(--topH,58px) + 14px);right:16px;width:320px}#cred{justify-content:flex-end}
+  #map{height:230px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.25);background:#1a2620}
   #cred{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11px}#cred .chip{background:rgba(0,0,0,.5);border-radius:8px;padding:2px 8px}
   #msg{z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);max-width:460px;text-align:center;padding:18px 22px;border-radius:12px;border-top:4px solid var(--primario)}
   #msg[hidden],#fin[hidden],#buf[hidden]{display:none}
@@ -143,7 +147,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
   @media(max-width:700px){
     #top{flex-wrap:wrap;row-gap:6px}#top h1{display:none}#top .r{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .sp{display:none}
     #ctl{width:100%;justify-content:space-between}#ctl .w{flex:1 1 100%}#ctl input[type=range]{flex:1}#ctl button{font-size:14px;padding:4px 8px;min-height:34px}
-    #mapBox{width:150px;right:10px}#map{height:96px}#mapBox .leaflet-control-attribution{font-size:8px;line-height:1.2}#cred .chip{font-size:10px;padding:1px 6px}
+    #mapBox{width:200px;right:10px}#map{height:140px}#mapBox .leaflet-control-attribution{font-size:8px;line-height:1.2}#cred .chip{font-size:10px;padding:1px 6px}
     #elevBox{left:8px;right:8px;bottom:6px}#elev{height:58px}#eInfo{font-size:15px;gap:10px}#eInfo span{font-size:11px}
     #pw{left:10px;bottom:96px;width:170px}#pwV{font-size:44px}#pw .p small{font-size:22px}#pw .bolt{width:20px;height:30px}#zl{font-size:11px}.st b{font-size:22px}.st span{font-size:10px;letter-spacing:1px}#stats{gap:10px;margin-top:4px}
     #hrV{font-size:26px}#hr small{font-size:13px}#hrZ{font-size:15px}#hrInfo{display:none}#hr .heart{width:18px;height:16px}
@@ -152,7 +156,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
   }
   @media(max-height:520px){
     #top{padding:4px 10px}#top img{width:28px;height:28px}#top h1{font-size:18px}#ctl button{min-height:32px;padding:3px 8px;font-size:14px}
-    #mapBox{width:170px}#map{height:86px}#mapBox .leaflet-control-attribution{font-size:8px;line-height:1.2}
+    #mapBox{width:210px}#map{height:120px}#mapBox .leaflet-control-attribution{font-size:8px;line-height:1.2}
     #elevBox{left:240px;right:200px;bottom:6px}#elev{height:52px}#eInfo{font-size:14px}#eInfo span{font-size:11px}#hint{display:none}
     #hrInfo,#hrBar{display:none}#hrV{font-size:24px}
     #pw{left:10px;bottom:8px;width:210px}#pwV{font-size:42px}#pw .p small{font-size:20px}.st b{font-size:22px}#stats{margin-top:2px}
@@ -212,14 +216,24 @@ const angDiff=(a,b)=>((a-b+540)%360)-180;
 
 // ---------- Mappa e profilo ----------
 const map=L.map('map',{zoomControl:false,attributionControl:true});
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'}).addTo(map);
-L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#ffffff',weight:8,opacity:.9}).addTo(map);
-const line=L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#f43316',weight:5}).addTo(map);
-const doneLine=L.polyline([],{color:'#ffd23f',weight:5}).addTo(map);let doneM=-1;
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, OpenStreetMap'}).addTo(map);
+L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#ffffff',weight:10,opacity:.95}).addTo(map);
+const line=L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#f43316',weight:6}).addTo(map);
+const doneLine=L.polyline([],{color:'#1f6fff',weight:6}).addTo(map);let doneM=-1;
 L.circleMarker([RAW[0][1],RAW[0][2]],{radius:5,color:'#fff',weight:2,fillColor:'#3ccf6b',fillOpacity:1}).bindTooltip('Partenza').addTo(map);
 L.circleMarker([RAW[RAW.length-1][1],RAW[RAW.length-1][2]],{radius:5,color:'#fff',weight:2,fillColor:'#111414',fillOpacity:1}).bindTooltip('Arrivo').addTo(map);
 map.fitBounds(line.getBounds(),{padding:[20,20]});
-const rider=L.circleMarker([RAW[0][1],RAW[0][2]],{radius:7,color:'#fff',weight:3,fillColor:'#111414',fillOpacity:1}).addTo(map);
+const rider=L.circleMarker([RAW[0][1],RAW[0][2]],{radius:9,color:'#fff',weight:3,fillColor:'#f43316',fillOpacity:1}).addTo(map);
+// Minimappa: durante l'uscita segue il ciclista (zoom 15); un clic passa a tutto il percorso e viceversa
+let mmFollow=true,mmT=0;
+map.on('click',()=>{mmFollow=!mmFollow;if(!mmFollow)map.fitBounds(line.getBounds(),{padding:[14,14]});else mmT=0;});
+// Vista mappa nei tratti senza foto: mappa stradale inclinata, con la direzione di marcia in alto
+let navMap=null,navLn=null,navT=0;
+function navInit(){if(navMap)return;navMap=L.map('navIn',{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,fadeAnimation:false,zoomAnimation:false,inertia:false});
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,keepBuffer:4}).addTo(navMap);
+  L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#ffffff',weight:22,opacity:.9}).addTo(navMap);
+  navLn=L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#f43316',weight:12,opacity:.95}).addTo(navMap);
+  navMap.setView([RAW[0][1],RAW[0][2]],18,{animate:false});}
 const photoLayer=L.layerGroup().addTo(map);
 const gcol=g=>g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b';
 const cum=new Float32Array(sm.length);for(let i=1;i<sm.length;i++)cum[i]=cum[i-1]+Math.max(0,sm[i]-sm[i-1]);const GAIN=cum[cum.length-1];
@@ -229,7 +243,7 @@ function drawElev(){const svg=$('elev'),W=svg.clientWidth||800,H=svg.clientHeigh
   const est=Math.max(4,Math.round(LEN/1500));for(let d=0;d<LEN;d+=est){const d2=Math.min(LEN,d+est);seg+=`<polygon points="${x(d)},${H-14} ${x(d)},${y(sm[d])} ${x(d2)},${y(sm[d2])} ${x(d2)},${H-14}" fill="${gcol(gradeAt(d+2))}"/>`;}
   const tst=LEN>20000?5000:LEN>5000?1000:LEN>1500?250:LEN>600?100:50;let tk='';for(let d=tst;d<LEN;d+=tst)tk+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-14}" y2="${H-10}" class="tl"/>`;
   svg.innerHTML=`<defs><clipPath id="done"><rect id="doneR" x="0" y="0" width="0" height="${H}"/></clipPath></defs><g opacity=".35">${seg}</g><g clip-path="url(#done)">${seg}</g><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" class="tl"/>${tk}<line id="eCur" y1="16" y2="${H-14}" class="cur"/><circle id="eDot" r="5" class="dot"/><g id="ePin"><circle r="11" cy="0" class="pin"/><circle r="6.5" class="pinw"/><circle r="2.6" class="pinh"/></g>`;
-  svg._y=y;svg._x=x;}
+  svg._y=y;svg._x=x;drawCov();}
 new ResizeObserver(drawElev).observe(document.getElementById('elev'));
 
 // ---------- Registro ----------
@@ -304,12 +318,13 @@ async function search_(){
   computeGaps();
   if(photos.length&&gaps.length){
     log('Tratti senza foto: '+gaps.map(g=>g[0]+'–'+g[1]+' m').join(', '));
-    if(key){try{await startGoogle(key,gaps,true);}catch(e){log('Google per i buchi: '+e.message);}}
+    if(key){try{await startGoogle(key,gaps,true);gFill();}catch(e){log('Google per i buchi: '+e.message);}}
     else log('Metti una chiave Google per riempire i buchi con Street View');
   }
-  if(!photos.length){source='Mappa satellitare';$('msg').hidden=false;$('msg').innerHTML='Nessuna foto stradale trovata qui con le fonti provate.<br>Uso la <b>vista satellitare</b> come ripiego. Prova con un token Mapillary o una chiave Google.';}
-  else{$('msg').hidden=true;log(`${source}: ${photos.length} foto, copertura stimata ${coverage(photos)}%`);photos.forEach(p=>{p.img=new Image();p.img.src=p.url;p.img.decode().then(()=>{p.ready=true;}).catch(()=>{p.fail=true;});});}
+  if(!photos.length&&mode!=='google'){source='Mappa';}
+  if(photos.length){log(`${source}: ${photos.length} foto, copertura stimata ${coverage(photos)}%`);photos.forEach(p=>{p.img=new Image();p.img.src=p.url;p.img.decode().then(()=>{p.ready=true;}).catch(()=>{p.fail=true;});});}
   $('srcChip').innerHTML='Fonte: <b>'+esc(source)+(mode==='hybrid'?' + Google nei buchi':'')+'</b>';
+  await covSummary();
 }
 
 // ---------- Percorsi lunghi (oltre 600 m): foto Mapillary a tratti di 250 m, immagini caricate solo vicino al ciclista ----------
@@ -322,7 +337,7 @@ function lzLoad(p){const img=new Image();p.img=img;p.fail=false;p.ready=false;lz
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+1500)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
   if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
-  const a=Math.max(0,Math.min(lzIdx(dist-40),lzIdx(dist)-1)),b=lzIdx(dist+800),want=[];
+  const a=lzIdx(dist-40),b=lzIdx(dist+800),want=[];
   for(let k=a;k<b;k++)if(!photos[k].img)want.push(photos[k]);
   const pr=q=>q.s<dist?(dist-q.s)*0.5:q.s-dist; // prima la foto attuale e quelle subito davanti
   want.sort((x,y)=>pr(x)-pr(y));
@@ -330,20 +345,20 @@ function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
 }
 async function searchLong(){
   const my=++longRun;
-  saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;gOk=null;longRes=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;$('cv').style.display='block';covTo=0;
+  saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;gOk=null;gDone=null;longRes=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;$('cv').style.display='block';covTo=0;
   const want=$('src').value,tok=$('mlyTok').value.trim(),key=$('gKey').value.trim();
   $('msg').hidden=false;$('msg').textContent='Cerco le foto lungo il percorso ('+fmtD(LEN)+')…';
   const CHL=[];for(let a=0;a<LEN;a+=250)CHL.push([a,Math.min(LEN,a+250)]);
   if(tok&&(want==='auto'||want==='mapillary')){
     log(`Percorso lungo: cerco le foto Mapillary a tratti di 250 m (${CHL.length} tratti)`);
-    const res=new Array(CHL.length),taken=new Uint8Array(CHL.length);longRes=res;let done=0,err=0;
+    const res=new Array(CHL.length),taken=new Uint8Array(CHL.length),rt=new Uint8Array(CHL.length);longRes=res;let done=0,err=0;
     const merge=()=>{let k=0;while(k<CHL.length&&res[k])k++;covTo=k<CHL.length?CHL[k][0]:LEN;const all=[];for(const r of res)if(r)all.push(...r);all.sort((x,y)=>x.s-y.s);
       const old=new Map(photos.map(p=>[p.url,p]));photos=all.map(p=>old.get(p.url)||p);source='Mapillary';computeGaps();
       CHL.forEach(([a,b],q)=>{if(!res[q])for(let d=Math.ceil(a);d<=Math.min(LEN,Math.floor(b));d++)gapW[d]=0;}); // tratti non ancora cercati: non sono buchi
       lzT=0;$('srcChip').innerHTML='Fonte: <b>Mapillary</b>'+(done<CHL.length?` · ricerca ${Math.round(done/CHL.length*100)}%`:'');};
     const pick=()=>{const s0=Math.max(0,Math.floor(dist/250));for(let k=s0;k<CHL.length;k++)if(!taken[k])return k;for(let k=0;k<s0;k++)if(!taken[k])return k;return -1;};
     const work=async()=>{while(my===longRun){const k=pick();if(k<0)break;taken[k]=1;const[a,b]=CHL[k];
-      try{res[k]=fitToTrack(await fromMapillary(tok,boxOf(a,b)),a,b);}catch(e){res[k]=[];err++;}
+      try{res[k]=fitToTrack(await fromMapillary(tok,boxOf(a,b)),a,b);}catch(e){if(!rt[k]){rt[k]=1;taken[k]=0;await new Promise(r=>setTimeout(r,1500));continue;}res[k]=[];err++;}
       done++;merge();}};
     await Promise.all([work(),work(),work(),work()]);
     if(my!==longRun)return;
@@ -351,30 +366,77 @@ async function searchLong(){
     log(`Mapillary: ${photos.length} foto utili, copertura stimata ${Math.round((1-gl/(LEN+1))*100)}%`+(err?` · ${err} tratti con errore`:''));
   }else if(!tok)log('Mapillary saltato: manca il token');
   if(key&&(want==='auto'||want==='google')){
-    const hyb=photos.length>0&&want!=='google',rng=hyb?gaps:[[0,LEN]];
-    if(rng.length){if(hyb)log('Tratti senza foto Mapillary: '+gaps.length+', li riempio con Google Street View');
-      try{await startGoogle(key,rng,hyb,{step:15,cap:900,par:6});}catch(e){log('Google: '+e.message);}
-      if(my!==longRun)return;
-      gOk=new Uint8Array(LEN+1);for(const g of gList)for(let d=Math.max(0,Math.floor(g.s-10));d<=Math.min(LEN,g.s+30);d++)gOk[d]=1;}
+    const hyb=photos.length>0&&want!=='google';
+    if(hyb){if(gaps.length){log('Tratti senza foto Mapillary: '+gaps.length+', li riempio con Google Street View man mano che pedali (4 km davanti)');
+      try{await loadG(key);gList=[];gSv=null;gReq=0;gOk=new Uint8Array(LEN+1);gDone=new Uint8Array(Math.ceil(LEN/100)+1);await gSample();if(my!==longRun)return;await gMore(true);}catch(e){log('Google: '+e.message);}}}
+    else{try{await startGoogle(key,[[0,LEN]],false,{step:15,cap:900,par:6});}catch(e){log('Google: '+e.message);}
+      if(my!==longRun)return;gFill();}
   }else if(!key&&gaps.length)log('Metti una chiave Google per riempire i buchi con Street View');
-  if(!photos.length&&mode!=='google'){source='Mappa satellitare';$('msg').hidden=false;$('msg').innerHTML='Nessuna foto stradale trovata qui con le fonti provate.<br>Uso la <b>vista satellitare</b> come ripiego.';}
-  else $('msg').hidden=true;
+  if(!photos.length&&mode!=='google')source='Mappa';
+  await covSummary();
   if(mode!=='google')$('srcChip').innerHTML='Fonte: <b>'+esc(source)+(mode==='hybrid'?' + Google nei buchi':'')+'</b>';
 }
 
 // ---------- Google Street View (modalità con chiave) ----------
 let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gReady=[false,false],gPovH=[null,null];
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
+let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
+var covSrc=null,gEst=null;
+// Stima della copertura Google nei buchi: un controllo ogni 500 m (poche richieste), per il riepilogo prima di partire
+async function gSample(){gEst=new Uint8Array(LEN+1);const pts=[];
+  for(const[a,b]of gaps){if(b-a<20)continue;for(let d=a+Math.min(60,(b-a)/2);d<b;d+=500)pts.push(Math.round(d));}
+  if(!pts.length)return;gReq+=pts.length;const sv=gSv||(gSv=new google.maps.StreetViewService());const hit=new Set();
+  const one=async d=>{const q=at(d);try{await sv.getPanorama({location:{lat:q.lat,lng:q.lon},radius:25,source:google.maps.StreetViewSource.OUTDOOR});hit.add(d);}catch(e){}};
+  for(let k=0;k<pts.length;k+=6)await Promise.all(pts.slice(k,k+6).map(one));
+  for(const[a,b]of gaps){const ps=pts.filter(d=>d>=a&&d<=b);if(!ps.length)continue;let j=0;
+    for(let d=a;d<=b;d++){while(j<ps.length-1&&Math.abs(ps[j+1]-d)<=Math.abs(ps[j]-d))j++;if(hit.has(ps[j]))gEst[d]=1;}}}
+// Riepilogo della copertura prima di partire + striscia colorata sotto l'altimetria
+async function covSummary(){const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Array(N);
+  for(const[a,b]of gaps)for(let d=Math.max(0,a);d<=Math.min(LEN,b);d++)gm[d]=1;
+  let m=0,g=0,n=0;
+  for(let d=0;d<N;d++){let v;if(!photos.length)v=mode==='google'?2:3;else if(!gm[d])v=1;else if((gOk&&gOk[d])||(gEst&&gEst[d]))v=2;else v=3;src[d]=v;if(v===1)m++;else if(v===2)g++;else n++;}
+  covSrc=src;drawCov();const pc=x=>Math.round(x/N*100);
+  const txt=`Mapillary ${pc(m)}% · Google ${gEst?'~':''}${pc(g)}% · mappa ${pc(n)}%`;
+  log('Copertura foto: '+txt);
+  if(!running){$('msg').hidden=false;$('msg').innerHTML=`<b>Copertura foto del percorso</b><br>${txt}<br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: <b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b> · <b style="color:#9aa3a8">mappa</b></span><br>Premi <b>Pedala</b> per partire`;}}
+function drawCov(){const svg=document.getElementById('elev');if(!covSrc||!svg||!svg._x)return;const o=svg.querySelector('#covG');if(o)o.remove();
+  const vb=(svg.getAttribute('viewBox')||'0 0 800 90').split(' ').map(Number),W=vb[2],H=vb[3],col=['','#3ccf6b','#3f8cff','#9aa3a8'];let out='',st=0;
+  for(let d=1;d<=LEN+1;d++){if(d===LEN+1||covSrc[d]!==covSrc[st]){out+=`<rect x="${(st/LEN*W).toFixed(1)}" y="${H-9}" width="${Math.max(.6,(d-st)/LEN*W).toFixed(1)}" height="5" fill="${col[covSrc[st]]}"/>`;st=d;}}
+  svg.insertAdjacentHTML('beforeend',`<g id="covG">${out}</g>`);}
+function gFill(){gOk=gOk||new Uint8Array(LEN+1);for(const g of gList)for(let d=Math.max(0,Math.floor(g.s-10));d<=Math.min(LEN,g.s+30);d++)gOk[d]=1;}
+function gapIn(A,B){for(let d=Math.max(0,Math.floor(A));d<=Math.min(LEN,B);d+=5)if(gapW[d]>0.5)return true;return false;}
+// Percorsi lunghi: cerco i panorami Google solo nei buchi dei prossimi 4 km, a blocchi di 100 m, e vado avanti mentre si pedala
+async function gMore(force){
+  if(!gDone||gBusy)return;const now=performance.now();if(!force&&now-gT<1000)return;gT=now;
+  const b0=Math.max(0,Math.floor((dist-100)/100)),b1=Math.min(gDone.length-1,Math.floor((dist+4000)/100)),take=[];
+  for(let b=b0;b<=b1&&take.length<15;b++)if(!gDone[b])take.push(b);
+  if(!take.length)return;
+  if(gReq>=GCAP){take.forEach(b=>gDone[b]=1);log('Google: raggiunto il limite di '+GCAP+' richieste per questa uscita');return;}
+  gBusy=true;const my=longRun;
+  try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of gaps){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
+    const n0=gList.length;if(rng.length)await gQuery(rng,{step:15,par:6,near:true});
+    if(my!==longRun)return;
+    if(gList.length>n0){gFill();if(!gPano)gShow(true);}
+  }catch(e){log('Google: '+e.message);}finally{gBusy=false;}}
 async function startGoogle(key,ranges,hybrid,o){
-  await loadG(key);o=o||{};const st=o.step||8,par=o.par||1;
-  const sv=new google.maps.StreetViewService();gList=[];
+  await loadG(key);o=o||{};gList=[];gSv=null;
+  await gQuery(ranges,o);
+  log(`Google: ${gList.length} panorami lungo il percorso`);
+  if(!gList.length)throw new Error('nessun panorama Google qui');
+  gShow(hybrid);
+}
+async function gQuery(ranges,o){
+  const st=o.step||8,par=o.par||1;
+  const sv=gSv||(gSv=new google.maps.StreetViewService());
   const dq=[];for(const[a,b]of ranges)for(let d=Math.max(0,a-10);d<=Math.min(LEN,b+10);d+=st)dq.push(d);
   if(o.cap&&dq.length>o.cap){dq.length=o.cap;log(`Google: per non esagerare con le richieste cerco i panorami fino a ${fmtD(dq[dq.length-1])}`);}
+  gReq+=dq.length;
   const one=async d=>{const p=at(d);
     try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;gList.push({id,s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){}};
   for(let k=0;k<dq.length;k+=par)await Promise.all(dq.slice(k,k+par).map(one));
-  gList.sort((a,b)=>a.s-b.s);log(`Google: ${gList.length} panorami lungo il percorso`);
-  if(!gList.length)throw new Error('nessun panorama Google qui');
+  gList.sort((a,b)=>a.s-b.s);
+}
+function gShow(hybrid){
   if(hybrid){mode='hybrid';$('gsv').style.display='block';$('gsv').style.opacity=0;}
   else{mode='google';source='Google Street View';$('cv').style.display='none';$('gsv').style.display='block';$('msg').hidden=true;}
   const box=$('gsv');box.innerHTML='<div class="gp"></div><div class="gp"></div>';
@@ -427,7 +489,12 @@ const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
 let hs=null,lastR=0;
 function render(){
   const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
-  if(LONG)lazyImgs();
+  if(LONG){lazyImgs();if(gDone)gMore();}
+  {const dd=Math.round(dist);let nw=0;
+   if(mode!=='google'&&!photoBusy){if(!photos.length)nw=1;else nw=gapW[dd]*(mode==='hybrid'?(gOk?1-gOk[dd]:0):1);}
+   const nv=$('nav');nv.style.opacity=nw.toFixed(3);
+   if(nw>0.01){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
+     $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   if((mode==='google'||mode==='hybrid')&&gPano){
     const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1);
@@ -464,7 +531,7 @@ function render(){
     if(b.ready)drawPhoto(b,z/(1+k),sstep(0.15,0.95,p),head); // la successiva parte "più lontana" e arriva a scala 1: nessuno scatto
   }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*0.5,1,head);if(p>=1){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
   const inGap=gapW[Math.round(dist)]>0.5;
-  if(inGap&&mode!=='hybrid'){cx.fillStyle='rgba(11,18,15,.5)';cx.fillRect(0,0,W,H);cx.fillStyle='#eef5f0';cx.font=`600 ${Math.round(H/22)}px Inter,sans-serif`;cx.textAlign='center';cx.fillText('Tratto senza foto: '+source+' non copre questo pezzo',W/2,H*0.12);}
+  // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
 }
 const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
@@ -484,6 +551,7 @@ function ui(){hrUi();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=it(Math.max(-10,Math.min(20,gr)))+'%';
   $('dv').textContent=Math.round(dist)+' m';$('left').textContent=fmtD(LEN);$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
+  if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],Math.max(map.getZoom()<12?15:map.getZoom(),14),{animate:true,duration:.6});}}
   const dstp=Math.max(2,Math.round(LEN/1500)),dm=Math.round(dist/dstp)*dstp;if(dm!==doneM){doneM=dm;doneLine.setLatLngs(S.slice(0,dm+1).filter((q,k)=>k%dstp===0).map(q=>[q.lat,q.lon]));}
   const svg=$('elev');if(svg._x){const X=svg._x(dist),Y=svg._y(sm[Math.round(dist)]);const c=$('eCur'),d=$('eDot'),dr=$('doneR'),pn=$('ePin');if(c){c.setAttribute('x1',X);c.setAttribute('x2',X);d.setAttribute('cx',X);d.setAttribute('cy',Y);dr.setAttribute('width',X);pn.setAttribute('transform',`translate(${X},12)`);}}
 }
@@ -606,9 +674,10 @@ let holdSince=0,waitTxt='';
 function needWait(){waitTxt='';
   if(mode==='google')return false;
   if(LONG&&longRes){const k=Math.floor(dist/250),k2=Math.floor(Math.min(LEN-1,dist+250)/250);if(!longRes[k]||!longRes[k2])return true;}
+  if(LONG&&gDone){const b0=Math.floor(dist/100),b1=Math.floor(Math.min(LEN-1,dist+250)/100);for(let b=b0;b<=b1;b++)if(!gDone[b]&&gapIn(b*100,b*100+100))return true;}
   if(!photos.length)return false;
   let tot=0,ok=0;
-  for(let k=Math.max(0,lzIdx(dist)-1);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
+  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
   waitTxt=tot?` ${ok}/${tot}`:'';return ok<tot;}
 function holdTick(){const w=needWait(),now=performance.now();
   if(!w){if(holdSince){holdSince=0;$('buf').hidden=true;}return false;}

@@ -419,7 +419,7 @@ function preview(poly,badge){if(!poly||poly.length<2)return`<div class="pv"><spa
   let z=16;while(z>3){const w=lon2x(d,z)-lon2x(c,z),h=lat2y(a,z)-lat2y(b,z);if(w<=TW*0.84&&h<=TH*0.78)break;z--;}
   const x0=(lon2x(c,z)+lon2x(d,z))/2-TW/2,y0=(lat2y(b,z)+lat2y(a,z))/2-TH/2;let im='';
   for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+TW)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+TH)/256);ty++)
-    im+=`<img loading="lazy" decoding="async" alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}" style="left:${((tx*256-x0)/TW*100).toFixed(2)}%;top:${((ty*256-y0)/TH*100).toFixed(2)}%;width:${(25600/TW).toFixed(2)}%;height:${(25600/TH).toFixed(2)}%">`;
+    im+=`<img loading="lazy" decoding="async" alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${ty}/${tx}" style="left:${((tx*256-x0)/TW*100).toFixed(2)}%;top:${((ty*256-y0)/TH*100).toFixed(2)}%;width:${(25600/TW).toFixed(2)}%;height:${(25600/TH).toFixed(2)}%">`;
   const st=Math.max(1,Math.floor(poly.length/150));const pts=poly.filter((_,i)=>i%st===0||i===poly.length-1).map(([la,lo])=>(lon2x(lo,z)-x0).toFixed(1)+','+(lat2y(la,z)-y0).toFixed(1));
   const f=pts[0].split(','),l=pts[pts.length-1].split(',');
   return`<div class="pv">${im}<svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true"><rect width="${TW}" height="${TH}" fill="rgba(0,0,0,.2)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><polyline points="${pts.join(' ')}" fill="none" stroke="#f43316" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f[0]}" cy="${f[1]}" r="5" fill="#3ccf6b" stroke="#fff" stroke-width="2"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#111414" stroke="#fff" stroke-width="2"/></svg><span class="tag">${badge}</span></div>`;}
@@ -514,8 +514,7 @@ $('gpxFile').addEventListener('change',e=>{importFiles([...e.target.files]);e.ta
 // ---------- dettaglio ----------
 let map=null,mLayer=null,T=null,ST=null;
 function ensureMap(){if(map)return;map=L.map('map',{zoomControl:true,attributionControl:true});
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'}).addTo(map);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.85}).addTo(map);mLayer=L.layerGroup().addTo(map);}
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, OpenStreetMap'}).addTo(map);mLayer=L.layerGroup().addTo(map);}
 async function streams(x){
   if(x.raw)return x.raw;
   const path=x.fonte==='att'?`/activities/${x.id}/streams?keys=latlng,altitude,distance&key_by_type=true`:`/routes/${x.id}/streams`;
