@@ -73,6 +73,7 @@ label.s input,label.s select{width:100%;font-size:17px}
 #active{flex:none;display:flex;gap:8px;flex-wrap:wrap}#active[hidden],#quick[hidden],#fRaggio[hidden],#more label[hidden]{display:none}
 .af{font-family:inherit;font-style:normal;text-transform:none;letter-spacing:0;font-weight:700;font-size:15px;min-height:36px;padding:4px 12px;border-radius:18px;background:rgba(244,51,22,.16);border:1px solid var(--primario)}.af span{margin-left:6px;color:var(--primario);font-weight:800}.af.all{background:var(--primario)}
 .itemw{position:relative;display:flex}.itemw>.item{flex:1}
+.del.rm{font-size:16px;font-weight:800;color:#fff}
 .del{position:absolute;top:8px;right:8px;z-index:2;min-height:38px;width:38px;padding:0;border-radius:50%;background:rgba(10,12,12,.82);border:1px solid #4a5353;font-size:18px;font-style:normal}
 .del:hover{background:var(--primario);border-color:var(--primario)}
 .ride{position:relative;padding-right:52px!important;grid-template-columns:74px 1fr!important;gap:10px!important}.ride .del{top:10px;right:8px}.ride .w{white-space:nowrap;font-size:22px!important}.ride .k{flex-wrap:wrap;column-gap:12px!important;font-size:21px!important}.ride .k span{white-space:nowrap}
@@ -319,7 +320,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 function undoToast(t,undo){toast(t+' <button type="button" id="undoBtn">Annulla</button>',7000);$('undoBtn').onclick=()=>{undo();$('toast').hidden=true;render();};}
 function delArchivio(key){const A=archivio(),i=A.findIndex(x=>x.key===key);if(i<0)return;const [r]=A.splice(i,1);ls.set('cicloapp.archivio',A);
   if(sel&&sel.key===key){sel=null;T=null;document.body.classList.remove('det');$('detBody').hidden=true;$('detPh').hidden=false;}
-  render();undoToast(`Eliminato <b>${esc(r.nome)}</b> dall’archivio.`,()=>{const B=archivio();B.splice(Math.min(i,B.length),0,r);ls.set('cicloapp.archivio',B);});}
+  render();undoToast(r.fonte==='gpx'?`Eliminato <b>${esc(r.nome)}</b> dall’archivio.`:`Tolto <b>${esc(r.nome)}</b> dall’archivio (su Strava resta).`,()=>{const B=archivio();B.splice(Math.min(i,B.length),0,r);ls.set('cicloapp.archivio',B);});}
 function delUscita(data){const U=uscite(),i=U.findIndex(u=>u.data===data);if(i<0)return;const [r]=U.splice(i,1);ls.set('cicloapp.uscite',U);
   render();undoToast('Uscita eliminata.',()=>{const V=uscite();V.splice(Math.min(i,V.length),0,r);ls.set('cicloapp.uscite',V);});}
 function toast(t,ms=4200){const el=$('toast');el.innerHTML=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,ms);}
@@ -447,7 +448,7 @@ function preview(poly,badge){if(!poly||poly.length<2)return`<div class="pv"><spa
   const st=Math.max(1,Math.floor(poly.length/150));const pts=poly.filter((_,i)=>i%st===0||i===poly.length-1).map(([la,lo])=>(lon2x(lo,z)-x0).toFixed(1)+','+(lat2y(la,z)-y0).toFixed(1));
   const f=pts[0].split(','),l=pts[pts.length-1].split(',');
   return`<div class="pv">${im}<svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true"><rect width="${TW}" height="${TH}" fill="rgba(0,0,0,.2)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><polyline points="${pts.join(' ')}" fill="none" stroke="#f43316" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f[0]}" cy="${f[1]}" r="5" fill="#3ccf6b" stroke="#fff" stroke-width="2"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#111414" stroke="#fff" stroke-width="2"/></svg><span class="tag">${badge}</span></div>`;}
-function cardArc(x){return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del" data-del="${esc(x.key)}" title="Elimina dall’archivio" aria-label="Elimina ${esc(x.nome||'percorso')} dall’archivio">🗑</button></div>`;}
+function cardArc(x){const g=x.fonte==='gpx',t=g?'Elimina dall’archivio':'Togli dall’archivio (resta su Strava)';return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del${g?'':' rm'}" data-del="${esc(x.key)}" title="${t}" aria-label="${t}: ${esc(x.nome||'percorso')}">${g?'🗑':'✕'}</button></div>`;}
 function card(x){const badge=x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>';
   return`<button type="button" class="item" role="listitem" data-key="${esc(x.key)}" aria-current="${sel&&sel.key===x.key}">${preview(x.poly,badge)}<div class="b"><div class="t">${esc(x.nome||'Senza nome')}</div><div class="m">${esc(fmtData(x.data))}${x.virt?' · virtuale':''}</div>
   <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
@@ -464,7 +465,7 @@ function render(err){
   drawActive();const L=sortL(applyFilters(all));
   $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':'Percorsi salvati in questo browser';
   $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
-  let h=L.map(x=>tab==='arc'&&x.fonte==='gpx'?cardArc(x):tab==='arc'?`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}</div>`:card(x)).join('');
+  let h=L.map(x=>tab==='arc'?cardArc(x):card(x)).join('');
   if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':'Nessun percorso trovato.'}</div>`;
   if(tab==='arc'){const U=uscite();if(U.length)h+=`<h3 class="sec d">Uscite fatte</h3>`+U.slice().reverse().map(u=>`<div class="ride" role="listitem"><button type="button" class="del" data-delu="${esc(u.data)}" title="Elimina questa uscita" aria-label="Elimina l’uscita del ${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}">🗑</button><div class="w">${Math.round(u.wmed||0)} W<div class="note" style="font-style:normal;font-family:inherit;font-weight:600">media</div></div><div><div class="t" style="font-weight:800;font-size:17px">${esc(u.nome)}</div><div class="note" style="font-size:14px">${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}${u.strava?' · <span class="badge s">su Strava</span>':''}</div><div class="k" style="display:flex;gap:16px;font:italic 800 26px/1.1 var(--display)"><span>${it(u.dist/1000,1)}<small style="font-size:14px;color:var(--mut)"> km</small></span><span>${fmtDur(u.dur)}</span><span>${it(u.kmh||0)}<small style="font-size:14px;color:var(--mut)"> km/h</small></span></div></div></div>`).join('');}
   list.innerHTML=h;
@@ -546,7 +547,7 @@ async function streams(x){
   const ll=(j.latlng||{}).data||[],al=(j.altitude||{}).data||[],di=(j.distance||{}).data||[];
   if(ll.length<2)throw new Error('questo percorso non ha la traccia GPS');
   return resample(ll.map((p,i)=>({lat:p[0],lon:p[1],ele:al[i]??0,d:di.length===ll.length?di[i]:null})));}
-async function select(x){sel=x;$('delBtn').hidden=!archivio().some(a=>a.key===x.key&&a.fonte==='gpx');document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
+async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('delBtn').hidden=!(tab==='arc'&&ax);if(ax)$('delBtn').textContent=ax.fonte==='gpx'?'🗑 Elimina dall’archivio':'✕ Togli dall’archivio (resta su Strava)';}document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
   $('detPh').hidden=true;$('detBody').hidden=false;
   $('dNome').textContent=x.nome||'Senza nome';$('dSub').innerHTML=(x.fonte==='att'?'Uscita Strava':x.fonte==='per'?'Percorso Strava':x.fonte==='gpx'?'File GPX':'Archivio')+(x.data?' · '+esc(fmtData(x.data)):'');
   $('dDist').textContent=it(x.dist/1000);$('dGain').textContent=Math.round(x.gain||0);$('dTime').textContent=fmtDur(x.dur);$('dMax').textContent='…';
