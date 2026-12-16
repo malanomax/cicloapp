@@ -82,8 +82,59 @@
     return { mapillary: j.mapillary || '', google: j.google || '' };
   }
 
+
+  // ---------- Segmenti preferiti (⭐) dell'atleta ----------
+  // Li leggo da /segments/starred e li tengo nel browser (cicloapp.segmenti) per 6 ore.
+  const SKEY = 'cicloapp.segmenti';
+  function segCache() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
+  function prOf(s) {
+    const e = s.athlete_pr_effort || {}, st = s.athlete_segment_stats || {};
+    return { pr: e.pr_elapsed_time || e.elapsed_time || st.pr_elapsed_time || null, prData: e.start_date_local || e.pr_date || st.pr_date || null };
+  }
+  async function stellati(force) {
+    const a = (leggi() || {}).athlete || {}, c = segCache();
+    if (!force && c && c.athlete === (a.id || null) && Date.now() - c.t < 6 * 3600 * 1000) return c.list;
+    const list = [];
+    for (let page = 1; page <= 5; page++) {
+      const j = await api('/segments/starred?per_page=200&page=' + page);
+      for (const s of j) {
+        if (s.activity_type && s.activity_type !== 'Ride') continue;
+        if (!s.start_latlng || !s.end_latlng || !s.start_latlng.length) continue;
+        list.push(Object.assign({ id: s.id, nome: s.name, len: s.distance, avg: s.average_grade, max: s.maximum_grade,
+          dislivello: Math.max(0, (s.elevation_high || 0) - (s.elevation_low || 0)), cat: s.climb_category || 0,
+          start: s.start_latlng, end: s.end_latlng }, prOf(s)));
+      }
+      if (j.length < 200) break;
+    }
+    try { localStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), athlete: a.id || null, list })); } catch (e) {}
+    return list;
+  }
+  // Trova i segmenti dentro una traccia T = [[metri, lat, lon, quota], ...] (punti ogni 10 m circa).
+  // Un segmento c'è se la traccia passa a meno di 40 m dalla sua partenza e poi dal suo arrivo,
+  // con una distanza tra i due simile a quella del segmento.
+  function nelPercorso(T, list) {
+    if (!T || T.length < 2 || !list || !list.length) return [];
+    const kx = Math.cos(T[0][1] * Math.PI / 180) * 111320, ky = 110540;
+    const d2 = (p, q) => { const x = (p[2] - q[1]) * kx, y = (p[1] - q[0]) * ky; return x * x + y * y; };
+    const out = [];
+    for (const s of list) {
+      let best = null;
+      for (let i = 0; i < T.length; i++) {
+        if (d2(T[i], s.start) > 1600) continue;
+        // il punto più vicino alla partenza in questo passaggio
+        let bi = i; while (i + 1 < T.length && d2(T[i + 1], s.start) <= 1600) { i++; if (d2(T[i], s.start) < d2(T[bi], s.start)) bi = i; }
+        const lo = T[bi][0] + s.len * 0.85 - 40, hi = T[bi][0] + s.len * 1.2 + 60;
+        let bj = -1, bd = 1e9;
+        for (let j = bi + 1; j < T.length && T[j][0] <= hi; j++) { if (T[j][0] < lo) continue; const q = d2(T[j], s.end); if (q < bd) { bd = q; bj = j; } }
+        if (bj > 0 && bd <= 1600) { best = { bi, bj }; break; }
+      }
+      if (best) out.push(Object.assign({}, s, { da: T[best.bi][0], a: T[best.bj][0] }));
+    }
+    return out.sort((x, y) => x.da - y.da);
+  }
+
   window.CicloStrava = {
-    profilo, chiavi,
+    profilo, chiavi, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
     collega, token, api,
     stato: () => leggi(),
     scollega: () => scrivi(null),
