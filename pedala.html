@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-16-2330';
+var CICLOAPP_BUILD='2026-12-16-2340';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -220,7 +220,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-16-2330"></script>
+<script src="cicloapp-strava.js?v=2026-12-16-2340"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -644,8 +644,8 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
 // Prima di partire si presenta di fronte; con «Pedala» si gira, si ferma un attimo di profilo e poi parte.
 let avTick=()=>{};
 let avIntro=0;          // 1 = sta girando: la pedalata parte quando ha finito
-let avFront=true;       // all'apertura (e dopo «Da capo») si mostra di fronte
-function avStart(){if(avFront&&window.THREE&&avTick.on!==false){avIntro=1;}}
+let avFront=true,avP=1.5; // avP: posa da fermo (vedi avTick)
+function avStart(){}
 if(window.THREE){
   const T=THREE,avc=$('av');
   const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -746,16 +746,18 @@ if(window.THREE){
   let crank=0,wa=0,roll=0,bob=0,prevH=null,on=true,yaw=Math.PI,introT=0,idle=0,fpsT=0,fpsN=0;
   const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
   avTick=(dt)=>{
-    if(!on){rd.clear();$('tag').hidden=true;if(avIntro){avIntro=0;avFront=false;}return;}$('tag').hidden=false;
+    if(!on){rd.clear();$('tag').hidden=true;avIntro=0;avP=0;return;}$('tag').hidden=false;
     // qualità automatica: se il PC fatica (meno di ~45 fotogrammi al secondo) abbasso la risoluzione dell'avatar
     fpsT+=dt;fpsN++;if(fpsT>2){const fps=fpsN/fpsT;fpsT=0;fpsN=0;if(fps<45&&pr>0.75){pr=Math.max(0.75,pr-0.25);rd.setPixelRatio(pr);resize();log('Avatar: risoluzione ridotta ('+pr+'x) per tenere fluida la pedalata');}}
-    // presentazione: fermo di lato con un piede a terra → sale sul pedale → si gira da dietro, poi parte
-    let st=0; // 1 = in piedi con il piede a terra, 0 = in sella
-    if(avIntro){introT+=dt;const t=introT;
-      if(t<0.7){st=1-ease(t/0.7);yaw=Math.PI/2;}else if(t<1.5){yaw=Math.PI/2*(1-ease((t-0.7)/0.8));}else{yaw=0;avIntro=0;avFront=false;introT=0;}}
-    else if(avFront&&!running&&dist<1){yaw=Math.PI/2;st=1;crank=-0.94;}else{yaw=0;avFront=false;}
+    // fermo ↔ pedala: avP = 0 in sella da dietro, 0,8 di lato in sella, 1,5 di lato col piede a terra.
+    // Fermo (all'inizio, in pausa, a fine uscita): si gira di lato e mette giù il piede. Pedala: toglie il piede, si gira, parte.
+    if(running){avP=Math.max(0,avP-dt);}else{avP=Math.min(1.5,avP+dt);
+      if(avP<0.95){let dc=((-0.94-crank)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;crank+=dc*Math.min(1,dt*5);}else crank=-0.94;}
+    avIntro=running&&avP>0?1:0;
+    let st=0;
+    if(avP<=0.8)yaw=Math.PI/2*ease(avP/0.8);else{yaw=Math.PI/2;st=ease((avP-0.8)/0.7);}
     root.rotation.y=yaw;
-    const moving=!avIntro&&!avFront;
+    const moving=avP<=0&&running;
     const cad=moving&&v>0.5?Math.max(65,Math.min(105,72+watt/12)):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
     spR.rotation.x=-wa;spF.rotation.x=-wa;
     const h=headAt(dist+4);if(prevH===null)prevH=h;const turn=angDiff(h,prevH)/Math.max(dt,1e-3);prevH=h;
