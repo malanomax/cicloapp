@@ -37,7 +37,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,.item:focus-visibl
 #who img{width:38px;height:38px;border-radius:50%;border:2px solid var(--strava);object-fit:cover}
 #who .wn{font:italic 800 22px/1 var(--display);text-transform:uppercase}#who .wv{font-size:14px;color:var(--mut)}#who .wv b{color:#fff}
 #athPop{position:fixed;top:66px;right:18px;z-index:1000;width:min(380px,calc(100vw - 36px));border-radius:12px;border-top:4px solid var(--primario);padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-#athPop[hidden]{display:none}#athPop h2{margin:0;font-size:24px}#athPop p{margin:0;color:var(--mut);font-size:14px}
+#athPop[hidden]{display:none}
+#athPop{width:min(520px,calc(100vw - 36px));max-height:calc(100vh - 90px);overflow:auto}
+#zoneBox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){#zoneBox{grid-template-columns:1fr}}
+.zc{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.zc h3{margin:0 0 2px;font-size:18px;display:flex;align-items:baseline;gap:6px}.zc h3 .big{font-size:26px;color:#fff;margin-left:auto}
+.zc .src{font-size:11px;color:var(--mut);margin-bottom:6px}
+.zc table{width:100%;border-collapse:collapse;font-size:13px}.zc td{padding:3px 2px;border-top:1px solid rgba(255,255,255,.06)}
+.zc td:first-child{width:12px}.zc .dot{display:inline-block;width:10px;height:10px;border-radius:3px}.zc td.v{text-align:right;color:#fff;font-weight:700;white-space:nowrap}
+.zc .sub{font-size:12px;color:var(--mut);margin-top:6px}#athPop h2{margin:0;font-size:24px}#athPop p{margin:0;color:var(--mut);font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 label.s{display:flex;flex-direction:column;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mut);gap:5px;flex:1 1 90px}
 label.s input,label.s select{width:100%;font-size:17px}
@@ -220,7 +229,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
   <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
   <div class="row"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
   <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label></div>
-  <div id="hrInfo" class="note" style="font-size:13px"></div>
+  <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
   <div id="stBox" style="display:grid;gap:10px"></div>
   <button type="button" class="ghost" id="toHome">Esci (schermata iniziale)</button>
 </div>
@@ -346,7 +355,21 @@ function trackStats(T){const e=smoothEle(T);let g=0,mx=0;for(let i=1;i<T.length;
 
 // ---------- Strava: stato e collegamento ----------
 const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg>';
-function drawChip(){const _p=ls.get('cicloapp.profilo',null);$('hrInfo').innerHTML=_p&&CicloStrava.stato()?'<b style="color:#ff6b6b">♥ Cuore (da Strava)</b><br>'+hrLine(_p):'';const a=CicloStrava.atleta(),pf=ls.get('cicloapp.profilo',null);const foto=(pf&&pf.foto)||(a&&a.profile)||'';
+// Zone di potenza (stesse soglie della pedalata) e di frequenza cardiaca (da Strava, oppure stimate dalla FC max)
+const PZ=[['Z1','Recupero',0,0.55,'#9aa3a8'],['Z2','Resistenza',0.55,0.75,'#3f8cff'],['Z3','Medio',0.75,0.9,'#3ccf6b'],['Z4','Soglia',0.9,1.05,'#ffd23f'],['Z5','VO2max',1.05,1.2,'#ff8a3d'],['Z6','Anaerobico',1.2,0,'#ff4d4d']];
+const HZ=[['Z1','Recupero','#9aa3a8'],['Z2','Aerobico','#3f8cff'],['Z3','Medio','#3ccf6b'],['Z4','Soglia','#ff8a3d'],['Z5','Massimale','#ff3b3b']];
+function drawZones(){const ftp=+$('ftp').value||250,kg=+$('kg').value||80,pf=ls.get('cicloapp.profilo',null),on=!!CicloStrava.stato();
+  const pw=PZ.map(([z,n,a,b,c])=>`<tr><td><span class="dot" style="background:${c}"></span></td><td><b>${z}</b> ${n}</td><td class="v">${b?(a?Math.round(ftp*a)+1:0)+'–'+Math.round(ftp*b):'> '+Math.round(ftp*a)} W</td></tr>`).join('');
+  $('zPow').innerHTML=`<h3 class="d" style="color:#ffd23f">⚡ Potenza <span class="big d">${ftp} W</span></h3><div class="src">FTP ${pf&&pf.ftp&&on?'da Strava':'impostato qui'} · ${it(ftp/kg,2)} W/kg · zone su FTP</div><table>${pw}</table>`;
+  let rows='',src='',sub='';
+  const hz=pf&&pf.hr&&pf.hr.length>=4?pf.hr:null;
+  if(hz){rows=hz.map((q,i)=>{const h=HZ[i]||['Z'+(i+1),'',  '#fff'];return`<tr><td><span class="dot" style="background:${h[2]}"></span></td><td><b>${h[0]}</b> ${h[1]}</td><td class="v">${q.max>0?q.min+'–'+q.max:'> '+q.min} bpm</td></tr>`;}).join('');src='zone FC da Strava';}
+  else if(pf&&pf.hrMax){const m=pf.hrMax,b=[0,.6,.7,.8,.9,1].map(k=>Math.round(m*k));rows=HZ.map((h,i)=>`<tr><td><span class="dot" style="background:${h[2]}"></span></td><td><b>${h[0]}</b> ${h[1]}</td><td class="v">${i<4?b[i]+'–'+b[i+1]:'> '+b[4]} bpm</td></tr>`).join('');src='stimate da FC max (60/70/80/90%)';}
+  else{rows=`<tr><td colspan="3" style="color:var(--mut)">${on?'Strava non ha zone FC né uscite con la fascia':'Accedi con Strava per leggere le zone FC'}</td></tr>`;src='—';}
+  if(pf&&pf.hrMax)sub=`FC max <b style="color:#fff">${pf.hrMax}</b> bpm (la più alta nelle ultime ${pf.hrN} uscite con fascia)`;else if(pf&&pf.hrErr&&on)sub=esc(pf.hrErr);
+  $('zHr').innerHTML=`<h3 class="d" style="color:#ff6b6b">♥ Cuore <span class="big d">${pf&&pf.hrMax?pf.hrMax+' <small style="font-size:12px">max</small>':''}</span></h3><div class="src">${src}</div><table>${rows}</table>${sub?`<div class="sub">${sub}</div>`:''}`;}
+['ftp','kg'].forEach(id=>$(id).addEventListener('input',drawZones));
+function drawChip(){drawZones();const a=CicloStrava.atleta(),pf=ls.get('cicloapp.profilo',null);const foto=(pf&&pf.foto)||(a&&a.profile)||'';
   $('who').innerHTML=(foto?`<img src="${esc(foto)}" alt="">`:'')+`<span style="text-align:left"><span class="wn">${esc($('rname').value||'Atleta')}</span><br><span class="wv"><b>${esc(it(+$('kg').value||0,(+$('kg').value)%1?1:0))}</b> kg · FTP <b>${esc($('ftp').value)}</b> W</span></span>`;}
 function drawStrava(busy){
   const a=CicloStrava.atleta(),on=!!CicloStrava.stato();
