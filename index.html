@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script>
+// Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
+// All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
+var CICLOAPP_BUILD='2026-12-16-2200';
+(function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
+  if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MALANOMAX CICLOAPP · Partenza</title>
@@ -308,7 +315,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="cicloapp-strava.js"></script>
+<script src="cicloapp-strava.js?v=2026-12-16-2200"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
