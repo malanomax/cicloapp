@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MALANOMAX CICLOAPP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Muli:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--primario:#f43316;--scuro:#111414;--ink:#fff;--mut:#c4cbc9;--zone:#3f8cff;--display:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050606;color:var(--ink);font:15px/1.4 "Muli","Mulish",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+.d{font-family:var(--display);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.5px;line-height:.95;font-variant-numeric:tabular-nums}
+.sh{text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 1px rgba(0,0,0,.9)}
+button,select,input,.fbtn{font:inherit;color:#fff;background:#1b1f1f;border:1px solid #323838;border-radius:10px;padding:8px 12px;min-height:40px}
+button{cursor:pointer;font-family:var(--display);font-style:italic;font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.8px}
+button.go{background:var(--primario);border-color:var(--primario)}
+button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visible{outline:2px solid var(--primario);outline-offset:2px}
+.carbon{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.86),rgba(23,26,26,.8) 60%,rgba(38,43,43,.78))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;background:#000;overflow:hidden;isolation:isolate}
+#cv,#gsv,#av{position:absolute;inset:0;width:100%;height:100%}
+#gsv{display:none;z-index:1}#gsv .gp{position:absolute;inset:0;will-change:transform,opacity;transform-origin:50% 52%}
+#av{z-index:2;pointer-events:none}
+#view::after{content:"";position:absolute;inset:auto 0 0 0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:5;pointer-events:none}
+.ov{position:absolute;z-index:10}
+/* barra alta */
+#top{top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:3px solid var(--primario);
+ background:linear-gradient(115deg,transparent 0 78%,rgba(244,51,22,.95) 78% 79.2%,transparent 79.2% 81%,rgba(244,51,22,.55) 81% 81.8%,transparent 81.8%),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.92),rgba(23,26,26,.88) 60%,rgba(38,43,43,.85))}
+#top img{width:40px;height:40px}
+#top h1{margin:0;font-size:28px;color:#fff}#top h1 b{color:var(--primario);font-weight:inherit}
+#top .r{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--primario)}
+#top .sp{flex:1}
+#ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ctl .w{display:flex;align-items:center;gap:6px}#ctl input[type=range]{width:130px;accent-color:var(--primario);min-height:auto}
+#wv{font-size:22px;min-width:64px;text-align:right}
+#play{min-width:110px}
+</style>
+<main id="view">
+  <canvas id="cv"></canvas><div id="gsv"></div><canvas id="av" aria-label="Avatar ciclista"></canvas>
+
+  <style>
+  #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
+  #tag[hidden]{display:none}
+  #tag .l{display:flex;align-items:stretch;border-radius:3px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  #tagN{background:rgba(17,20,20,.88);padding:3px 10px;font-size:17px}
+  #tag .k{background:var(--primario);padding:2px 7px;text-align:center;font-size:17px}#tag .k small{display:block;font-size:9px;letter-spacing:1px}
+  #tag .b{height:4px;background:rgba(0,0,0,.55);margin-top:3px;border-radius:2px;overflow:hidden}#tagBar{height:100%;background:var(--zone)}
+  </style>
+  <div id="tag" class="ov"><div class="l"><span id="tagN" class="d">MAX</span><span class="k d"><span id="tagK">2,5</span><small>W/KG</small></span></div><div class="b"><div id="tagBar"></div></div></div>
+
+  <header id="top" class="ov">
+    <img src="immagini/logo_malanomax.png" alt="MALANOMAX">
+    <div><h1 class="d"><b>MALANOMAX</b> | CICLOAPP</h1><div class="r" id="rideInfo">Carignano gravel · primi 288 m</div></div>
+    <div class="sp"></div>
+    <div id="ctl">
+      <div class="w"><button id="wm" aria-label="Meno watt">−</button><input id="ws" type="range" min="50" max="600" step="5" value="200" aria-label="Potenza in watt"><button id="wp" aria-label="Più watt">+</button><span class="d" id="wv">200 W</span></div>
+      <button class="go" id="play">Pedala</button><button id="reset">Da capo</button>
+      <button id="setBtn" aria-expanded="false" aria-controls="drawer">Menu</button>
+    </div>
+  </header>
+
+  <style>
+  #drawer{right:16px;top:70px;z-index:40;width:min(420px,calc(100vw - 32px));padding:16px;display:grid;gap:10px;max-height:calc(100dvh - 90px);overflow:auto;border-radius:12px;border-top:4px solid var(--primario)}
+  #drawer[hidden]{display:none}#drawer h2{margin:0;font-size:24px}#drawer .row{display:flex;flex-wrap:wrap;gap:8px}#drawer input{flex:1 1 150px}
+  #drawer label.s{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px;flex:1 1 90px}
+  .fbtn{display:inline-flex;align-items:center;cursor:pointer;font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase}
+  #logList{font-size:12px;color:var(--mut);max-height:140px;overflow:auto}
+  </style>
+  <div id="drawer" class="ov carbon" hidden>
+    <h2 class="d">Menu</h2>
+    <div class="row"><select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
+      <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label></div>
+    <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
+    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label></div>
+    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
+    <div><b>Registro</b><div id="logList"></div></div>
+  </div>
+
+  <style>
+  #mapBox{top:74px;right:16px;width:240px}#cred{justify-content:flex-end}
+  #map{height:160px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.25);background:#1a2620}
+  #cred{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:11px}#cred .chip{background:rgba(0,0,0,.5);border-radius:8px;padding:2px 8px}
+  #msg{z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);max-width:460px;text-align:center;padding:18px 22px;border-radius:12px;border-top:4px solid var(--primario)}
+  #msg[hidden],#fin[hidden]{display:none}
+  #fin{z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);padding:22px 26px;text-align:center;width:min(480px,92%);border-radius:12px;border-top:4px solid var(--primario)}
+  #fin h2{font:italic 800 38px/1 var(--display);text-transform:uppercase;margin:0 0 16px}#fin h2 b{color:var(--primario)}
+  #fin .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}#fin span{display:block;font-size:12px;color:var(--mut)}#fin b{font:italic 800 30px/1.05 var(--display)}
+  </style>
+  <div id="mapBox" class="ov"><div id="map"></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span></div></div>
+  <div id="msg" class="ov carbon">Apri <b>Menu</b> → <b>Carica chiavi.txt</b> → <b>Cerca foto</b>.<br>Poi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
+  <div id="fin" class="ov carbon" hidden></div>
+
+  <style>
+  /* basso sinistra: potenza */
+  #pw{left:20px;bottom:18px;width:300px}
+  #pw .p{display:flex;align-items:center;gap:6px}
+  #pw .bolt{width:34px;height:50px;fill:var(--zone);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+  #pwV{font-size:84px}#pw .p small{font-size:40px;margin-left:4px}
+  #zones{position:relative;display:flex;gap:3px;margin:6px 0 4px}#zones i{flex:1;height:7px;border-radius:2px;opacity:.9}
+  #zMark{position:absolute;top:-5px;width:4px;height:17px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(0,0,0,.5);transition:left .3s}
+  #zl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}#pwZ{color:var(--zone)}
+  #stats{display:flex;gap:18px;margin-top:8px}.st b{display:block;font-size:40px}.st span{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
+  /* basso centro: altimetria */
+  #elevBox{left:340px;right:290px;bottom:16px}
+  #elev{width:100%;height:110px;display:block;cursor:ew-resize;touch-action:none}
+  #elev .tl{stroke:rgba(255,255,255,.45)}#elev .cur{stroke:#fff;stroke-width:2}#elev .dot{fill:#fff;stroke:#111414;stroke-width:2}
+  #elev .pin{fill:#111414;stroke:#fff;stroke-width:2}#elev .pinw{fill:none;stroke:var(--primario);stroke-width:3}#elev .pinh{fill:var(--primario)}
+  #eInfo{display:flex;justify-content:center;gap:26px;margin-top:2px;font-size:22px}#eInfo span{color:var(--mut);font-size:16px}
+  #hint{font-size:11px;color:var(--mut);text-align:center}
+  /* basso destra: pendenza */
+  #gr{right:20px;bottom:18px;width:250px}
+  #gmini{width:100%;height:64px;display:block;border-bottom:2px solid rgba(255,255,255,.4)}
+  #gline{display:flex;align-items:baseline;gap:8px;margin-top:4px}#gline svg{width:26px;height:20px;fill:#fff}#gv{font-size:46px}#gline small{font-size:22px}
+  #rr{font-size:12px;color:var(--mut)}
+  @media(max-width:1100px){#elevBox{left:20px;right:20px;bottom:200px}#pw{width:250px}#pwV{font-size:64px}}
+  </style>
+  <div id="pw" class="ov sh">
+    <div class="p"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span></div>
+    <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
+    <div id="zl"><span class="d" id="pwZ" style="font-size:18px">Z2</span><span><b id="pwK">2,5</b> W/kg · media <b id="pwA">—</b> W</span></div>
+    <div id="stats"><div class="st"><b class="d" id="vv">0,0</b><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div></div>
+  </div>
+  <div id="elevBox" class="ov sh">
+    <svg id="elev" tabindex="0" role="slider" aria-label="Posizione sul percorso: trascina per spostarti"></svg>
+    <div id="eInfo" class="d"><div><span id="dv2"></span><span id="dvW"><span id="dv" style="color:#fff;font-size:22px">0 m</span> →| <span id="left" style="color:#fff;font-size:22px">288 m</span></span></div><div><span id="gup" style="color:#fff;font-size:22px">0 m</span> <span>↗ <span id="gtot">0 m</span></span></div></div>
+    <div id="hint">trascina sull’altimetria per spostarti</div>
+  </div>
+  <div id="gr" class="ov sh">
+    <svg id="gmini" aria-label="Pendenza dei prossimi metri"></svg>
+    <div id="gline"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20 26 2v18z"/></svg><span class="d" id="gv">0,0</span><small class="d">%</small></div>
+    <div id="rr">Resistenza al rullo <b id="rv">0,0%</b></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
+const RAW=[[0,44.910659,7.672185,237.0],[36.5,44.910897,7.672138,236.6],[71.8,44.911216,7.672206,236.2],[106.3,44.911161,7.672626,235.6],[145.4,44.910918,7.672984,235.4],[180.9,44.91098,7.673421,235.4],[214.0,44.910937,7.673835,235.4],[254.6,44.910888,7.674345,235.4],[288.0,44.910858,7.674764,235.4]];
+const LEN=RAW[RAW.length-1][0];
+const R=6371000,rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
+function hav(a,b,c,d){const p=rad(c-a),l=rad(d-b);const h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(l/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function brg(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360;}
+function at(d){d=Math.max(0,Math.min(LEN,d));let i=0;while(i<RAW.length-2&&RAW[i+1][0]<d)i++;const a=RAW[i],b=RAW[i+1],t=(d-a[0])/(b[0]-a[0]||1);return{lat:a[1]+(b[1]-a[1])*t,lon:a[2]+(b[2]-a[2])*t,ele:a[3]+(b[3]-a[3])*t};}
+// campionamento ogni metro, altimetria smussata
+const S=[];for(let d=0;d<=LEN;d+=1)S.push(Object.assign({d},at(d)));
+const sm=S.map((p,i)=>{let s=0,n=0;for(let k=-15;k<=15;k++){const q=S[i+k];if(q){s+=q.ele;n++;}}return s/n;});
+function gradeAt(d){const i=Math.round(Math.max(10,Math.min(S.length-11,d)));return (sm[i+10]-sm[i-10])/20*100;}
+// direzione smussata sulla traccia (guarda 12 m avanti)
+function headAt(d){const a=at(Math.max(0,d-6)),b=at(Math.min(LEN,d+12));return brg(a.lat,a.lon,b.lat,b.lon);}
+function nearestOnTrack(lat,lon){let best=1e9,bd=0;for(const p of S){const x=hav(lat,lon,p.lat,p.lon);if(x<best){best=x;bd=p.d;}}return{dist:best,d:bd};}
+const angDiff=(a,b)=>((a-b+540)%360)-180;
+
+// ---------- Mappa e profilo ----------
+const map=L.map('map',{zoomControl:false,attributionControl:true});
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'}).addTo(map);
+L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#ffffff',weight:8,opacity:.9}).addTo(map);
+const line=L.polyline(RAW.map(r=>[r[1],r[2]]),{color:'#f43316',weight:5}).addTo(map);
+const doneLine=L.polyline([],{color:'#ffd23f',weight:5}).addTo(map);let doneM=-1;
+L.circleMarker([RAW[0][1],RAW[0][2]],{radius:5,color:'#fff',weight:2,fillColor:'#3ccf6b',fillOpacity:1}).bindTooltip('Partenza').addTo(map);
+L.circleMarker([RAW[RAW.length-1][1],RAW[RAW.length-1][2]],{radius:5,color:'#fff',weight:2,fillColor:'#111414',fillOpacity:1}).bindTooltip('Arrivo').addTo(map);
+map.fitBounds(line.getBounds(),{padding:[20,20]});
+const rider=L.circleMarker([RAW[0][1],RAW[0][2]],{radius:7,color:'#fff',weight:3,fillColor:'#111414',fillOpacity:1}).addTo(map);
+const photoLayer=L.layerGroup().addTo(map);
+const gcol=g=>g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b';
+const cum=new Float32Array(sm.length);for(let i=1;i<sm.length;i++)cum[i]=cum[i-1]+Math.max(0,sm[i]-sm[i-1]);const GAIN=cum[cum.length-1];
+const emn=Math.min(...sm),emx=Math.max(...sm),erng=Math.max(4,emx-emn);
+function drawElev(){const svg=$('elev'),W=svg.clientWidth||800,H=svg.clientHeight||90;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const y=e=>H-14-(e-emn)/erng*(H-40),x=d=>d/LEN*W;let seg='';
+  for(let d=0;d<LEN;d+=4){const d2=Math.min(LEN,d+4);seg+=`<polygon points="${x(d)},${H-14} ${x(d)},${y(sm[d])} ${x(d2)},${y(sm[d2])} ${x(d2)},${H-14}" fill="${gcol(gradeAt(d+2))}"/>`;}
+  let tk='';for(let d=50;d<LEN;d+=50)tk+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-14}" y2="${H-10}" class="tl"/>`;
+  svg.innerHTML=`<defs><clipPath id="done"><rect id="doneR" x="0" y="0" width="0" height="${H}"/></clipPath></defs><g opacity=".35">${seg}</g><g clip-path="url(#done)">${seg}</g><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" class="tl"/>${tk}<line id="eCur" y1="16" y2="${H-14}" class="cur"/><circle id="eDot" r="5" class="dot"/><g id="ePin"><circle r="11" cy="0" class="pin"/><circle r="6.5" class="pinw"/><circle r="2.6" class="pinh"/></g>`;
+  svg._y=y;svg._x=x;}
+new ResizeObserver(drawElev).observe(document.getElementById('elev'));
+
+// ---------- Registro ----------
+const $=id=>document.getElementById(id);
+function log(t){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('it-IT')+' · '+t;$('logList').prepend(d);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- Chiavi ricordate ----------
+try{$('mlyTok').value=localStorage.getItem('rulli.mly')||'';$('gKey').value=localStorage.getItem('rulli.gkey')||'';}catch(e){}
+function saveKeys(){try{localStorage.setItem('rulli.mly',$('mlyTok').value.trim());localStorage.setItem('rulli.gkey',$('gKey').value.trim());}catch(e){}}
+
+// ---------- Ricerca foto ----------
+let photos=[],source='—',mode='canvas';
+const pad=0.0004;
+const bb=[Math.min(...RAW.map(r=>r[2]))-pad,Math.min(...RAW.map(r=>r[1]))-pad,Math.max(...RAW.map(r=>r[2]))+pad,Math.max(...RAW.map(r=>r[1]))+pad];
+
+async function fromPanoramax(){
+  const u=`https://api.panoramax.xyz/api/search?bbox=${bb.join(',')}&limit=300`;
+  const r=await fetch(u);if(!r.ok)throw new Error('Panoramax HTTP '+r.status);
+  const j=await r.json();
+  return (j.features||[]).map(f=>{const pr=f.properties||{},a=f.assets||{};const fov=(pr['pers:interior_orientation']||{}).field_of_view;
+    return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],az:pr['view:azimuth']??0,pano:fov===360,url:(a.sd||a.hd||a.thumb||{}).href,date:pr.datetime||'',src:'Panoramax'};}).filter(p=>p.url);
+}
+async function fromMapillary(tok){
+  const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${bb.join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence&limit=500`;
+  const r=await fetch(u);if(!r.ok)throw new Error('Mapillary HTTP '+r.status);
+  const j=await r.json();
+  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary'};}).filter(p=>p.url);
+}
+let rejected=[];
+function fitToTrack(list){
+  const out=[];
+  for(const p of list){const n=nearestOnTrack(p.lat,p.lon);if(n.dist>14){rejected.push(Object.assign(p,{why:'lontana '+Math.round(n.dist)+' m dalla traccia'}));continue;}
+    const h=headAt(n.d);const diff=Math.abs(angDiff(p.az,h));
+    if(!p.pano&&diff>55){rejected.push(Object.assign(p,{why:'guarda nel senso opposto ('+Math.round(diff)+'°)'}));continue;} // foto rivolta nel senso opposto
+    out.push(Object.assign(p,{s:n.d,off:n.dist,diff}));}
+  // se ci sono più sequenze, tieni la più lunga sul percorso
+  const bySeq={};for(const p of out){const k=p.seq||p.src;(bySeq[k]=bySeq[k]||[]).push(p);}
+  let best=out;if(Object.keys(bySeq).length>1){best=Object.values(bySeq).sort((a,b)=>(Math.max(...b.map(p=>p.s))-Math.min(...b.map(p=>p.s)))-(Math.max(...a.map(p=>p.s))-Math.min(...a.map(p=>p.s))))[0];if(best.length<out.length*0.5)best=out;}
+  best.sort((a,b)=>a.s-b.s);
+  // una foto ogni 3 m al massimo
+  const ded=[];for(const p of best){const l=ded[ded.length-1];if(l&&p.s-l.s<3){if(p.off<l.off)ded[ded.length-1]=p;}else ded.push(p);}
+  return ded;
+}
+function coverage(list){let c=0;for(let d=0;d<=LEN;d+=5){if(list.some((p,i)=>p.s<=d+2&&(list[i+1]?list[i+1].s:p.s+15)>=d&&(list[i+1]?list[i+1].s-p.s<40:d-p.s<15)))c++;}return Math.round(c/(Math.floor(LEN/5)+1)*100);}
+
+let gapW=new Float32Array(LEN+1),gaps=[];
+function computeGaps(){
+  const cov=new Uint8Array(LEN+1);
+  photos.forEach((p,i)=>{const b=photos[i+1];const end=b&&b.s-p.s<40?b.s:p.s+12;for(let d=Math.max(0,Math.floor(p.s-3));d<=Math.min(LEN,end);d++)cov[d]=1;});
+  gaps=[];let st=null;for(let d=0;d<=LEN;d++){if(!cov[d]&&st===null)st=d;if((cov[d]||d===LEN)&&st!==null){gaps.push([st,cov[d]?d-1:d]);st=null;}}
+  const raw=new Float32Array(LEN+1);for(const[a,b]of gaps)for(let d=a;d<=b;d++)raw[d]=1;
+  for(let d=0;d<=LEN;d++){let s=0,n=0;for(let k=-6;k<=6;k++){const x=raw[d+k];if(x!==undefined){s+=x;n++;}}gapW[d]=s/n;}
+}
+async function search(){
+  saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;
+  const want=$('src').value,tok=$('mlyTok').value.trim(),key=$('gKey').value.trim();
+  $('msg').hidden=false;$('msg').textContent='Cerco le foto lungo il percorso…';
+  const tries=want==='auto'?['mapillary','panoramax','google']:[want];
+  for(const t of tries){
+    try{
+      if(t==='mapillary'){if(!tok){log('Mapillary saltato: manca il token');continue;}const l=fitToTrack(await fromMapillary(tok));log(`Mapillary: ${l.length} foto utili`);if(l.length>=2){photos=l;source='Mapillary';break;}}
+      if(t==='panoramax'){const l=fitToTrack(await fromPanoramax());log(`Panoramax: ${l.length} foto utili`);if(l.length>=2){photos=l;source='Panoramax';break;}}
+      if(t==='google'){if(!key){log('Google saltato: manca la chiave');continue;}await startGoogle(key,[[0,LEN]]);return;}
+    }catch(e){log(t+': errore – '+e.message);}
+  }
+  mode='canvas';$('gsv').style.display='none';$('cv').style.display='block';
+  if(rejected.length)log(`${rejected.length} foto scartate (fuori traccia o rivolte all’indietro)`);
+  computeGaps();
+  if(photos.length&&gaps.length){
+    log('Tratti senza foto: '+gaps.map(g=>g[0]+'–'+g[1]+' m').join(', '));
+    if(key){try{await startGoogle(key,gaps,true);}catch(e){log('Google per i buchi: '+e.message);}}
+    else log('Metti una chiave Google per riempire i buchi con Street View');
+  }
+  if(!photos.length){source='Mappa satellitare';$('msg').hidden=false;$('msg').innerHTML='Nessuna foto stradale trovata qui con le fonti provate.<br>Uso la <b>vista satellitare</b> come ripiego. Prova con un token Mapillary o una chiave Google.';}
+  else{$('msg').hidden=true;log(`${source}: ${photos.length} foto, copertura stimata ${coverage(photos)}%`);photos.forEach(p=>{p.img=new Image();p.img.src=p.url;p.img.decode().then(()=>{p.ready=true;}).catch(()=>{});});}
+  $('srcChip').innerHTML='Fonte: <b>'+esc(source)+(mode==='hybrid'?' + Google nei buchi':'')+'</b>';
+}
+
+// ---------- Google Street View (modalità con chiave) ----------
+let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gReady=[false,false],gPovH=[null,null];
+function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
+async function startGoogle(key,ranges,hybrid){
+  await loadG(key);
+  const sv=new google.maps.StreetViewService();gList=[];
+  const dq=[];for(const[a,b]of ranges)for(let d=Math.max(0,a-10);d<=Math.min(LEN,b+10);d+=8)dq.push(d);
+  for(const d of dq){const p=at(d);
+    try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;gList.push({id,s:nearestOnTrack(ll.lat(),ll.lng()).d});}}catch(e){}}
+  gList.sort((a,b)=>a.s-b.s);log(`Google: ${gList.length} panorami lungo il percorso`);
+  if(!gList.length)throw new Error('nessun panorama Google qui');
+  if(hybrid){mode='hybrid';$('gsv').style.display='block';$('gsv').style.opacity=0;}
+  else{mode='google';source='Google Street View';$('cv').style.display='none';$('gsv').style.display='block';$('msg').hidden=true;}
+  const box=$('gsv');box.innerHTML='<div class="gp"></div><div class="gp"></div>';
+  const opt=id=>({pano:id,pov:{heading:headAt(0),pitch:0},zoom:1,disableDefaultUI:true,linksControl:false,clickToGo:false,showRoadLabels:false,motionTracking:false});
+  const ds=box.querySelectorAll('.gp');
+  gPano=[new google.maps.StreetViewPanorama(ds[0],opt(gList[0].id)),new google.maps.StreetViewPanorama(ds[1],opt((gList[1]||gList[0]).id))];
+  gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
+  gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()==='OK')setTimeout(()=>{gReady[ix]=true;},450);}));
+  if(!hybrid)$('srcChip').innerHTML='Fonte: <b>Google Street View</b>';
+}
+
+// ---------- Fisica (rullo simulato) ----------
+let M=80;const G=9.81,CRR=0.006,CDA=0.32,RHO=1.2;
+let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250;
+function setW(w){watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
+function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
+  const F=watt/vv-(M*G*CRR*Math.cos(th)+M*G*Math.sin(th)+0.5*RHO*CDA*v*v);
+  v=Math.max(0,v+F/(M+2)*dt);dist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine dei 288 m in '+fmtT(time));showFinish();}}
+const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const it=(x,n=1)=>x.toFixed(n).replace('.',',');
+
+// ---------- Disegno della vista ----------
+const cv=$('cv'),cx=cv.getContext('2d');
+function fit(){const r=cv.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);cv.width=r.width*k;cv.height=r.height*k;}
+new ResizeObserver(fit).observe(cv);
+const HFOV=80;
+function drawPhoto(p,zoom,alpha,head){
+  const img=p.img;if(!img||!p.ready||!img.naturalWidth)return false;
+  const W=cv.width,H=cv.height,iw=img.naturalWidth,ih=img.naturalHeight;
+  if(!W||!H)return false;
+  cx.globalAlpha=alpha;
+  if(p.pano){ // equirettangolare: ritaglio nella direzione di marcia
+    const cwid=iw*HFOV/360/zoom;let chei=cwid*H/W;chei=Math.min(chei,ih);const cxp=((angDiff(head,p.az)/360+0.5)*iw+iw)%iw;
+    const sx=(((cxp-cwid/2)%iw)+iw)%iw,sy=Math.max(0,ih/2-chei/2);
+    if(sx+cwid<=iw)cx.drawImage(img,sx,sy,cwid,chei,0,0,W,H);
+    else{ // il ritaglio attraversa il bordo sinistro/destro dell'equirettangolare
+      const w1=iw-sx,d1=W*w1/cwid;
+      cx.drawImage(img,sx,sy,w1,chei,0,0,d1,H);
+      cx.drawImage(img,0,sy,cwid-w1,chei,d1,0,W-d1,H);
+    }
+  }else{ // foto prospettica: zoom in avanti + spostamento per la curva
+    const base=Math.max(W/iw,H/ih)*zoom;const dw=iw*base,dh=ih*base;
+    const slack=Math.max(0,(dw-W)/2),shift=Math.max(-slack,Math.min(slack,Math.max(-0.25,Math.min(0.25,angDiff(head,p.az)/HFOV))*W));
+    cx.drawImage(img,(W-dw)/2-shift,(H-dh)/2-dh*0.04*(zoom-1),dw,dh);
+  }
+  cx.globalAlpha=1;return true;
+}
+const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
+const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
+let hs=null,lastR=0;
+function render(){
+  const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
+  const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
+  if((mode==='google'||mode==='hybrid')&&gPano){
+    const gw=mode==='google'?1:gapW[Math.round(dist)];
+    $('gsv').style.opacity=gw;
+    if(gw>0.001){
+    let i=0;while(i<gList.length-1&&gList[i+1].s<=dist)i++;
+    if(i!==gIdx&&i!==gIdx+1){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
+      gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
+      gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
+      if(gList[i+1])gPano[bk].setPano(gList[i+1].id);
+    }else if(i!==gIdx){ // scambio: il pannello dietro (già caricato) diventa quello davanti
+      gFront=1-gFront;gIdx=i;const back=1-gFront;
+      gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
+      gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
+      const nxt=gList[i+1];if(nxt){gReady[back]=false;gPano[back].setPano(nxt.id);}
+    }
+    const a=gList[i],b=gList[i+1],gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(1,(dist-a.s)/(gap||1)));
+    const fi=gFront,bi=1-gFront;
+    const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12){gPano[ix].setPov({heading:head,pitch:0});gPovH[ix]=head;}};
+    pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
+    if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gReady[bi]?sstep(0.3,0.95,p):0;}
+    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${i+1}/${gList.length}</b>`;
+    }
+    if(mode==='google')return;
+  }
+  const W=cv.width,H=cv.height;cx.fillStyle='#0b120f';cx.fillRect(0,0,W,H);
+  if(!photos.length){$('photoChip').textContent='Foto: nessuna';return;}
+  let i=0;while(i<photos.length-1&&photos[i+1].s<=dist)i++;
+  const a=photos[i],b=photos[i+1];
+  if(dist<a.s){drawPhoto(a,1,1,head);}
+  else if(b&&b.s-a.s<40){
+    const gap=b.s-a.s,k=kOf(gap),p=(dist-a.s)/gap,z=1+p*k;
+    drawPhoto(a,z,1,head);                                  // avanzo dentro la foto attuale
+    if(b.ready)drawPhoto(b,z/(1+k),sstep(0.15,0.95,p),head); // la successiva parte "più lontana" e arriva a scala 1: nessuno scatto
+  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*0.5,1,head);if(p>=1){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
+  const inGap=gapW[Math.round(dist)]>0.5;
+  if(inGap&&mode!=='hybrid'){cx.fillStyle='rgba(11,18,15,.5)';cx.fillRect(0,0,W,H);cx.fillStyle='#eef5f0';cx.font=`600 ${Math.round(H/22)}px Inter,sans-serif`;cx.textAlign='center';cx.fillText('Tratto senza foto: '+source+' non copre questo pezzo',W/2,H*0.12);}
+  if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
+}
+const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
+const cadNow=()=>v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0;
+function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),lo=Math.min(...Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]))-0.5,hi=lo+Math.max(3,erng*0.6);
+  const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
+  for(let d=a;d<b;d+=3){const d2=Math.min(b,d+3);p+=`<polygon points="${X(d)},${H} ${X(d)},${Y(sm[Math.round(d)])} ${X(d2)},${Y(sm[Math.round(d2)])} ${X(d2)},${H}" fill="${gcol(gradeAt(d+1.5))}"/>`;}
+  const cx=X(dist);svg.innerHTML=p+`<line x1="${cx}" x2="${cx}" y1="8" y2="${H}" stroke="#fff" stroke-width="2"/><circle cx="${cx}" cy="${Y(sm[Math.round(dist)])}" r="5" fill="#fff" stroke="#111414" stroke-width="2"/>`;}
+function ui(){
+  const p=at(dist),gr=gradeAt(dist),r=watt/FTP,zi=zones.findIndex(q=>r<q[0]),z=zones[zi];
+  $('pwV').textContent=Math.round(watt);$('pwK').textContent=it(watt/M,1);$('pwZ').textContent=z[1];
+  document.documentElement.style.setProperty('--zone',z[2]);
+  const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
+  $('pwA').textContent=time>0?Math.round(wsum/time):'—';
+  $('vv').textContent=it(v*3.6);$('tv').textContent=fmtT(time);$('cv2').textContent=cadNow();
+  $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=it(Math.max(-10,Math.min(20,gr)))+'%';
+  $('dv').textContent=Math.round(dist)+' m';$('left').textContent=LEN+' m';$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
+  rider.setLatLng([p.lat,p.lon]);miniGrade();
+  const dm=Math.round(dist/2)*2;if(dm!==doneM){doneM=dm;doneLine.setLatLngs(S.slice(0,dm+1).filter((q,k)=>k%2===0).map(q=>[q.lat,q.lon]));}
+  const svg=$('elev');if(svg._x){const X=svg._x(dist),Y=svg._y(sm[Math.round(dist)]);const c=$('eCur'),d=$('eDot'),dr=$('doneR'),pn=$('ePin');if(c){c.setAttribute('x1',X);c.setAttribute('x2',X);d.setAttribute('cx',X);d.setAttribute('cy',Y);dr.setAttribute('width',X);pn.setAttribute('transform',`translate(${X},12)`);}}
+}
+function showFinish(){const sp=time>0?dist/time*3.6:0,aw=time>0?wsum/time:0;
+  $('fin').innerHTML=`<h2><b>Arrivo</b> completato</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div></div><button class="go" id="again">Ripeti il percorso</button>`;
+  $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});}
+// ---------- Avatar 3D (ciclista originale, visto da dietro) ----------
+let avTick=()=>{};
+if(window.THREE){
+  const T=THREE,avc=$('av');
+  const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,50);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);
+  sc.add(new T.HemisphereLight(0xffffff,0x445544,0.9));const sun=new T.DirectionalLight(0xffffff,0.9);sun.position.set(-2,4,3);sc.add(sun);
+  new ResizeObserver(()=>{const r=avc.getBoundingClientRect();if(!r.width)return;rd.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}).observe(avc);
+  const M=c=>new T.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.1});
+  const mFrame=M(0x1d2a24),mAcc=M(0xc8f560),mDark=M(0x111111),mSkin=M(0xd9a57e),mTyre=M(0x161616),mRim=M(0x9aa3a0),mShort=M(0x15201b);
+  const root=new T.Group(),lean=new T.Group();root.add(lean);sc.add(root);
+  const up=new T.Vector3(0,1,0);
+  function tube(r,mat){const m=new T.Mesh(new T.CylinderGeometry(r,r,1,10),mat);lean.add(m);return m;}
+  function setT(m,a,b){const d=new T.Vector3().subVectors(b,a),L=d.length();m.position.copy(a).addScaledVector(d,0.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(up,d.normalize());}
+  const V=(x,y,z)=>new T.Vector3(x,y,z);
+  // ---- misure ricavate dal video di bike fit (vista laterale, Superslice 54): metri, z indietro positivo, origine movimento centrale ----
+  const FIT={hip:V(0,1.13,0.12),sho:V(0,1.29,-0.50),elb:V(0,0.96,-0.54),hand:V(0,1.05,-0.78),head:V(0,1.40,-0.64),
+             L1:0.47,L2:0.53,CR:0.17,bb:V(0,0.32,0),rh:V(0,0.34,0.41),fh:V(0,0.34,-0.62)};
+  const mSuit=M(0x121417),mSuit2=M(0x2a2e33),mHelm=M(0xf2f2f0),mVisor=new T.MeshStandardMaterial({color:0xd0202a,roughness:0.15,metalness:0.6}),
+        mBike=M(0x0d0d0d),mCamo=M(0xc8d63a),mShoe=M(0x1a1a1a);
+  // ruote ad alto profilo
+  function wheel(c){const g=new T.Group();g.position.copy(c);
+    const ty=new T.Mesh(new T.TorusGeometry(0.33,0.02,10,48),mTyre);ty.rotation.y=Math.PI/2;g.add(ty);
+    const deep=new T.Mesh(new T.CylinderGeometry(0.315,0.315,0.022,48,1,true),mBike);deep.rotation.z=Math.PI/2;g.add(deep);
+    const face=new T.Mesh(new T.RingGeometry(0.25,0.315,48),new T.MeshStandardMaterial({color:0x151515,roughness:0.4,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
+    const sp=new T.Group();for(let k=0;k<6;k++){const s=new T.Mesh(new T.BoxGeometry(0.005,0.5,0.01),mRim);s.rotation.x=k*Math.PI/6;sp.add(s);}
+    const dec=new T.Mesh(new T.BoxGeometry(0.024,0.05,0.07),mCamo);dec.position.y=0.285;sp.add(dec);g.add(sp);
+    lean.add(g);return sp;}
+  const spR=wheel(FIT.rh),spF=wheel(FIT.fh);
+  // telaio da crono (tubi spessi neri con inserti mimetici)
+  const P={bb:FIT.bb,st:V(0,0.9,0.2),ht:V(0,0.74,-0.47),hb:V(0,0.56,-0.53),seat:V(0,1.04,0.24)};
+  [[P.bb,P.st,0.03,mBike],[P.bb,P.hb,0.036,mBike],[V(0,0.62,0.02),V(0,0.36,0.03),0.031,mCamo],[V(0,0.36,-0.12),V(0,0.5,-0.4),0.037,mCamo],
+   [P.st,P.ht,0.026,mBike],[P.hb,P.ht,0.034,mBike],[P.hb,FIT.fh,0.022,mBike],
+   [V(0.05,0.31,0.02),V(0.05,0.34,0.41),0.014,mBike],[V(-0.05,0.31,0.02),V(-0.05,0.34,0.41),0.014,mBike],
+   [V(0.04,0.86,0.2),V(0.05,0.34,0.41),0.012,mBike],[V(-0.04,0.86,0.2),V(-0.05,0.34,0.41),0.012,mBike],
+   [P.st,V(0,1.01,0.23),0.02,mBike],[V(0,1.04,0.33),V(0,1.04,0.14),0.03,mBike],
+   [P.ht,V(0,0.8,-0.55),0.02,mBike],[V(-0.2,0.82,-0.56),V(0.2,0.82,-0.56),0.016,mBike],
+   [V(-0.08,0.88,-0.52),V(-0.06,1.0,-0.82),0.012,mBike],[V(0.08,0.88,-0.52),V(0.06,1.0,-0.82),0.012,mBike],
+   [V(-0.1,0.82,-0.5),V(-0.1,0.92,-0.52),0.02,mBike],[V(0.1,0.82,-0.5),V(0.1,0.92,-0.52),0.02,mBike]].forEach(([a,b,r,m])=>setT(tube(r,m),a,b));
+  [-0.1,0.1].forEach(x=>{const pad=new T.Mesh(new T.BoxGeometry(0.09,0.03,0.13),mSuit2);pad.position.set(x,0.94,-0.53);lean.add(pad);});
+  // ciclista: body nero, casco aero bianco con visiera rossa
+  const pelvis=new T.Mesh(new T.SphereGeometry(0.13,16,12),mSuit);pelvis.scale.set(1.05,0.75,1.1);lean.add(pelvis);
+  const torso=tube(0.15,mSuit),chest=new T.Mesh(new T.SphereGeometry(0.16,16,12),mSuit);chest.scale.set(1.15,0.8,1);lean.add(chest);
+  const neck=tube(0.05,mSkin);
+  const helm=new T.Group();lean.add(helm);
+  const shell=new T.Mesh(new T.SphereGeometry(0.13,20,14),mHelm);shell.scale.set(0.95,0.9,1.45);helm.add(shell);
+  const visor=new T.Mesh(new T.SphereGeometry(0.133,20,10,Math.PI*1.5-Math.PI*0.36,Math.PI*0.72,Math.PI*0.4,Math.PI*0.24),mVisor);visor.scale.set(0.97,0.91,1.42);helm.add(visor);
+  const arms=[0,1].map(()=>[tube(0.05,mSuit),tube(0.042,mSuit),new T.Mesh(new T.SphereGeometry(0.04,10,8),mSkin)]);arms.forEach(a=>lean.add(a[2]));
+  const legs=[0,1].map(()=>[tube(0.075,mSuit),tube(0.05,mSkin),new T.Mesh(new T.BoxGeometry(0.085,0.06,0.24),mShoe)]);legs.forEach(l=>lean.add(l[2]));
+  const crankArms=[tube(0.013,mRim),tube(0.013,mRim)];
+  const ring=new T.Mesh(new T.TorusGeometry(0.11,0.012,8,32),mRim);ring.rotation.y=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
+  // ombra
+  const sh=document.createElement('canvas');sh.width=sh.height=128;const sg=sh.getContext('2d'),gr=sg.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');sg.fillStyle=gr;sg.fillRect(0,0,128,128);
+  const shadow=new T.Mesh(new T.PlaneGeometry(0.9,2.0),new T.MeshBasicMaterial({map:new T.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(0,0.002,-0.1);root.add(shadow);
+  const L1=FIT.L1,L2=FIT.L2,CR=FIT.CR;
+  function knee(H,F){const d=Math.min(L1+L2-0.001,H.distanceTo(F)),u=new T.Vector3().subVectors(F,H).normalize();const n=new T.Vector3(0,-u.z,u.y).normalize();const a=(d*d+L1*L1-L2*L2)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));return H.clone().addScaledVector(u,a).addScaledVector(n,h);}
+  let crank=0,wa=0,roll=0,bob=0,prevH=null,on=true;
+  avTick=(dt)=>{
+    if(!on){rd.clear();$('tag').hidden=true;return;}$('tag').hidden=false;
+    const cad=v>0.5?Math.max(65,Math.min(105,72+watt/12)):0;crank+=cad/60*2*Math.PI*dt;wa+=v*dt/0.34;
+    spR.rotation.x=-wa;spF.rotation.x=-wa;
+    const h=headAt(dist+4);if(prevH===null)prevH=h;const turn=angDiff(h,prevH)/Math.max(dt,1e-3);prevH=h;
+    roll+=(Math.max(-0.2,Math.min(0.2,-turn*v*0.004))-roll)*Math.min(1,dt*3);
+    bob=Math.sin(crank*2)*0.005*Math.min(1,watt/250);
+    lean.rotation.z=roll+Math.sin(crank)*0.01*Math.min(1.5,watt/250);
+    const H0=FIT.hip.clone().add(V(0,bob,0)),S0=FIT.sho.clone().add(V(0,bob*0.6,0));
+    pelvis.position.copy(H0);setT(torso,H0,S0);chest.position.copy(S0).add(V(0,-0.05,0.08));
+    const hd=FIT.head.clone().add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
+    helm.position.copy(hd);helm.rotation.x=-0.12;
+    arms.forEach(([ua,fa,hn],i)=>{const sx=i?0.17:-0.17,hx=i?0.06:-0.06;const S=V(sx,S0.y,S0.z),E=V(i?0.1:-0.1,FIT.elb.y,FIT.elb.z),Hh=V(hx,FIT.hand.y,FIT.hand.z);setT(ua,S,E);setT(fa,E,Hh);hn.position.copy(Hh);});
+    legs.forEach(([th,sn,ft],i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const F=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);setT(th,Hp,K);setT(sn,K,F);ft.position.copy(F).add(V(0,-0.03,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,F.y,F.z));});
+    rd.render(sc,cam);
+    const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
+    tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,-100%)`;
+    $('tagK').textContent=$('pwK').textContent;$('tagBar').style.width=Math.min(100,watt/FTP/1.5*100)+'%';
+  };
+  $('avBtn').addEventListener('click',()=>{on=!on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',on);});
+}else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';}
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running)step(dt);render();ui();avTick(dt);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+
+// ---------- Comandi ----------
+$('ws').addEventListener('input',e=>setW(+e.target.value));
+$('wm').addEventListener('click',()=>setW(watt-10));$('wp').addEventListener('click',()=>setW(watt+10));
+$('play').addEventListener('click',()=>{$('msg').hidden=true;if(dist>=LEN){dist=0;time=0;v=0;wsum=0;$('fin').hidden=true;}running=!running;$('play').textContent=running?'Pausa':'Pedala';});
+function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));hs=null;$('fin').hidden=true;if(!keep){time=0;wsum=0;v=0;}}
+$('reset').addEventListener('click',()=>{seekTo(0);running=false;$('play').textContent='Pedala';});
+{const el=document.getElementById('elev');let drag=false;
+ const at_=e=>{const r=el.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*LEN,true);};
+ el.addEventListener('pointerdown',e=>{drag=true;el.setPointerCapture(e.pointerId);at_(e);});
+ el.addEventListener('pointermove',e=>{if(drag)at_(e);});
+ el.addEventListener('pointerup',()=>{drag=false;});el.addEventListener('pointercancel',()=>{drag=false;});
+ el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){seekTo(dist+10,true);e.preventDefault();e.stopPropagation();}if(e.key==='ArrowLeft'){seekTo(dist-10,true);e.preventDefault();e.stopPropagation();}});}
+$('keyFile').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const tx=await fl.text();let n=0;
+  for(const ln of tx.split(/\r?\n/)){const m=ln.match(/^\s*(MAPILLARY|GOOGLE)\s*=\s*(\S+)\s*$/i);if(!m||/incolla/i.test(m[2]))continue;if(m[1].toUpperCase()==='MAPILLARY')$('mlyTok').value=m[2];else $('gKey').value=m[2];n++;}
+  saveKeys();log(n?`Chiavi caricate da ${fl.name}: ${n}`:'Nessuna chiave trovata in '+fl.name);e.target.value='';if(n)autoSearch();});
+$('load').addEventListener('click',()=>{search().catch(e=>{log('Errore: '+e.message);$('msg').hidden=false;$('msg').textContent='Errore: '+e.message;});});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowUp')setW(watt+10);if(e.key==='ArrowDown')setW(watt-10);if(e.key===' '){e.preventDefault();$('play').click();}});
+log('Traccia caricata: 288 m, '+it(Math.max(...sm)-Math.min(...sm))+' m di dislivello');
+
+try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.kg')||80;}catch(e){}
+$('ftp').value=FTP;$('kg').value=M;
+$('ftp').addEventListener('change',e=>{FTP=Math.max(100,+e.target.value||250);try{localStorage.setItem('rulli.ftp',FTP)}catch(_){}});
+$('kg').addEventListener('change',e=>{M=Math.max(40,+e.target.value||80);try{localStorage.setItem('rulli.kg',M)}catch(_){}});
+$('setBtn').addEventListener('click',()=>{const d=$('drawer');d.hidden=!d.hidden;$('setBtn').setAttribute('aria-expanded',!d.hidden);});
+setTimeout(()=>{map.invalidateSize();map.fitBounds(line.getBounds(),{padding:[14,14]});},300);
+
+try{$('rname').value=localStorage.getItem('rulli.name')||'MAX';}catch(e){$('rname').value='MAX';}
+$('tagN').textContent=$('rname').value;
+$('rname').addEventListener('input',e=>{$('tagN').textContent=e.target.value||'MAX';try{localStorage.setItem('rulli.name',e.target.value)}catch(_){}});
+new ResizeObserver(miniGrade).observe(document.getElementById('gmini'));
+function autoSearch(){search().catch(e=>{log('Errore: '+e.message);});}
+setTimeout(()=>{if($('mlyTok').value.trim()||$('gKey').value.trim()){$('msg').hidden=false;autoSearch();}else{$('msg').innerHTML='Prima volta: apri <b>Menu</b> → <b>Carica chiavi.txt</b>.<br>Da lì in poi le foto si caricano da sole all’apertura.';}},400);
+}
+</script>
+</body>
+</html>
