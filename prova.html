@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0035';
+var CICLOAPP_BUILD='2026-12-17-0100';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -26,6 +26,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 .carbon{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.86),rgba(23,26,26,.8) 60%,rgba(38,43,43,.78))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111414">
 <style id="mmxAnim">
 /* Bottoni animati come su malanomax.it (17/12/2026) */
 :root{--molla:cubic-bezier(.2,.9,.3,1.5)}
@@ -269,7 +274,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0035"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-0100"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -285,6 +290,9 @@ const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2).replace('.',',')+' k
 const R=6371000,rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
 function hav(a,b,c,d){const p=rad(c-a),l=rad(d-b);const h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(l/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function brg(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360;}
+function lastLE(a,d){let lo=0,hi=a.length-1;if(hi<0)return 0;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m].s<=d)lo=m;else hi=m-1;}return lo;} // ultima foto con s<=d (0 se nessuna)
+function amin(a){let m=Infinity;for(let i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m;}
+function amax(a){let m=-Infinity;for(let i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m;}
 function at(d){d=Math.max(0,Math.min(LEN,d));let lo=0,hi=RAW.length-2;while(lo<hi){const m=(lo+hi+1)>>1;if(RAW[m][0]<d)lo=m;else hi=m-1;}const i=lo;const a=RAW[i],b=RAW[i+1],t=(d-a[0])/(b[0]-a[0]||1);return{lat:a[1]+(b[1]-a[1])*t,lon:a[2]+(b[2]-a[2])*t,ele:a[3]+(b[3]-a[3])*t};}
 // campionamento ogni metro, altimetria smussata
 const S=[];for(let d=0;d<=LEN;d+=1)S.push(Object.assign({d},at(d)));
@@ -327,7 +335,7 @@ function navInit(){if(navMap)return;navMap=L.map('navIn',{zoomControl:false,attr
 const photoLayer=L.layerGroup().addTo(map);
 const gcol=g=>g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b';
 const cum=new Float32Array(sm.length);for(let i=1;i<sm.length;i++)cum[i]=cum[i-1]+Math.max(0,sm[i]-sm[i-1]);const GAIN=cum[cum.length-1];
-const emn=Math.min(...sm),emx=Math.max(...sm),erng=Math.max(4,emx-emn);
+const emn=amin(sm),emx=amax(sm),erng=Math.max(4,emx-emn);
 function drawElev(){const svg=$('elev'),W=svg.clientWidth||800,H=svg.clientHeight||90;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const y=e=>H-14-(e-emn)/erng*(H-40),x=d=>d/LEN*W;let seg='';
   const est=Math.max(4,Math.round(LEN/1500));for(let d=0;d<LEN;d+=est){const d2=Math.min(LEN,d+est);seg+=`<polygon points="${x(d)},${H-14} ${x(d)},${y(sm[d])} ${x(d2)},${y(sm[d2])} ${x(d2)},${H-14}" fill="${gcol(gradeAt(d+2))}"/>`;}
@@ -348,7 +356,7 @@ function saveKeys(){try{localStorage.setItem('rulli.mly',$('mlyTok').value.trim(
 // ---------- Ricerca foto ----------
 let photos=[],source='—',mode='canvas';
 const pad=0.0004;
-const bb=[Math.min(...RAW.map(r=>r[2]))-pad,Math.min(...RAW.map(r=>r[1]))-pad,Math.max(...RAW.map(r=>r[2]))+pad,Math.max(...RAW.map(r=>r[1]))+pad];
+const bb=[amin(RAW.map(r=>r[2]))-pad,amin(RAW.map(r=>r[1]))-pad,amax(RAW.map(r=>r[2]))+pad,amax(RAW.map(r=>r[1]))+pad];
 
 async function fromPanoramax(){
   const u=`https://api.panoramax.xyz/api/search?bbox=${bb.join(',')}&limit=300`;
@@ -372,7 +380,7 @@ function fitToTrack(list,da,a){
     out.push(Object.assign(p,{s:n.d,off:n.dist,diff}));}
   // se ci sono più sequenze, tieni la più lunga sul percorso
   const bySeq={};for(const p of out){const k=p.seq||p.src;(bySeq[k]=bySeq[k]||[]).push(p);}
-  let best=out;if(Object.keys(bySeq).length>1){best=Object.values(bySeq).sort((a,b)=>(Math.max(...b.map(p=>p.s))-Math.min(...b.map(p=>p.s)))-(Math.max(...a.map(p=>p.s))-Math.min(...a.map(p=>p.s))))[0];if(best.length<out.length*0.5)best=out;}
+  let best=out;if(Object.keys(bySeq).length>1){best=Object.values(bySeq).map(v=>[v,amax(v.map(p=>p.s))-amin(v.map(p=>p.s))]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0];if(best.length<out.length*0.5)best=out;}
   best.sort((a,b)=>a.s-b.s);
   // una foto ogni 3 m al massimo
   const ded=[];for(const p of best){const l=ded[ded.length-1];if(l&&p.s-l.s<3){if(p.off<l.off)ded[ded.length-1]=p;}else ded.push(p);}
@@ -386,7 +394,7 @@ function computeGaps(){
   photos.forEach((p,i)=>{const b=photos[i+1];const end=b&&b.s-p.s<40?b.s:p.s+12;for(let d=Math.max(0,Math.floor(p.s-3));d<=Math.min(LEN,end);d++)cov[d]=1;});
   gaps=[];let st=null;for(let d=0;d<=LEN;d++){if(!cov[d]&&st===null)st=d;if((cov[d]||d===LEN)&&st!==null){gaps.push([st,cov[d]?d-1:d]);st=null;}}
   const raw=new Float32Array(LEN+1);for(const[a,b]of gaps)for(let d=a;d<=b;d++)raw[d]=1;
-  for(let d=0;d<=LEN;d++){let s=0,n=0;for(let k=-6;k<=6;k++){const x=raw[d+k];if(x!==undefined){s+=x;n++;}}gapW[d]=s/n;}
+  {let s=0;for(let k=0;k<=Math.min(6,LEN);k++)s+=raw[k];for(let d=0;d<=LEN;d++){const lo=Math.max(0,d-6),hi=Math.min(LEN,d+6);gapW[d]=s/(hi-lo+1);if(d+7<=LEN)s+=raw[d+7];if(d-6>=0)s-=raw[d-6];}}
 }
 let photoBusy=false,startWhenReady=false;
 async function search(){photoBusy=true;try{return await search_();}finally{photoBusy=false;if(startWhenReady){startWhenReady=false;if(!running)$('play').click();}}}
@@ -419,7 +427,7 @@ async function search_(){
 
 // ---------- Percorsi lunghi (oltre 600 m): foto Mapillary a tratti di 250 m, immagini caricate solo vicino al ciclista ----------
 const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
-function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[Math.min(...q.map(p=>p.lon))-pad,Math.min(...q.map(p=>p.lat))-pad,Math.max(...q.map(p=>p.lon))+pad,Math.max(...q.map(p=>p.lat))+pad];}
+function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
 let lzT=0,lzBusy=0,dragging=false;
 function lzLoad(p){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;img.src=p.url;
@@ -446,11 +454,13 @@ async function searchLong(){
       const old=new Map(photos.map(p=>[p.url,p]));photos=all.map(p=>old.get(p.url)||p);source='Mapillary';computeGaps();
       CHL.forEach(([a,b],q)=>{if(!res[q])for(let d=Math.ceil(a);d<=Math.min(LEN,Math.floor(b));d++)gapW[d]=0;}); // tratti non ancora cercati: non sono buchi
       lzT=0;$('srcChip').innerHTML='Fonte: <b>Mapillary</b>'+(done<CHL.length?` · ricerca ${Math.round(done/CHL.length*100)}%`:'');covLive(res,CHL,done<CHL.length);};
+    let mT=0,mP=null;const mergeSoon=()=>{const now=performance.now();if(!photos.length||now-mT>1200){if(mP){clearTimeout(mP);mP=null;}mT=now;merge();}else if(!mP)mP=setTimeout(()=>{mP=null;mT=performance.now();merge();},1200-(now-mT));};
     const pick=()=>{const s0=Math.max(0,Math.floor(dist/250));for(let k=s0;k<CHL.length;k++)if(!taken[k])return k;for(let k=0;k<s0;k++)if(!taken[k])return k;return -1;};
     const work=async()=>{while(my===longRun){const k=pick();if(k<0)break;taken[k]=1;const[a,b]=CHL[k];
       try{res[k]=fitToTrack(await fromMapillary(tok,boxOf(a,b)),a,b);}catch(e){if(!rt[k]){rt[k]=1;taken[k]=0;await new Promise(r=>setTimeout(r,1500));continue;}res[k]=[];err++;}
-      done++;merge();}};
+      done++;mergeSoon();}};
     await Promise.all([work(),work(),work(),work(),work(),work()]);
+    if(mP){clearTimeout(mP);mP=null;}
     if(my!==longRun)return;
     merge();const gl=gaps.reduce((t,g)=>t+g[1]-g[0]+1,0);
     log(`Mapillary: ${photos.length} foto utili, copertura stimata ${Math.round((1-gl/(LEN+1))*100)}%`+(err?` · ${err} tratti con errore`:''));
@@ -570,7 +580,7 @@ function camTilt(x){const r=x.computed_rotation;if(!r||r.length!==3||x.is_pano)r
   const tf=x.camera_parameters&&x.camera_parameters[0]>0.3&&x.camera_parameters[0]<3?x.camera_parameters[0]:0.8;
   if(!isFinite(tp)||!isFinite(tr))return{};return{tp,tr,tf};}
 let gPovP=[null,null],LEVEL=true;try{LEVEL=localStorage.getItem('rulli.livella')!=='0';}catch(e){}
-window.cicloDbg=()=>{let i=0;while(i<photos.length-1&&photos[i+1].s<=dist)i++;const a=photos[i]||{};return {dist:Math.round(dist),LEN,i,n:photos.length,s:a.s,tp:a.tp,tr:a.tr,tf:a.tf,az:a.az,head:headAt(dist),pano:a.pano,date:a.date,grade:gradeAt(dist),level:LEVEL,W:cv.width,H:cv.height,iw:a.img&&a.img.naturalWidth,ih:a.img&&a.img.naturalHeight};}; // per le prove: leggere la foto attuale
+window.cicloDbg=()=>{let i=lastLE(photos,dist);const a=photos[i]||{};return {dist:Math.round(dist),LEN,i,n:photos.length,s:a.s,tp:a.tp,tr:a.tr,tf:a.tf,az:a.az,head:headAt(dist),pano:a.pano,date:a.date,grade:gradeAt(dist),level:LEVEL,W:cv.width,H:cv.height,iw:a.img&&a.img.naturalWidth,ih:a.img&&a.img.naturalHeight};}; // per le prove: leggere la foto attuale
 function drawPhoto(p,zoom,alpha,head){
   const img=p.img;if(!img||!p.ready||!img.naturalWidth)return false;
   const W=cv.width,H=cv.height,iw=img.naturalWidth,ih=img.naturalHeight;
@@ -620,7 +630,7 @@ function render(){
     const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1);
     $('gsv').style.opacity=gw;
     if(gw>0.001){
-    let i=0;while(i<gList.length-1&&gList[i+1].s<=dist)i++;
+    let i=lastLE(gList,dist);
     if(i!==gIdx&&i!==gIdx+1){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
@@ -643,7 +653,7 @@ function render(){
   }
   const W=cv.width,H=cv.height;cx.fillStyle='#0b120f';cx.fillRect(0,0,W,H);
   if(!photos.length){$('photoChip').textContent='Foto: nessuna';return;}
-  let i=0;while(i<photos.length-1&&photos[i+1].s<=dist)i++;
+  let i=lastLE(photos,dist);
   const a=photos[i],b=photos[i+1];
   if(dist<a.s){drawPhoto(a,1,1,head);}
   else if(b&&b.s-a.s<40){
@@ -658,7 +668,7 @@ function render(){
 const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
 const cadNow=()=>v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0;
 function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=Math.min(...q_),mx_=Math.max(...q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
+  const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=amin(q_),mx_=amax(q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
   const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
   for(let d=a;d<b;d+=3){const d2=Math.min(b,d+3);{const c_=gcol(gradeAt(d+1.5));p+=`<polygon points="${X(d)},${H} ${X(d)},${Y(sm[Math.round(d)])} ${X(d2)},${Y(sm[Math.round(d2)])} ${X(d2)},${H}" fill="${c_}" stroke="${c_}" stroke-width="1"/>`;}}
   const cx=X(dist);svg.innerHTML=p+`<line x1="${cx}" x2="${cx}" y1="8" y2="${H}" stroke="#fff" stroke-width="2"/><circle cx="${cx}" cy="${Y(sm[Math.round(dist)])}" r="5" fill="#fff" stroke="#111414" stroke-width="2"/>`;}
@@ -980,7 +990,7 @@ $('keyFile').addEventListener('change',async e=>{const fl=e.target.files[0];if(!
 $('load').addEventListener('click',()=>{search().catch(e=>{log('Errore: '+e.message);$('msg').hidden=false;$('msg').textContent='Errore: '+e.message;});});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowUp')setW(watt+10);if(e.key==='ArrowDown')setW(watt-10);if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='Escape'&&$('fin').hidden)endRide();});
 $('rideInfo').textContent=NOME;document.title='MALANOMAX CICLOAPP · '+NOME;
-log('Traccia caricata: '+fmtD(LEN)+', '+it(Math.max(...sm)-Math.min(...sm))+' m di dislivello');
+log('Traccia caricata: '+fmtD(LEN)+', '+it(amax(sm)-amin(sm))+' m di dislivello');
 
 try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.kg')||80;MB=+localStorage.getItem('rulli.bici')||8;}catch(e){}
 $('ftp').value=FTP;$('kg').value=M;$('bici').value=MB;
