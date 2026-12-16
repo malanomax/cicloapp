@@ -125,7 +125,8 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 #tratto input[type=range]{width:100%;accent-color:var(--primario);min-height:auto;padding:0;height:28px}
 .lens{display:flex;gap:8px;flex-wrap:wrap}
 #trInfo{font-size:16px;color:var(--mut)}#trInfo b{color:#fff}
-#goBtn{min-height:64px;font-size:28px}
+#goBtn{min-height:64px;font-size:28px;position:sticky;bottom:0;z-index:5;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:0 -14px 22px 6px rgba(17,20,20,.92),0 6px 18px rgba(0,0,0,.5)}
+#goBtn small{font:600 14px Muli,sans-serif;letter-spacing:0;text-transform:none;opacity:.9;margin-top:3px}
 .note{font-size:13px;color:var(--mut)}
 #detBody{display:contents}#detBody[hidden],.ph[hidden]{display:none}
 .ph{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:30px;font-size:18px}
@@ -297,7 +298,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
         <label class="s" id="trDaBox">Partenza dal km <span id="trDaV" style="color:#fff;font-size:18px">0,0</span><input type="range" id="trDa" min="0" max="0" step="0.1" value="0"></label>
         <div id="trInfo"></div>
       </div>
-      <button class="go" id="goBtn">Pedala questo percorso</button>
+      <button class="go" id="goBtn">▶ Pedala questo percorso<small id="goSub"></small></button>
       <button type="button" class="ghost" id="delBtn" hidden>🗑 Elimina dall’archivio</button>
     </div>
   </section>
@@ -563,6 +564,7 @@ function tratto(){const tot=ST.dist,len=+$('trLen').value*1000||tot;let a=Math.m
 function drawTratto(){if(!T)return;const[a,b]=tratto();$('trDaV').textContent=it(a/1000);
   const i0=T.findIndex(p=>p[0]>=a),i1=T.findIndex(p=>p[0]>=b-0.01);const seg=T.slice(Math.max(0,i0),(i1<0?T.length:i1)+1);
   let g=0;for(let i=1;i<seg.length;i++){const k=Math.max(0,i0)+i;const de=ST.ele[k]-ST.ele[k-1];if(de>0)g+=de;}
+  $('goSub').textContent=`${Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km'} · dal km ${it(a/1000)} al km ${it(b/1000)}`;
   $('trInfo').innerHTML=`Pedali da <b>${it(a/1000)}</b> a <b>${it(b/1000)} km</b>: <b>${Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km'}</b>, <b>${Math.round(g)} m</b> di dislivello positivo.`;
   // mappa
   mLayer.clearLayers();const all=T.filter((_,i)=>i%2===0).map(p=>[p[1],p[2]]);
