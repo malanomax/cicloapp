@@ -570,6 +570,7 @@ function camTilt(x){const r=x.computed_rotation;if(!r||r.length!==3||x.is_pano)r
   const tf=x.camera_parameters&&x.camera_parameters[0]>0.3&&x.camera_parameters[0]<3?x.camera_parameters[0]:0.8;
   if(!isFinite(tp)||!isFinite(tr))return{};return{tp,tr,tf};}
 let gPovP=[null,null],LEVEL=true;try{LEVEL=localStorage.getItem('rulli.livella')!=='0';}catch(e){}
+window.cicloDbg=()=>{let i=0;while(i<photos.length-1&&photos[i+1].s<=dist)i++;const a=photos[i]||{};return {dist:Math.round(dist),LEN,i,n:photos.length,s:a.s,tp:a.tp,tr:a.tr,tf:a.tf,az:a.az,head:headAt(dist),pano:a.pano,date:a.date,grade:gradeAt(dist),level:LEVEL,W:cv.width,H:cv.height,iw:a.img&&a.img.naturalWidth,ih:a.img&&a.img.naturalHeight};}; // per le prove: leggere la foto attuale
 function drawPhoto(p,zoom,alpha,head){
   const img=p.img;if(!img||!p.ready||!img.naturalWidth)return false;
   const W=cv.width,H=cv.height,iw=img.naturalWidth,ih=img.naturalHeight;
