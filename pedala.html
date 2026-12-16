@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-16-2310';
+var CICLOAPP_BUILD='2026-12-16-2320';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -220,7 +220,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-16-2310"></script>
+<script src="cicloapp-strava.js?v=2026-12-16-2320"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -586,9 +586,9 @@ function render(){
 const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
 const cadNow=()=>v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0;
 function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),lo=Math.min(...Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]))-0.5,hi=lo+Math.max(3,erng*0.6);
+  const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=Math.min(...q_),mx_=Math.max(...q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
   const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
-  for(let d=a;d<b;d+=3){const d2=Math.min(b,d+3);p+=`<polygon points="${X(d)},${H} ${X(d)},${Y(sm[Math.round(d)])} ${X(d2)},${Y(sm[Math.round(d2)])} ${X(d2)},${H}" fill="${gcol(gradeAt(d+1.5))}"/>`;}
+  for(let d=a;d<b;d+=3){const d2=Math.min(b,d+3);{const c_=gcol(gradeAt(d+1.5));p+=`<polygon points="${X(d)},${H} ${X(d)},${Y(sm[Math.round(d)])} ${X(d2)},${Y(sm[Math.round(d2)])} ${X(d2)},${H}" fill="${c_}" stroke="${c_}" stroke-width="1"/>`;}}
   const cx=X(dist);svg.innerHTML=p+`<line x1="${cx}" x2="${cx}" y1="8" y2="${H}" stroke="#fff" stroke-width="2"/><circle cx="${cx}" cy="${Y(sm[Math.round(dist)])}" r="5" fill="#fff" stroke="#111414" stroke-width="2"/>`;}
 function ui(){hrUi();
   const p=at(dist),gr=gradeAt(dist),r=watt/FTP,zi=zones.findIndex(q=>r<q[0]),z=zones[zi];
@@ -749,10 +749,11 @@ if(window.THREE){
     if(!on){rd.clear();$('tag').hidden=true;if(avIntro){avIntro=0;avFront=false;}return;}$('tag').hidden=false;
     // qualità automatica: se il PC fatica (meno di ~45 fotogrammi al secondo) abbasso la risoluzione dell'avatar
     fpsT+=dt;fpsN++;if(fpsT>2){const fps=fpsN/fpsT;fpsT=0;fpsN=0;if(fps<45&&pr>0.75){pr=Math.max(0.75,pr-0.25);rd.setPixelRatio(pr);resize();log('Avatar: risoluzione ridotta ('+pr+'x) per tenere fluida la pedalata');}}
-    // presentazione: di fronte → di profilo → da dietro, poi parte
+    // presentazione: fermo di lato con un piede a terra → sale sul pedale → si gira da dietro, poi parte
+    let st=0; // 1 = in piedi con il piede a terra, 0 = in sella
     if(avIntro){introT+=dt;const t=introT;
-      if(t<0.9)yaw=Math.PI-Math.PI/2*ease(t/0.9);else if(t<1.5)yaw=Math.PI/2;else if(t<2.3)yaw=Math.PI/2*(1-ease((t-1.5)/0.8));else{yaw=0;avIntro=0;avFront=false;introT=0;}}
-    else if(avFront&&!running&&dist<1)yaw=Math.PI;else{yaw=0;avFront=false;}
+      if(t<0.7){st=1-ease(t/0.7);yaw=Math.PI/2;}else if(t<1.5){yaw=Math.PI/2*(1-ease((t-0.7)/0.8));}else{yaw=0;avIntro=0;avFront=false;introT=0;}}
+    else if(avFront&&!running&&dist<1){yaw=Math.PI/2;st=1;crank=-0.94;}else{yaw=0;avFront=false;}
     root.rotation.y=yaw;
     const moving=!avIntro&&!avFront;
     const cad=moving&&v>0.5?Math.max(65,Math.min(105,72+watt/12)):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
@@ -760,18 +761,18 @@ if(window.THREE){
     const h=headAt(dist+4);if(prevH===null)prevH=h;const turn=angDiff(h,prevH)/Math.max(dt,1e-3);prevH=h;
     roll+=(Math.max(-0.2,Math.min(0.2,moving?-turn*v*0.004:0))-roll)*Math.min(1,dt*3);
     idle+=dt;bob=moving?Math.sin(crank*2)*0.005*Math.min(1,watt/250):Math.sin(idle*1.6)*0.006; // fermo: respira
-    lean.rotation.z=roll+(moving?Math.sin(crank)*0.01*Math.min(1.5,watt/250):0);
-    const H0=FIT.hip.clone().add(V(0,bob,0)),S0=FIT.sho.clone().add(V(0,bob*0.6,0));
+    lean.rotation.z=roll+(moving?Math.sin(crank)*0.01*Math.min(1.5,watt/250):0)+st*0.07; // fermo: bici un po' inclinata sul piede a terra
+    const H0=FIT.hip.clone().lerp(V(0,0.98,-0.02),st).add(V(0,bob,0)),S0=FIT.sho.clone().lerp(V(0,1.32,-0.36),st).add(V(0,bob*0.6,0));
     pelvis.position.copy(H0);setT(torso,H0,S0);chest.position.copy(S0).add(V(0,-0.05,0.08));
-    const hd=FIT.head.clone().add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
-    helm.position.copy(hd);helm.rotation.x=-0.12;helm.rotation.y=moving?0:Math.sin(idle*0.7)*0.12; // fermo: si guarda un po' intorno
+    const hd=FIT.head.clone().lerp(V(0,1.46,-0.47),st).add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
+    helm.position.copy(hd);helm.rotation.x=-0.12+st*0.1;helm.rotation.y=moving?0:Math.sin(idle*0.7)*0.12; // fermo: si guarda un po' intorno
     face.position.copy(hd).add(V(0,-0.055,-0.06));
-    arms.forEach((a,i)=>{const sx=i?0.17:-0.17,hx=i?0.06:-0.06;const S=V(sx,S0.y,S0.z),E=V(i?0.1:-0.1,FIT.elb.y,FIT.elb.z),Hh=V(hx,FIT.hand.y,FIT.hand.z);
+    arms.forEach((a,i)=>{const sx=i?0.17:-0.17,hx=i?0.06:-0.06;const S=V(sx,S0.y,S0.z),Hh=V(hx,FIT.hand.y,FIT.hand.z).lerp(V(i?0.2:-0.2,0.8,-0.66),st),E=V(i?0.1:-0.1,FIT.elb.y,FIT.elb.z).lerp(S.clone().lerp(Hh,0.5).add(V(i?0.04:-0.04,0,0.07)),st);
       setT(a.ua,S,E);setT(a.fa,E,Hh);a.el.position.copy(E);a.hn.position.copy(Hh);delt[i].position.copy(S);});
-    legs.forEach((l,i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const F=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);
+    legs.forEach((l,i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const Pd=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const F=i?Pd:Pd.clone().lerp(V(-0.24,AX.f.y-RW+0.05,0.0),st);const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);
       setT(l.th,Hp,K);setM(l.quad,Hp,K,0.55);l.kn.position.copy(K);
       const Fa=F.clone().add(V(0,0.04,0.05));setT(l.sn,K,Fa);setM(l.calf,K,Fa,0.3);
-      l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,F.y,F.z));});
+      l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,Pd.y,Pd.z));});
     rd.render(sc,cam);
     const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,-100%)`;
