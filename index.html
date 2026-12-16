@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0100';
+var CICLOAPP_BUILD='2026-12-17-0015';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -376,7 +376,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0100"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-0015"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -666,7 +666,7 @@ function drawTratto(){if(!T)return;const[a,b]=tratto();$('trDaV').textContent=it
   map.invalidateSize();if(+$('trLen').value&&b-a<ST.dist*0.6)map.fitBounds(sl.getBounds(),{padding:[30,30],maxZoom:16});else map.fitBounds(L.polyline(all).getBounds(),{padding:[16,16]});
   // altimetria colorata per pendenza, tratto in evidenza
   const svg=$('prof'),W=svg.clientWidth||400,H=svg.clientHeight||96;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const e=ST.ele,lo=Math.min(...e),hi=Math.max(...e),rg=Math.max(10,hi-lo),L_=ST.dist;
+  const e=ST.ele;let lo=Infinity,hi=-Infinity;for(const v of e){if(v<lo)lo=v;if(v>hi)hi=v;}const rg=Math.max(10,hi-lo),L_=ST.dist;
   const X=d=>d/L_*W,Y=v=>H-14-(v-lo)/rg*(H-30);const gcol=g=>g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b';
   const stp=Math.max(1,Math.round(T.length/260));let p='';
   for(let i=0;i<T.length-stp;i+=stp){const j=i+stp,gr=(e[j]-e[i])/((T[j][0]-T[i][0])||1)*100;p+=`<polygon points="${X(T[i][0]).toFixed(1)},${H-14} ${X(T[i][0]).toFixed(1)},${Y(e[i]).toFixed(1)} ${X(T[j][0]).toFixed(1)},${Y(e[j]).toFixed(1)} ${X(T[j][0]).toFixed(1)},${H-14}" fill="${gcol(gr)}"/>`;}
