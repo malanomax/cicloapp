@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-16-2230';
+var CICLOAPP_BUILD='2026-12-16-2245';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -244,7 +244,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 <div id="athPop" class="carbon" hidden>
   <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
   <div class="row"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
-  <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label></div>
+  <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
   <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
   <div id="stBox" style="display:grid;gap:10px"></div>
   <button type="button" class="ghost" id="toHome">Esci (schermata iniziale)</button>
@@ -323,7 +323,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-16-2230"></script>
+<script src="cicloapp-strava.js?v=2026-12-16-2245"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -366,10 +366,11 @@ function trackStats(T){const e=smoothEle(T);let g=0,mx=0;for(let i=1;i<T.length;
 
 // ---------- atleta ----------
 (()=>{const n=localStorage.getItem('rulli.name')||'MAX',f=+localStorage.getItem('rulli.ftp')||250,k=+localStorage.getItem('rulli.kg')||80;
- $('rname').value=n;$('ftp').value=f;$('kg').value=k;
+ $('rname').value=n;$('ftp').value=f;$('kg').value=k;$('bici').value=+localStorage.getItem('rulli.bici')||8;
  $('rname').addEventListener('input',e=>{try{localStorage.setItem('rulli.name',e.target.value)}catch(_){}});
  $('ftp').addEventListener('change',e=>{const v=Math.max(100,Math.min(500,+e.target.value||250));e.target.value=v;try{localStorage.setItem('rulli.ftp',v)}catch(_){}});
- $('kg').addEventListener('change',e=>{const v=Math.max(40,Math.min(130,+e.target.value||80));e.target.value=v;try{localStorage.setItem('rulli.kg',v)}catch(_){}});})();
+ $('kg').addEventListener('change',e=>{const v=Math.max(40,Math.min(130,+e.target.value||80));e.target.value=v;try{localStorage.setItem('rulli.kg',v)}catch(_){}});
+ $('bici').addEventListener('change',e=>{const v=Math.max(5,Math.min(25,+e.target.value||8));e.target.value=v;try{localStorage.setItem('rulli.bici',v)}catch(_){}});})();
 
 // ---------- Strava: stato e collegamento ----------
 const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg>';

@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-16-2230';
+var CICLOAPP_BUILD='2026-12-16-2245';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -88,7 +88,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
     <div class="row"><select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
       <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label></div>
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
-    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label></div>
+    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><button id="hrBtn" style="flex:1">♥ Collega fascia cardio</button></div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -220,7 +220,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-16-2230"></script>
+<script src="cicloapp-strava.js?v=2026-12-16-2245"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -496,12 +496,13 @@ function gShow(hybrid){
 }
 
 // ---------- Fisica (rullo simulato) ----------
-let M=80;const G=9.81,CRR=0.006,CDA=0.32,RHO=1.2;
+let M=80,MB=8;const G=9.81,CRR=0.006,CDA=0.32,RHO=1.2;
 let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; // rideDist: metri pedalati davvero (senza gli spostamenti sull'altimetria)
 function setW(w){watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
 function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
-  const F=watt/vv-(M*G*CRR*Math.cos(th)+M*G*Math.sin(th)+0.5*RHO*CDA*v*v);
-  v=Math.max(0,v+F/(M+2)*dt);dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
+  const MT=M+MB; // atleta + bici
+  const F=watt/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
+  v=Math.max(0,v+F/(MT+2)*dt);dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
 const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const it=(x,n=1)=>x.toFixed(n).replace('.',',');
 
@@ -839,8 +840,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 $('rideInfo').textContent=NOME;document.title='MALANOMAX CICLOAPP · '+NOME;
 log('Traccia caricata: '+fmtD(LEN)+', '+it(Math.max(...sm)-Math.min(...sm))+' m di dislivello');
 
-try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.kg')||80;}catch(e){}
-$('ftp').value=FTP;$('kg').value=M;
+try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.kg')||80;MB=+localStorage.getItem('rulli.bici')||8;}catch(e){}
+$('ftp').value=FTP;$('kg').value=M;$('bici').value=MB;
+$('bici').addEventListener('change',e=>{MB=Math.max(5,Math.min(25,+e.target.value||8));e.target.value=MB;try{localStorage.setItem('rulli.bici',MB)}catch(_){}});
 $('ftp').addEventListener('change',e=>{FTP=Math.max(100,+e.target.value||250);try{localStorage.setItem('rulli.ftp',FTP)}catch(_){}});
 $('kg').addEventListener('change',e=>{M=Math.max(40,+e.target.value||80);try{localStorage.setItem('rulli.kg',M)}catch(_){}});
 function endRide(){running=false;$('play').textContent='Pedala';if(time>=1)showFinish(true);else location.href=ELENCO;}
