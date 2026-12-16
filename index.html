@@ -452,7 +452,7 @@ function render(err){
 const iso=d=>d.toISOString().slice(0,10);
 function setPeriod(g){document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.g==g));
   if(+g){const d=new Date();d.setDate(d.getDate()-g);$('fDa').value=iso(d);}else $('fDa').value='';$('fA').value='';}
-document.querySelectorAll('#quick .chip').forEach(c=>c.addEventListener('click',()=>{setPeriod(c.dataset.g);cache.att=null;load();}));
+document.querySelectorAll('#quick .chip').forEach(c=>c.addEventListener('click',()=>{setPeriod(c.dataset.g);try{localStorage.setItem('cicloapp.periodo',c.dataset.g)}catch(e){}cache.att=null;load();}));
 ['fDa','fA'].forEach(id=>$(id).addEventListener('change',()=>{document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed','false'));cache.att=null;load();}));
 ['fNome','fDmin','fDmax','fTmin','fTmax','fGmin','fGmax','fOrd','fRaggio'].forEach(id=>$(id).addEventListener('input',()=>render()));
 let geoPending=false,geoT;
@@ -534,7 +534,7 @@ async function select(x){sel=x;$('delBtn').hidden=!archivio().some(a=>a.key===x.
   $('dDist').textContent=it(ST.dist/1000);if(!x.gain)$('dGain').textContent=Math.round(ST.gain);$('dMax').textContent=it(ST.maxGr)+'%';
   const tot=ST.dist/1000;$('trTot').textContent='percorso di '+it(tot)+' km';
   $('trDa').max=Math.max(0,Math.floor((tot-0.05)*10)/10);$('trDa').value=0;
-  $('trLen').value=tot<=1.2?'0':'1';syncLens();
+  $('trLen').value=tot<=1.2?'0':(()=>{try{const v=localStorage.getItem('cicloapp.tratto');return v!=null&&['0.3','1','2','5','10','0'].includes(v)?v:'1';}catch(e){return '1';}})();syncLens();
   drawTratto();$('goBtn').disabled=false;}
 function tratto(){const tot=ST.dist,len=+$('trLen').value*1000||tot;let a=Math.min(+$('trDa').value*1000,Math.max(0,tot-Math.min(len,tot)));const b=Math.min(tot,a+len);return[a,b];}
 function drawTratto(){if(!T)return;const[a,b]=tratto();$('trDaV').textContent=it(a/1000);
@@ -579,7 +579,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.cont
 $('moreBtn').addEventListener('click',()=>{const m=$('more');m.hidden=!m.hidden;$('moreBtn').setAttribute('aria-expanded',!m.hidden);$('moreBtn').textContent=m.hidden?'Altri filtri ▾':'Meno filtri ▴';});
 // lunghezza del tratto con pulsanti grandi
 function syncLens(){const v=$('trLen').value;document.querySelectorAll('#lens .chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.l===+v)));$('trDaBox').hidden=+v===0;}
-document.querySelectorAll('#lens .chip').forEach(c=>c.addEventListener('click',()=>{$('trLen').value=c.dataset.l==='1'?'1':c.dataset.l;syncLens();drawTratto();}));
+document.querySelectorAll('#lens .chip').forEach(c=>c.addEventListener('click',()=>{$('trLen').value=c.dataset.l==='1'?'1':c.dataset.l;try{localStorage.setItem('cicloapp.tratto',$('trLen').value)}catch(e){}syncLens();drawTratto();}));
 
 // ---------- schermata iniziale ----------
 const fmtKg=k=>k?it(k,k%1?1:0):'—';
@@ -620,7 +620,7 @@ document.querySelectorAll('.vt button').forEach(b=>b.addEventListener('click',()
 setView(localStorage.getItem('cicloapp.vista')||'card');
 
 // ---------- avvio ----------
-setPeriod(90);drawStrava();load();
+setPeriod((()=>{try{const g=localStorage.getItem('cicloapp.periodo');return g!=null&&['30','90','365','0'].includes(g)?g:90;}catch(e){return 90;}})());drawStrava();load();
 if(ls.get('cicloapp.profilo',null)&&CicloStrava.stato())$('atSrc').textContent='da Strava';
 drawIntro();if(CicloStrava.stato())leggiProfilo();
 if(/[?&]elenco=1/.test(location.search)){$('intro').style.transition='none';closeIntro();history.replaceState(null,'',location.pathname);}
