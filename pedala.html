@@ -316,11 +316,17 @@ async function search_(){
 const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[Math.min(...q.map(p=>p.lon))-pad,Math.min(...q.map(p=>p.lat))-pad,Math.max(...q.map(p=>p.lon))+pad,Math.max(...q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
-let lzT=0;
+let lzT=0,lzBusy=0,dragging=false;
+function lzLoad(p){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;img.src=p.url;
+  img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)p.fail=true;}).finally(()=>{lzBusy--;lzT=0;});} // l'esito vale solo per l'immagine ancora in uso
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
-  const a=lzIdx(dist-40),b=lzIdx(dist+800);
-  for(let k=a;k<b;k++){const p=photos[k];if(!p.img){p.fail=false;p.img=new Image();p.img.src=p.url;p.img.decode().then(()=>{p.ready=true;}).catch(()=>{p.fail=true;});}}
-  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+1500)){p.img.src='';p.img=null;p.ready=false;} // libero la memoria delle foto lontane
+  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+1500)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
+  if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
+  const a=Math.max(0,Math.min(lzIdx(dist-40),lzIdx(dist)-1)),b=lzIdx(dist+800),want=[];
+  for(let k=a;k<b;k++)if(!photos[k].img)want.push(photos[k]);
+  const pr=q=>q.s<dist?(dist-q.s)*0.5:q.s-dist; // prima la foto attuale e quelle subito davanti
+  want.sort((x,y)=>pr(x)-pr(y));
+  while(lzBusy<6&&want.length)lzLoad(want.shift());
 }
 async function searchLong(){
   const my=++longRun;
@@ -596,18 +602,19 @@ if(window.THREE){
   $('avBtn').addEventListener('click',()=>{on=!on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',on);});
 }else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';}
 // ---------- Attesa immagini: la pedalata si ferma finché le foto dei prossimi 250 m non sono pronte ----------
-let holdSince=0;
-function needWait(){
+let holdSince=0,waitTxt='';
+function needWait(){waitTxt='';
   if(mode==='google')return false;
   if(LONG&&longRes){const k=Math.floor(dist/250),k2=Math.floor(Math.min(LEN-1,dist+250)/250);if(!longRes[k]||!longRes[k2])return true;}
   if(!photos.length)return false;
-  for(let k=lzIdx(dist-5);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];if(!p.ready&&!p.fail)return true;}
-  return false;}
+  let tot=0,ok=0;
+  for(let k=Math.max(0,lzIdx(dist)-1);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
+  waitTxt=tot?` ${ok}/${tot}`:'';return ok<tot;}
 function holdTick(){const w=needWait(),now=performance.now();
   if(!w){if(holdSince){holdSince=0;$('buf').hidden=true;}return false;}
   if(!holdSince){holdSince=now;}
-  if(now-holdSince>12000){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito
-  if(now-holdSince>250)$('buf').hidden=false;
+  if(now-holdSince>25000){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito
+  if(now-holdSince>250){$('buf').hidden=false;$('buf').innerHTML='<span class="spin"></span> Carico le immagini del percorso…'+waitTxt;}
   return true;}
 // ---------- Cuore: zone da Strava e fascia cardio Bluetooth ----------
 let hrNow=0,hrLast=0,hrSum=0,hrT=0;
@@ -649,9 +656,9 @@ function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));hs=null;if(typeof l
 $('reset').addEventListener('click',()=>{seekTo(0);running=false;$('play').textContent='Pedala';});
 {const el=document.getElementById('elev');let drag=false;
  const at_=e=>{const r=el.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*LEN,true);};
- el.addEventListener('pointerdown',e=>{drag=true;el.setPointerCapture(e.pointerId);at_(e);});
+ el.addEventListener('pointerdown',e=>{drag=true;dragging=true;el.setPointerCapture(e.pointerId);at_(e);});
  el.addEventListener('pointermove',e=>{if(drag)at_(e);});
- el.addEventListener('pointerup',()=>{drag=false;});el.addEventListener('pointercancel',()=>{drag=false;});
+ el.addEventListener('pointerup',()=>{drag=false;dragging=false;lzT=0;});el.addEventListener('pointercancel',()=>{drag=false;dragging=false;lzT=0;});
  el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){seekTo(dist+10,true);e.preventDefault();e.stopPropagation();}if(e.key==='ArrowLeft'){seekTo(dist-10,true);e.preventDefault();e.stopPropagation();}});}
 $('keyFile').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const tx=await fl.text();let n=0;
   for(const ln of tx.split(/\r?\n/)){const m=ln.match(/^\s*(MAPILLARY|GOOGLE)\s*=\s*(\S+)\s*$/i);if(!m||/incolla/i.test(m[2]))continue;if(m[1].toUpperCase()==='MAPILLARY')$('mlyTok').value=m[2];else $('gKey').value=m[2];n++;}
@@ -681,7 +688,13 @@ $('rname').addEventListener('input',e=>{$('tagN').textContent=e.target.value||'M
 new ResizeObserver(miniGrade).observe(document.getElementById('gmini'));
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--topH',$('top').offsetHeight+'px');setTimeout(()=>map.invalidateSize(),50);}).observe($('top'));
 function autoSearch(){search().catch(e=>{log('Errore: '+e.message);});}
-setTimeout(()=>{if($('mlyTok').value.trim()||$('gKey').value.trim()){$('msg').hidden=false;autoSearch();}else{$('msg').innerHTML='Prima volta: apri <b>Menu</b> → <b>Carica chiavi.txt</b>.<br>Da lì in poi le foto si caricano da sole all’apertura.';}},400);
+setTimeout(async()=>{
+  const ha=()=>$('mlyTok').value.trim()||$('gKey').value.trim();
+  if(!ha()&&window.CicloStrava&&CicloStrava.stato()){ // PC nuovo ma collegato a Strava: le chiavi arrivano dal ponte
+    $('msg').hidden=false;$('msg').textContent='Prendo le chiavi delle foto…';
+    try{const k=await CicloStrava.chiavi();$('mlyTok').value=k.mapillary;$('gKey').value=k.google;log('Chiavi delle foto ricevute dal ponte Strava');}catch(e){log('Chiavi dal ponte non ricevute: '+e.message);}}
+  if(ha()){$('msg').hidden=false;autoSearch();}
+  else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale,<br>oppure apri <b>Menu</b> → <b>Carica chiavi.txt</b>.';}},400);
 }
 </script>
 </body>

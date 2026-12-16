@@ -65,13 +65,25 @@
     try { const z = await api('/athlete/zones'); hr = (z.heart_rate && z.heart_rate.zones) || null; if (!hr) hrErr = 'Strava non ha zone FC per questo atleta'; } catch (e) { hrErr = e.message; }
     // FC massima registrata nelle ultime 100 attività con la fascia cardio
     try { const acts = await api('/athlete/activities?per_page=100'); for (const x of acts) if (x.has_heartrate && x.max_heartrate) { hrN++; if (!hrMax || x.max_heartrate > hrMax) hrMax = Math.round(x.max_heartrate); } } catch (e) {}
+    try { await chiavi(); } catch (e) {} // se il ponte non le ha, restano quelle di chiavi.txt
     const t = leggi();
     if (t) { t.athlete = Object.assign({}, t.athlete || {}, { id: a.id, firstname: a.firstname, lastname: a.lastname, profile: a.profile_medium || a.profile }); scrivi(t); }
     return { nome: a.firstname || '', cognome: a.lastname || '', foto: a.profile_medium || a.profile || '', peso: a.weight || null, ftp: a.ftp || null, hr, hrErr, hrMax, hrN };
   }
 
+  // Chiavi delle foto (Mapillary e Google): le dà il ponte, solo a chi ha un accesso Strava valido.
+  // Le salvo nel browser negli stessi posti di chiavi.txt (rulli.mly, rulli.gkey).
+  async function chiavi() {
+    const tk = await token();
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'chiavi', access_token: tk }) });
+    const j = await r.json();
+    if (!j.mapillary && !j.google) throw new Error(j.error || 'il ponte non ha chiavi');
+    try { if (j.mapillary) localStorage.setItem('rulli.mly', j.mapillary); if (j.google) localStorage.setItem('rulli.gkey', j.google); } catch (e) {}
+    return { mapillary: j.mapillary || '', google: j.google || '' };
+  }
+
   window.CicloStrava = {
-    profilo,
+    profilo, chiavi,
     collega, token, api,
     stato: () => leggi(),
     scollega: () => scrivi(null),
