@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0015';
+var CICLOAPP_BUILD='2026-12-17-0040';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -274,13 +274,14 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0015"></script>
-<script>
+<script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
+<script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
+<script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
 const DEMO=[[0,44.910659,7.672185,237.0],[36.5,44.910897,7.672138,236.6],[71.8,44.911216,7.672206,236.2],[106.3,44.911161,7.672626,235.6],[145.4,44.910918,7.672984,235.4],[180.9,44.91098,7.673421,235.4],[214.0,44.910937,7.673835,235.4],[254.6,44.910888,7.674345,235.4],[288.0,44.910858,7.674764,235.4]];
 // percorso scelto nella schermata di partenza (?percorso=1), altrimenti la demo
-const PERC=(()=>{if(!/[?&]percorso=1/.test(location.search))return null;try{const p=JSON.parse(localStorage.getItem('cicloapp.percorso')||'null');if(p&&p.raw&&p.raw.length>1)return p;}catch(e){}return null;})();
+const PERC=(()=>{if(!/[?&]percorso=1/.test(location.search))return null;const p=window.__PERC;if(p&&p.raw&&p.raw.length>1)return p;return null;})();
 const RAW=PERC?PERC.raw:DEMO;
 const NOME=PERC?(PERC.info||PERC.nome):'Carignano gravel · primi 288 m';
 const PARTENZA=location.protocol==='file:'?'MALANOMAX CICLOAPP PARTENZA.html':'./';
@@ -697,7 +698,7 @@ function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/ti
   if($('resume'))$('resume').addEventListener('click',()=>{$('fin').hidden=true;$('play').click();});
   if(conn)$('toStrava').addEventListener('click',saveStrava);
   // archivio delle uscite fatte (nel browser)
-  if(time>=30)try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(archT0&&archT0===recT0)U.pop();archT0=recT0;U.push({data:(recT0||new Date()).toISOString(),nome:NOME,key:PERC?PERC.key:'demo',dist:rideDist,dur:Math.round(time),wmed:Math.round(aw),kmh:+sp.toFixed(1)});while(U.length>200)U.shift();localStorage.setItem('cicloapp.uscite',JSON.stringify(U));}catch(e){}
+  if(time>=30)try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(archT0&&archT0===recT0)U.pop();archT0=recT0;U.push({data:(recT0||new Date()).toISOString(),nome:NOME,key:PERC?PERC.key:'demo',dist:rideDist,dur:Math.round(time),wmed:Math.round(aw),kmh:+sp.toFixed(1)});while(U.length>200)U.shift();(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}catch(e){}
 }
 // ---------- Salva su Strava (file TCX con watt e cadenza, attività virtuale) ----------
 function buildTCX(){const t0=recT0||new Date(Date.now()-time*1000),iso=s=>new Date(t0.getTime()+s*1000).toISOString().replace(/\.\d+Z$/,'Z');
@@ -719,7 +720,7 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
     if(!u.activity_id){m.textContent='Caricato: Strava lo sta ancora elaborando, lo trovi tra poco.';saved=true;return;}
     try{await CicloStrava.api('/activities/'+u.activity_id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sport_type:'VirtualRide',trainer:true})});}catch(e){log('Tipo attività non cambiato: '+e.message);}
     saved=true;m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
-    try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;localStorage.setItem('cicloapp.uscite',JSON.stringify(U));}}catch(e){}
+    try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
   }catch(e){m.textContent='Non salvata: '+e.message;b.disabled=false;}}
 // ---------- Avatar 3D (ciclista originale, visto da dietro) ----------
@@ -1021,6 +1022,11 @@ setTimeout(async()=>{
   if(ha()){$('msg').hidden=false;autoSearch();}
   else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale,<br>oppure apri <b>Menu</b> → <b>Carica chiavi.txt</b>.';}},400);
 }
+</script>
+<script>/* avvio: leggo il percorso scelto (IndexedDB), poi faccio partire il programma */
+(function(){var go=function(p){window.__PERC=p||null;var m=document.getElementById('mainJS'),x=document.createElement('script');x.textContent=m.textContent;document.body.appendChild(x);};
+  if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
+  CicloArch.pronto.then(function(){return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
 </body>
 </html>

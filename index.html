@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0015';
+var CICLOAPP_BUILD='2026-12-17-0040';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -376,7 +376,8 @@ button.go:hover,.strava-btn:hover{animation:none}
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0015"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
+<script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -387,9 +388,9 @@ const RIDE=LOCALE?'MALANOMAX CICLOAPP.html':'pedala.html';
 let SEGS=[]; // segmenti preferiti (⭐) di Strava che stanno nel percorso scelto
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};
 function undoToast(t,undo){toast(t+' <button type="button" id="undoBtn">Annulla</button>',7000);$('undoBtn').onclick=()=>{undo();$('toast').hidden=true;render();};}
-function delArchivio(key){const A=archivio(),i=A.findIndex(x=>x.key===key);if(i<0)return;const [r]=A.splice(i,1);ls.set('cicloapp.archivio',A);
+function delArchivio(key){const t=CicloArch.togli(key);if(!t)return;const r=t.r,i=t.i;
   if(sel&&sel.key===key){sel=null;T=null;document.body.classList.remove('det');$('detBody').hidden=true;$('detPh').hidden=false;}
-  render();undoToast(r.fonte==='gpx'?`Eliminato <b>${esc(r.nome)}</b> dall’archivio.`:`Tolto <b>${esc(r.nome)}</b> dall’archivio (su Strava resta).`,()=>{const B=archivio();B.splice(Math.min(i,B.length),0,r);ls.set('cicloapp.archivio',B);});}
+  render();undoToast(r.fonte==='gpx'?`Eliminato <b>${esc(r.nome)}</b> dall’archivio.`:`Tolto <b>${esc(r.nome)}</b> dall’archivio (su Strava resta).`,()=>{CicloArch.rimetti(r,i);render();});}
 function delUscita(data){const U=uscite(),i=U.findIndex(u=>u.data===data);if(i<0)return;const [r]=U.splice(i,1);ls.set('cicloapp.uscite',U);
   render();undoToast('Uscita eliminata.',()=>{const V=uscite();V.splice(Math.min(i,V.length),0,r);ls.set('cicloapp.uscite',V);});}
 function toast(t,ms=4200){const el=$('toast');el.innerHTML=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,ms);}
@@ -464,7 +465,7 @@ let tab='att',cache={att:null,per:null},sel=null,center=null;
 const isRide=a=>/Ride|Velomobile|Handcycle/i.test(a.sport_type||a.type||'');
 function fromActivity(a){const poly=decodePoly(a.map&&a.map.summary_polyline);return{hrAvg:a.has_heartrate?Math.round(a.average_heartrate||0)||null:null,hrMax:a.has_heartrate?Math.round(a.max_heartrate||0)||null:null,watt:a.average_watts?Math.round(a.average_watts):null,key:'a'+a.id,fonte:'att',id:a.id,nome:a.name,data:a.start_date_local||a.start_date,dist:a.distance,dur:a.moving_time,gain:a.total_elevation_gain,poly,start:a.start_latlng&&a.start_latlng.length?a.start_latlng:poly[0],tipo:a.sport_type||a.type,virt:/Virtual/i.test(a.sport_type||a.type||'')};}
 function fromRoute(r){const poly=decodePoly(r.map&&r.map.summary_polyline);return{key:'r'+(r.id_str||r.id),fonte:'per',id:r.id_str||String(r.id),nome:r.name,data:r.created_at,dist:r.distance,dur:r.estimated_moving_time,gain:r.elevation_gain,poly,start:poly[0],tipo:r.type===1?'Bici':r.type===2?'Corsa':''};}
-function archivio(){return ls.get('cicloapp.archivio',[]);}
+function archivio(){return CicloArch.list;}
 function uscite(){return ls.get('cicloapp.uscite',[]);}
 
 async function loadAtt(){
@@ -533,7 +534,8 @@ function render(err){
   if(tab==='arc'){all=archivio().map(r=>Object.assign({},r,{poly:r.raw.filter((_,i)=>i%Math.max(1,Math.floor(r.raw.length/200))===0).map(p=>[p[1],p[2]]),start:[r.raw[0][1],r.raw[0][2]]}));}
   else all=cache[tab]||[];
   drawActive();const L=sortL(applyFilters(all));
-  $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':'Percorsi salvati in questo browser';
+  $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':'';
+  if(tab==='arc')arcInfo();
   $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
   let h=L.map(x=>tab==='arc'?cardArc(x):card(x)).join('');
   if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':'Nessun percorso trovato.'}</div>`;
@@ -594,10 +596,7 @@ function parseGPX(txt,fileName){const doc=new DOMParser().parseFromString(txt,'a
   const tm=doc.getElementsByTagName('time')[0];const nm=(doc.querySelector('trk>name')||doc.querySelector('rte>name')||doc.querySelector('metadata>name')||{}).textContent;
   const raw=resample(pts);if(raw.length<2)throw new Error('traccia troppo corta');const st=trackStats(raw);
   return{key:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fonte:'gpx',nome:(nm||fileName.replace(/\.gpx$/i,'')).trim(),data:tm?tm.textContent:new Date().toISOString(),dist:st.dist,gain:Math.round(st.gain),dur:0,raw};}
-function addArchivio(r){let A=archivio().filter(x=>x.key!==r.key);A.push({key:r.key,fonte:r.fonte,nome:r.nome,data:r.data,dist:r.dist,gain:r.gain,dur:r.dur||0,raw:r.raw,ref:r.ref||null});
-  while(A.length>40)A.shift();
-  while(!ls.set('cicloapp.archivio',A)&&A.length>1)A.shift(); // memoria piena: tolgo i più vecchi
-}
+function addArchivio(r){return CicloArch.aggiungi({key:r.key,fonte:r.fonte,nome:r.nome,data:r.data,dist:r.dist,gain:r.gain,dur:r.dur||0,raw:r.raw,ref:r.ref||null});}
 async function importFiles(files){let last=null;
   for(const f of files){try{const r=parseGPX(await f.text(),f.name);addArchivio(r);last=r;toast(`Importato <b>${esc(r.nome)}</b>: ${it(r.dist/1000)} km, ${r.gain} m ↗`);}catch(e){toast(`${esc(f.name)}: ${esc(e.message)}`);}}
   if(last){tab='arc';document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='arc'));render();const x=archivio().find(a=>a.key===last.key);select(Object.assign({},x,{poly:x.raw.map(p=>[p[1],p[2]])}));}}
@@ -685,10 +684,10 @@ $('goBtn').addEventListener('click',()=>{if(!T||!sel)return;const[a,b]=tratto();
   const nome=sel.nome||'Percorso';const intero=a<1&&b>=ST.dist-1;
   const o0=T[i0][0],segs=segsIn(a,b).map(s=>({id:s.id,nome:s.nome,len:s.len,avg:s.avg,max:s.max,pr:s.pr,prData:s.prData,da:+(s.da-o0).toFixed(1),a:+(s.a-o0).toFixed(1)}));
   const perc={nome,info:nome+' · '+(intero?lenTxt:'km '+it(a/1000)+'–'+it(b/1000)),key:sel.key,fonte:sel.fonte,da:a,a:b,raw:seg,segs};
-  if(!ls.set('cicloapp.percorso',perc)){toast('Memoria del browser piena: svuota un po’ l’archivio.');return;}
-  if(sel.fonte!=='demo')addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T});
-  location.href=RIDE+'?percorso=1';});
-function openDemo(){try{localStorage.removeItem('cicloapp.percorso');}catch(e){}location.href=RIDE;}
+  const go_=$('goBtn');go_.disabled=true;
+  Promise.all([CicloArch.setPercorso(perc),sel.fonte!=='demo'?addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T}):true])
+    .then(([ok])=>{if(!ok){go_.disabled=false;toast('Non riesco a salvare il percorso nel browser.');return;}location.href=RIDE+'?percorso=1';});});
+function openDemo(){CicloArch.setPercorso(null).then(()=>{location.href=RIDE;});}
 $('demoCard').addEventListener('click',openDemo);
 $('delBtn').addEventListener('click',()=>{if(sel)delArchivio(sel.key);});
 $('detBack').addEventListener('click',()=>document.body.classList.remove('det'));
@@ -737,8 +736,19 @@ function setView(v){$('list').classList.toggle('rows',v==='rows');document.query
 document.querySelectorAll('.vt button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 setView(localStorage.getItem('cicloapp.vista')||'card');
 
+// ---------- archivio: dove è salvato, cartella del PC ----------
+function arcInfo(){const A=CicloArch,el=$('stTxt');let h;
+  if(A.stato==='ok')h=`Salvati nel browser e nella cartella <b>📁 ${esc(A.nomeCartella)}</b> <button type="button" class="link af" id="fdOff" title="Non salvare più nella cartella">scollega</button>`;
+  else if(A.stato==='chiedi')h=`Salvati nel browser · <button type="button" class="af" id="fdOn">📁 Riattiva la cartella «${esc(A.nomeCartella)}»</button>`;
+  else h='Salvati nel browser'+(A.puoCartella?' · <button type="button" class="af" id="fdOn">📁 Salva anche in una cartella del PC</button>':'');
+  el.innerHTML=h;
+  const on=$('fdOn');if(on)on.onclick=async()=>{try{const st=A.stato==='chiedi'?await A.riattivaCartella():await A.scegliCartella();
+      toast(st==='ok'?`Archivio salvato anche nella cartella <b>📁 ${esc(A.nomeCartella)}</b>: da ora si aggiorna da solo.`:'Chrome non ha dato il permesso di scrivere nella cartella.');}
+    catch(e){if(e&&e.name!=='AbortError')toast('Cartella non collegata: '+esc(e.message||e));}render();};
+  const off=$('fdOff');if(off)off.onclick=async()=>{await A.scollegaCartella();toast('Cartella scollegata: i file già scritti restano lì.');render();};}
+
 // ---------- avvio ----------
-setPeriod((()=>{try{const g=localStorage.getItem('cicloapp.periodo');return g!=null&&['30','90','365','0'].includes(g)?g:90;}catch(e){return 90;}})());drawStrava();load();
+setPeriod((()=>{try{const g=localStorage.getItem('cicloapp.periodo');return g!=null&&['30','90','365','0'].includes(g)?g:90;}catch(e){return 90;}})());drawStrava();CicloArch.pronto.then(()=>load());
 if(ls.get('cicloapp.profilo',null)&&CicloStrava.stato())$('atSrc').textContent='da Strava';
 drawIntro();if(CicloStrava.stato())leggiProfilo();
 if(/[?&]elenco=1/.test(location.search)){$('intro').style.transition='none';closeIntro();history.replaceState(null,'',location.pathname);}
