@@ -4,8 +4,8 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0010';
-(function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='2026-12-17-0010']+)'/);
+var CICLOAPP_BUILD='2026-12-17-0035';
+(function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
 <meta charset="utf-8">
@@ -269,7 +269,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0010"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-0035"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -358,10 +358,10 @@ async function fromPanoramax(){
     return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],az:pr['view:azimuth']??0,pano:fov===360,url:(a.sd||a.hd||a.thumb||{}).href,date:pr.datetime||'',src:'Panoramax'};}).filter(p=>p.url);
 }
 async function fromMapillary(tok,box){
-  const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${(box||bb).join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence&limit=500`;
+  const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${(box||bb).join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence,computed_rotation,camera_parameters&limit=500`;
   const r=await fetch(u);if(!r.ok)throw new Error('Mapillary HTTP '+r.status);
   const j=await r.json();
-  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary'};}).filter(p=>p.url);
+  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary',...camTilt(x)};}).filter(p=>p.url);
 }
 let rejected=[];
 function fitToTrack(list,da,a){
@@ -560,6 +560,17 @@ const cv=$('cv'),cx=cv.getContext('2d');
 function fit(){const r=cv.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);cv.width=r.width*k;cv.height=r.height*k;}
 new ResizeObserver(fit).observe(cv);
 const HFOV=80;
+// Inclinazione della macchina fotografica dalla rotazione calcolata di Mapillary (16/12/2026):
+// tp = quanto guarda in su (gradi), tr = quanto è storta di lato (gradi), tf = focale (frazione del lato lungo)
+function camTilt(x){const r=x.computed_rotation;if(!r||r.length!==3||x.is_pano)return{};const t=Math.hypot(r[0],r[1],r[2]);if(!(t>1e-9))return{};
+  const a=r[0]/t,b=r[1]/t,c=r[2]/t,C=Math.cos(t),S=Math.sin(t),K=1-C;
+  const fz3=C+c*c*K;                                     // riga 3, componente verticale = avanti in alto
+  const rz=a*c*K+b*S;                                   // riga 1, componente verticale = destra in alto
+  const tp=Math.asin(Math.max(-1,Math.min(1,fz3)))*180/Math.PI,tr=Math.asin(Math.max(-1,Math.min(1,rz)))*180/Math.PI;
+  const tf=x.camera_parameters&&x.camera_parameters[0]>0.3&&x.camera_parameters[0]<3?x.camera_parameters[0]:0.8;
+  if(!isFinite(tp)||!isFinite(tr))return{};return{tp,tr,tf};}
+let gPovP=[null,null],LEVEL=true;try{LEVEL=localStorage.getItem('rulli.livella')!=='0';}catch(e){}
+window.cicloDbg=()=>{let i=0;while(i<photos.length-1&&photos[i+1].s<=dist)i++;const a=photos[i]||{};return {dist:Math.round(dist),LEN,i,n:photos.length,s:a.s,tp:a.tp,tr:a.tr,tf:a.tf,az:a.az,head:headAt(dist),pano:a.pano,date:a.date,grade:gradeAt(dist),level:LEVEL,W:cv.width,H:cv.height,iw:a.img&&a.img.naturalWidth,ih:a.img&&a.img.naturalHeight};}; // per le prove: leggere la foto attuale
 function drawPhoto(p,zoom,alpha,head){
   const img=p.img;if(!img||!p.ready||!img.naturalWidth)return false;
   const W=cv.width,H=cv.height,iw=img.naturalWidth,ih=img.naturalHeight;
@@ -575,9 +586,20 @@ function drawPhoto(p,zoom,alpha,head){
       cx.drawImage(img,0,sy,cwid-w1,chei,d1,0,W-d1,H);
     }
   }else{ // foto prospettica: zoom in avanti + spostamento per la curva
-    const base=Math.max(W/iw,H/ih)*zoom;const dw=iw*base,dh=ih*base;
+    let base=Math.max(W/iw,H/ih)*zoom;
+    // raddrizzo: la foto deve guardare come la strada (beccheggio = pendenza) e avere l'orizzonte dritto
+    let dy=0,th=0;
+    if(LEVEL&&p.tp!==undefined){const slope=Math.atan(gradeAt(dist)/100)*180/Math.PI;
+      const dp=Math.max(-18,Math.min(18,p.tp-slope));th=Math.max(-15,Math.min(15,p.tr))*Math.PI/180;
+      dy=Math.tan(dp*Math.PI/180)*p.tf*Math.max(iw,ih);} // in pixel della foto
+    if(dy||th){const c=Math.abs(Math.cos(th)),s_=Math.abs(Math.sin(th));
+      if(Math.abs(dy)>ih*0.3)dy=Math.sign(dy)*ih*0.3;
+      base=Math.max(base,Math.max((W/2*c+H/2*s_)/(iw/2),(W/2*s_+H/2*c)/(ih/2-Math.abs(dy))));}
+    const dw=iw*base,dh=ih*base;
     const slack=Math.max(0,(dw-W)/2),shift=Math.max(-slack,Math.min(slack,Math.max(-0.25,Math.min(0.25,angDiff(head,p.az)/HFOV))*W));
-    cx.drawImage(img,(W-dw)/2-shift,(H-dh)/2-dh*0.04*(zoom-1),dw,dh);
+    if(th){cx.save();cx.translate(W/2,H/2);cx.rotate(th);cx.translate(-W/2,-H/2);}
+    cx.drawImage(img,(W-dw)/2-shift,(H-dh)/2-dh*0.04*(zoom-1)-dy*base,dw,dh);
+    if(th)cx.restore();
   }
   cx.globalAlpha=1;return true;
 }
@@ -611,7 +633,8 @@ function render(){
     }
     const a=gList[i],b=gList[i+1],gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(1,(dist-a.s)/(gap||1)));
     const fi=gFront,bi=1-gFront;
-    const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12){gPano[ix].setPov({heading:head,pitch:0});gPovH[ix]=head;}};
+    const gpit=LEVEL?Math.max(-8,Math.min(8,Math.round(Math.atan(gradeAt(dist)/100)*180/Math.PI*4)/4)):0; // vista inclinata come la strada
+    const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12||gPovP[ix]!==gpit){gPano[ix].setPov({heading:head,pitch:gpit});gPovH[ix]=head;gPovP[ix]=gpit;}};
     pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
     if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gReady[bi]?sstep(0.3,0.95,p):0;}
     if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${i+1}/${gList.length}</b>`;
