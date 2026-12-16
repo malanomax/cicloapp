@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0035';
+var CICLOAPP_BUILD='2026-12-17-0100';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -26,6 +26,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 .carbon{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.86),rgba(23,26,26,.8) 60%,rgba(38,43,43,.78))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111414">
 <style id="mmxAnim">
 /* Bottoni animati come su malanomax.it (17/12/2026) */
 :root{--molla:cubic-bezier(.2,.9,.3,1.5)}
@@ -269,7 +274,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0035"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-0100"></script>
 <script>
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
