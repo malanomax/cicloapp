@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1745';
+var CICLOAPP_BUILD='2026-12-17-1800';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -278,7 +278,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #gmini{width:100%;height:64px;display:block;border-bottom:2px solid rgba(255,255,255,.4)}
   #gline{display:flex;align-items:baseline;gap:8px;margin-top:4px}#gline svg{width:26px;height:20px;fill:#fff}#gv{font-size:46px}#gline small{font-size:22px}
   #rr{font-size:12px;color:var(--mut)}
-  #alt{margin-left:auto;font-size:24px;color:#fff;white-space:nowrap}#alt b{font-weight:inherit}#alt small{font-size:13px;color:var(--mut)}
+  #gline{flex-wrap:nowrap;white-space:nowrap}#alt{margin-left:auto;font-size:46px;color:#fff;white-space:nowrap}#alt b{font-weight:inherit}#alt small{font-size:22px;color:inherit}#alt i{font-style:normal;font-size:.55em;margin-right:4px}
   /* ---------- tablet e telefono ---------- */
   @media(max-width:1250px){
     #top{gap:10px;padding:6px 12px}#top img{width:34px;height:34px}#top h1{font-size:22px;white-space:nowrap}#top .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}#top .r{font-size:10px;letter-spacing:1.5px}
@@ -288,7 +288,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #top h1{display:none}#top .r{font-size:12px;max-width:30vw}
     #elevBox{left:16px;right:16px;bottom:10px}#elev{height:80px}#eInfo{font-size:18px;gap:16px}#eInfo span{font-size:13px}#hint{display:none}
     #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:14px}
-    #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}#alt{font-size:20px}
+    #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}#alt{font-size:36px}
   }
   @media(max-width:700px){
     #top{flex-wrap:wrap;row-gap:6px}#top h1{display:none}#top .r{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .sp{display:none}
@@ -298,7 +298,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:8px;right:8px;bottom:6px}#elev{height:58px}#eInfo{font-size:15px;gap:10px}#eInfo span{font-size:11px}
     #pw{left:10px;bottom:96px;width:170px}#pwV{font-size:44px}#pw .p small{font-size:22px}#pw .bolt{width:20px;height:30px}#zl{font-size:11px}.st b{font-size:22px}.st span{font-size:10px;letter-spacing:1px}#stats{gap:10px;margin-top:4px}
     #hrV{font-size:44px}#hr small{font-size:22px}#hrZ{font-size:18px}#hrInfo{display:none}#hr .heart{width:22px;height:20px}
-    #gr{right:10px;bottom:96px;width:140px}#gmini{height:40px}#gv{font-size:28px}#alt{font-size:16px}#gline small{font-size:16px}#rr{font-size:10px}
+    #gr{right:10px;bottom:96px;width:140px}#gmini{height:40px}#gv{font-size:28px}#alt{font-size:28px}#alt small{font-size:16px}#gline small{font-size:16px}#rr{font-size:10px}
     #fin{padding:16px}#fin h2{font-size:28px}#fin b{font-size:24px}#fin button{font-size:15px}
   }
   @media(max-height:520px){
@@ -308,7 +308,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:240px;right:200px;bottom:6px}#elev{height:52px}#eInfo{font-size:14px}#eInfo span{font-size:11px}#hint{display:none}
     #hrInfo,#hrBar{display:none}#hrV{font-size:42px}#hr small{font-size:20px}
     #pw{left:10px;bottom:8px;width:210px}#pwV{font-size:42px}#pw .p small{font-size:20px}.st b{font-size:22px}#stats{margin-top:2px}
-    #gr{right:10px;bottom:8px;width:170px}#gmini{height:38px}#gv{font-size:28px}#alt{font-size:17px}
+    #gr{right:10px;bottom:8px;width:170px}#gmini{height:38px}#gv{font-size:28px}#alt{font-size:28px}
   }
   
   /* ---------- Allineamento delle colonne (17/12/2026): stessa larghezza e stesso bordo per tutti i riquadri di una colonna ---------- */
@@ -369,7 +369,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   </div>
   <div id="gr" class="ov sh">
     <svg id="gmini" aria-label="Pendenza dei prossimi metri"></svg>
-    <div id="gline"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20 26 2v18z"/></svg><span class="d" id="gv">0,0</span><small class="d">%</small><span id="alt" class="d" title="Quota sul livello del mare">⛰ <b id="altV">0</b><small> m</small></span></div>
+    <div id="gline"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20 26 2v18z"/></svg><span class="d" id="gv">0,0</span><small class="d">%</small><span id="alt" class="d" title="Quota sul livello del mare"><i>⛰</i><b id="altV">0</b><small> m</small></span></div>
     <div id="rr">Resistenza al rullo <b id="rv">0,0%</b></div>
   </div>
 </main>
@@ -1309,6 +1309,9 @@ function sensUi(){const set=(id,dev,live,nm)=>{const [lb,k]=SNLBL[id],bp=dev?BAT
   $('snCs').hidden=!CS.dev;set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
   set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');}
 setInterval(sensUi,1000);
+function gFit(){const g=$('gline');if(!g)return;const el=[$('gv'),$('alt'),...g.querySelectorAll('small')];el.forEach(e=>e.style.fontSize='');
+  const need=g.scrollWidth,have=g.clientWidth;if(need>have+1){const k=Math.max(0.55,have/need);el.forEach(e=>{e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*k)+'px';});}}
+setInterval(gFit,700);addEventListener('resize',gFit);
 // --- partenza e pausa automatiche coi sensori veri (17/12/2026) ---
 // Prima partenza: pedali → 3, 2, 1, VIA! Dopo: smetti di pedalare 3 s → pausa (non in discesa finché la bici va); riprendi → riparte subito.
 // Dopo una pausa a mano non riparte finché non smetti di pedalare e ricominci.
