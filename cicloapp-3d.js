@@ -72,7 +72,8 @@
     return false; }
   // altezza del terreno: altitudine vera, spianata vicino alla strada
   function terrainY(x, z) {
-    const h = demH(LAT(z), LON(x)); const base = h == null ? null : (h < 0 ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
+    const h = demH(LAT(z), LON(x)); let base = h == null ? null : (h < 0 ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
+    if (base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = nr.y - 0.35; if (base == null) return flat;
@@ -81,6 +82,12 @@
     return flat + (base - flat) * s;
   }
   const seaY = () => -(bias || 0) - e0;   // quota del mare nel mondo 3D
+  // case vicine (celle di 50 m): servono a capire che sulla costa lì c'è terra anche se le altitudini dicono mare
+  const bldHash = new Map();
+  function nearBuilding(x, z, maxR) { const cx = Math.floor(x / 50), cz = Math.floor(z / 50); let best = 1e9;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = bldHash.get((cx + i) + ',' + (cz + j)); if (!l) continue;
+      for (const b of l) { const d = Math.hypot(b[0] - x, b[1] - z) - b[2]; if (d < best) best = d; } }
+    return Math.max(0, best); }
   function fallbackY(x, z) { const nr = nearRoad(x, z, 600); return nr ? nr.y - 0.25 : 0; }
 
   // ---------- foto satellitari sul terreno ----------
@@ -122,7 +129,7 @@
     // mare: piano d'acqua a quota 0 se nel pezzo c'è terreno sotto 0,5 m
     let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const h = demH(LAT(z0 + j * CH / 8), LON(x0 + i * CH / 8)); if (h != null && h < 0) { sea = true; break; } }
     if (sea) { const w = new T.Mesh(new T.PlaneGeometry(CH, CH), waterMat()); w.rotation.x = -Math.PI / 2; w.position.set(x0 + CH / 2, seaY(), z0 + CH / 2); w.receiveShadow = true; grp.add(w); }
-    ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return h != null && h < 0; });
+    ch.sea = sea; ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return h != null && h < 0; });
     if (near) roadside(ch, x0, z0);
     chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
     if (near) addDeco(ch);
@@ -218,7 +225,9 @@
         const touched = new Set();
         for (const el of j.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); }
         status('');
-        touched.forEach(k => { const ch = chunks.get(k); if (ch && ch.near) addDeco(ch); });
+        let rebuilt = 0;
+        touched.forEach(k => { const ch = chunks.get(k); if (!ch) return; if (ch.sea) { dropChunk(k); rebuilt++; } else if (ch.near) addDeco(ch); });
+        if (rebuilt) plan(true);
       }
       log(`3D: OpenStreetMap completo, ${nb} case, ${nt} alberi`);
     } finally { osmBusy = false; }
@@ -228,7 +237,8 @@
     const P = el.geometry.map(g => [X(g.lon), Z(g.lat)]), tg = el.tags || {};
     if (tg.building) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       const lv = parseFloat(tg['building:levels']) || (tg.building === 'garage' || tg.building === 'shed' || tg.building === 'roof' ? 1 : 2), h = parseFloat(tg.height) || lv * 3 + 0.5;
-      bucket(cx, cz).bld.push({ P, cx, cz, h, farm: /farm|barn|shed|greenhouse|agricultural/.test(tg.building) }); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
+      bucket(cx, cz).bld.push({ P, cx, cz, h, farm: /farm|barn|shed|greenhouse|agricultural/.test(tg.building) });
+      { let rr = 0; P.forEach(p => { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cz)); }); const hk = Math.floor(cx / 50) + ',' + Math.floor(cz / 50); let l = bldHash.get(hk); if (!l) bldHash.set(hk, l = []); l.push([cx, cz, rr]); } touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
     if (tg.natural === 'water' || tg.waterway === 'riverbank') { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       bucket(cx, cz).lakes = (bucket(cx, cz).lakes || []).concat([{ P }]); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
     const orch = tg.landuse === 'orchard', sp = orch ? 5 : 9, needle = /needle/.test(tg.leaf_type || '');
