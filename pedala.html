@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0205';
+var CICLOAPP_BUILD='2026-12-17-0210';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -133,6 +133,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #drawer{right:16px;top:calc(var(--topH,58px) + 12px);z-index:40;width:min(420px,calc(100vw - 32px));padding:16px;display:grid;gap:10px;max-height:calc(100dvh - 90px);overflow:auto;border-radius:12px;border-top:4px solid var(--primario)}
   #drawer[hidden]{display:none}#drawer h2{margin:0;font-size:24px}#drawer .row{display:flex;flex-wrap:wrap;gap:8px}#drawer input{flex:1 1 150px}
   #drawer label.s{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px;flex:1 1 90px}
+  #drawer label.s input,#drawer label.s select{flex:none;width:100%;min-width:0;box-sizing:border-box} /* 17/12: niente caselle alte 150 */
   .fbtn{display:inline-flex;align-items:center;cursor:pointer;font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase}
   #logList{font-size:12px;color:var(--mut);max-height:140px;overflow:auto}
   </style>
