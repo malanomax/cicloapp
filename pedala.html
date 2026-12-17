@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0200';
+var CICLOAPP_BUILD='2026-12-17-0205';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -142,7 +142,8 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
       <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label></div>
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
-    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label><label class="s">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
+    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
+    <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
     <div class="row"><button id="hrBtn" style="flex:1">♥ Collega fascia cardio</button></div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -169,6 +170,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   #assist .lv{display:flex;border:1px solid #3a4242;border-radius:10px;overflow:hidden}
   #assist .lv button{border:0;border-radius:0;min-height:36px;padding:2px 9px;font-size:14px;background:#1b1f1f}
   #assist .lv button[aria-pressed=true]{background:#1fae5b}
+  #ebInfo .bt{display:flex;align-items:center;gap:12px}#ebInfo .bt .bat{flex:1}
+  #ebCap2{min-height:28px;padding:2px 6px;font-size:12px;border-radius:7px;background:#1b1f1f;flex:none}
   #ebInfo .bat{position:relative;height:22px;border:2px solid rgba(255,255,255,.7);border-radius:5px;margin-right:6px;overflow:hidden;background:rgba(0,0,0,.4)}
   #ebInfo .bat::after{content:"";position:absolute;right:-8px;top:5px;width:5px;height:8px;background:rgba(255,255,255,.7);border-radius:0 2px 2px 0}
   #batFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#2fd36f;transition:width .5s,background-color .5s}
@@ -205,7 +208,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="assist" class="carbon">
       <div class="ar"><button type="button" id="bstBtn" class="ab" aria-pressed="false" title="Aumenta la potenza virtuale">⚡ Boost</button><button type="button" id="bstM" class="pm" aria-label="Meno boost">−</button><b id="bstV">+20%</b><button type="button" id="bstP" class="pm" aria-label="Più boost">+</button></div>
       <div class="ar"><button type="button" id="ebBtn" class="ab" aria-pressed="false" title="Bici con motore: aiuto progressivo, bici da 15 kg">🔋 E-bike</button><span class="lv" role="group" aria-label="Livello di assistenza"><button type="button" data-l="eco">Eco</button><button type="button" data-l="tour">Tour</button><button type="button" data-l="turbo">Turbo</button></span></div>
-      <div id="ebInfo" hidden><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
+      <div id="ebInfo" hidden><div class="bt"><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><select id="ebCap2" aria-label="Batteria e-bike"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
     </div></div>
   <div id="race" class="ov" aria-live="polite"><div id="segC" class="carbon" hidden></div><div id="climbC" class="carbon" hidden></div></div>
   <div id="msg" class="ov carbon">Apri <b>Menu</b> → <b>Carica chiavi.txt</b> → <b>Cerca foto</b>.<br>Poi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
@@ -1078,7 +1081,8 @@ $('bstM').addEventListener('click',()=>{AS.bp=Math.max(5,AS.bp-5);if(!AS.b)AS.b=
 $('bstP').addEventListener('click',()=>{AS.bp=Math.min(50,AS.bp+5);if(!AS.b)AS.b=true;asSave();});
 $('ebBtn').addEventListener('click',()=>{AS.eb=!AS.eb;log(AS.eb?'🔋 E-bike accesa ('+EBL[AS.lv].n+', '+AS.cap+' Wh, bici 15 kg)':'🔋 E-bike spenta');asSave();});
 document.querySelectorAll('#assist .lv button').forEach(b=>b.addEventListener('click',()=>{AS.lv=b.dataset.l;AS.eb=true;log('🔋 Assistenza '+EBL[AS.lv].n);asSave();}));
-$('ebCap').value=AS.cap;$('ebCap').addEventListener('change',e=>{const c=+e.target.value;const p=AS.wh/AS.cap;AS.cap=c;AS.wh=c*p;asSave();});
+const setCap=c=>{const p=AS.wh/AS.cap;AS.cap=c;AS.wh=c*p;$('ebCap').value=c;$('ebCap2').value=c;log('🔋 Batteria '+c+' Wh');asSave();};
+$('ebCap').value=AS.cap;$('ebCap2').value=AS.cap;$('ebCap').addEventListener('change',e=>setCap(+e.target.value));$('ebCap2').addEventListener('change',e=>setCap(+e.target.value));
 asUi();
 $('bici').addEventListener('change',e=>{MB=Math.max(5,Math.min(25,+e.target.value||8));e.target.value=MB;try{localStorage.setItem('rulli.bici',MB)}catch(_){}});
 $('ftp').addEventListener('change',e=>{FTP=Math.max(100,+e.target.value||250);try{localStorage.setItem('rulli.ftp',FTP)}catch(_){}});
