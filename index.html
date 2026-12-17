@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0235';
+var CICLOAPP_BUILD='2026-12-17-0245';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -476,7 +476,7 @@ function drawStrava(busy){
   if(on){const nome=a?esc(((a.firstname||'')+' '+(a.lastname||'')).trim()):'atleta';
     $('stBox').innerHTML=`<p>Strava collegato: <b style="color:#fff">${nome}</b></p><div class="row"><button type="button" id="stReload" class="ghost" style="flex:1">Aggiorna elenco</button><button type="button" id="stOff" class="ghost">Scollega Strava</button></div>`;
     $('stOff').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}$('atSrc').textContent='';cache.att=null;cache.per=null;drawStrava();render();toast('Strava scollegato da questo browser.');};
-    $('stReload').onclick=()=>{cache.att=null;cache.per=null;for(const k in yearCache)delete yearCache[k];attAll=null;$('athPop').hidden=true;load();leggiProfilo();};
+    $('stReload').onclick=()=>{cache.att=null;cache.per=null;for(const k in yearCache)delete yearCache[k];for(const k in rangeCache)delete rangeCache[k];attAll=null;$('athPop').hidden=true;load();leggiProfilo();};
   }else{
     $('stBox').innerHTML=`<button type="button" class="strava-btn" id="stOn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><p id="stMsg"></p>`;
     $('stOn').onclick=()=>connetti();
@@ -496,12 +496,12 @@ function archivio(){return CicloArch.list;}
 function uscite(){return ls.get('cicloapp.uscite',[]);}
 
 // ---------- calendario delle uscite (17/12/2026): Settimana / Mese / Anno / Tutto ----------
-// Le uscite si scaricano da Strava un anno alla volta (yearCache) e poi si tagliano qui: spostarsi avanti e indietro è immediato.
+// Settimana e mese: si scarica da Strava solo quel periodo (rangeCache). Anno: tutto l'anno (yearCache).
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayOf=x=>String(x.data||'').slice(0,10);
 const CAL={v:'m',ref:new Date(),day:null};
-try{const c=JSON.parse(localStorage.getItem('cicloapp.cal')||'null');if(c&&['w','m','y','all'].includes(c.v)){CAL.v=c.v;if(c.ref)CAL.ref=new Date(c.ref);}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('cicloapp.cal')||'null');if(c&&['w','m','y','all'].includes(c.v)){CAL.v=c.v;if(c.ref){const d=new Date(c.ref+'T12:00');if(!isNaN(d))CAL.ref=d;}}}catch(e){}
 function calSave(){try{localStorage.setItem('cicloapp.cal',JSON.stringify({v:CAL.v,ref:dk(CAL.ref)}))}catch(e){}}
 function calRange(){const r=new Date(CAL.ref.getFullYear(),CAL.ref.getMonth(),CAL.ref.getDate());
   if(CAL.v==='w'){const a=new Date(r);a.setDate(a.getDate()-((a.getDay()+6)%7));const b=new Date(a);b.setDate(b.getDate()+6);return[a,b];}
@@ -517,17 +517,32 @@ const yearCache={};let attAll=null,attRange=[];
 async function getYear(y){if(yearCache[y])return yearCache[y];
   const q='&after='+Math.floor(new Date(y,0,1).getTime()/1000)+'&before='+Math.floor(new Date(y+1,0,1).getTime()/1000);const out=[];
   for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite del ${y} da Strava… (pagina ${p})`;
-    const page=await CicloStrava.api(`/athlete/activities?per_page=100&page=${p}${q}`);out.push(...page);if(page.length<100)break;}
+    const page=await stApi(`/athlete/activities?per_page=100&page=${p}${q}`);out.push(...page);if(page.length<100)break;}
   return yearCache[y]=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1);}
+const rangeCache={};
+async function stApi(path){try{return await CicloStrava.api(path);}catch(e){if(!/HTTP (400|5\d\d)/.test(e.message))throw e;await new Promise(r=>setTimeout(r,900));return await CicloStrava.api(path);}}
+async function getRange(a,b){const A=dk(a),B=dk(b),key=A+'_'+B;
+  if(rangeCache[key])return rangeCache[key];
+  if(yearCache[a.getFullYear()]&&a.getFullYear()===b.getFullYear())return yearCache[a.getFullYear()].filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});
+  const af=Math.floor(new Date(a.getFullYear(),a.getMonth(),a.getDate()).getTime()/1000),bf=Math.floor(new Date(b.getFullYear(),b.getMonth(),b.getDate()+1).getTime()/1000);
+  const out=[];
+  try{for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava…${p>1?' (pagina '+p+')':''}`;
+      const page=await stApi(`/athlete/activities?per_page=100&page=${p}&after=${af}&before=${bf}`);out.push(...page);if(page.length<100)break;}}
+  catch(e){if(!/HTTP 400/.test(e.message))throw e;
+    // piano B: elenco normale (dal più recente) fino a superare l'inizio del periodo
+    out.length=0;for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava… (pagina ${p})`;
+      const page=await stApi(`/athlete/activities?per_page=100&page=${p}`);out.push(...page);
+      if(page.length<100||String(page[page.length-1].start_date_local||'').slice(0,10)<A)break;}}
+  const L=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1).filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});
+  return rangeCache[key]=L;}
 async function loadAtt(){let L;
   if(CAL.v==='all'){if(!attAll){const out=[];
       for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava… (pagina ${p})`;
         const page=await CicloStrava.api(`/athlete/activities?per_page=100&page=${p}`);out.push(...page);if(page.length<100)break;}
       attAll=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1);}
     L=attAll;}
-  else{const[a,b]=calRange(),A=dk(a),B=dk(b);L=[];
-    for(let y=a.getFullYear();y<=b.getFullYear();y++)L.push(...(await getYear(y)));
-    L=L.filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});}
+  else if(CAL.v==='y'){const[a,b]=calRange(),A=dk(a),B=dk(b);L=(await getYear(a.getFullYear())).filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});}
+  else{const[a,b]=calRange();L=await getRange(a,b);}
   attRange=L;
   return CAL.day?L.filter(x=>dayOf(x)===CAL.day):L;}
 // scelta diretta del periodo: Settimana N, mese, anno
@@ -589,15 +604,20 @@ async function loadPer(){const a=CicloStrava.atleta();if(!a||!a.id)throw new Err
   const out=[];for(let p=1;p<=5;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico i percorsi da Strava…`;
     const page=await CicloStrava.api(`/athletes/${a.id}/routes?per_page=100&page=${p}`);out.push(...page);if(page.length<100)break;}
   return out.map(fromRoute).filter(x=>x.poly.length>1);}
-let loading=false;
+let loading=false,reloadAtt=false;
 async function load(){
-  if(tab==='arc'||loading)return render();
+  if(tab==='att'){try{drawSel();document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));$('calNav').style.display=CAL.v==='all'?'none':'';}catch(e){}}
+  if(loading){if(tab==='att')reloadAtt=true;return render();}
+  if(tab==='arc')return render();
   if(!CicloStrava.stato())return render();
   if(cache[tab])return render();
   loading=true;render();
-  try{cache[tab]=tab==='att'?await loadAtt():await loadPer();}
-  catch(e){$('stTxt').textContent='Errore: '+e.message;cache[tab]=null;loading=false;render(e.message);return;}
-  loading=false;render();}
+  const t0=tab;reloadAtt=false;
+  try{const r=t0==='att'?await loadAtt():await loadPer();if(!(t0==='att'&&reloadAtt))cache[t0]=r;}
+  catch(e){if(!(t0==='att'&&reloadAtt)){$('stTxt').textContent='Errore: '+e.message;cache[t0]=null;loading=false;render(e.message);return;}}
+  loading=false;
+  if(t0==='att'&&reloadAtt){reloadAtt=false;cache.att=null;return load();}
+  render();}
 
 function applyFilters(L){
   const dmin=+$('fDmin').value||0,dmax=+$('fDmax').value||Infinity,tmin=(+$('fTmin').value||0)*3600,tmax=(+$('fTmax').value||Infinity)*3600,gmin=+$('fGmin').value||0,gmax=+$('fGmax').value||Infinity;
