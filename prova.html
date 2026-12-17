@@ -92,10 +92,13 @@ label.s input,label.s select{width:100%;font-size:17px}
 #calGrid .d.s{background:var(--primario);border-color:var(--primario)}#calGrid .d.s::after{background:#fff}
 #calGrid .d .k{font:800 italic 15px var(--display);color:#fff;white-space:nowrap}
 #calGrid .d .k small{font:600 10px Muli,sans-serif;color:#cfd6d4;margin-left:2px}
+#calGrid .d .nm{display:block;width:100%;font:600 11px/1.25 Muli,sans-serif;color:#e8ecea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}#calGrid .d .nm b{color:#ffc9bd}
+#calGrid .d{justify-content:flex-start;gap:1px}#calGrid .d.r{min-height:58px}
+#calGrid.w .d .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:3px}
 #calGrid.y .d{min-height:54px;cursor:pointer}#calGrid.y .d .mn{font:800 italic 17px var(--display);text-transform:uppercase;color:#fff}
-#calGrid.w .d{min-height:58px}
+#calGrid.w .d{min-height:96px}
 #calTot{margin-top:8px;font-size:14px;color:var(--mut)}#calTot b{color:#fff;font-size:16px}
-@media(max-width:820px){#calLbl{font-size:18px;min-width:120px}#calNav .nv{min-height:40px;min-width:40px}#calGrid .d{min-height:34px;font-size:11px;padding:2px 4px}#calGrid .d .k{font-size:12px}#calGrid .d .k small{display:none}#calGrid.y{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:820px){#calGrid .d .nm{font-size:9px}#calLbl{font-size:18px;min-width:120px}#calNav .nv{min-height:40px;min-width:40px}#calGrid .d{min-height:34px;font-size:11px;padding:2px 4px}#calGrid .d .k{font-size:12px}#calGrid .d .k small{display:none}#calGrid.y{grid-template-columns:repeat(4,1fr)}}
 #active{flex:none;display:flex;gap:8px;flex-wrap:wrap}#active[hidden],#quick[hidden],#fRaggio[hidden],#more label[hidden]{display:none}
 .af{font-family:inherit;font-style:normal;text-transform:none;letter-spacing:0;font-weight:700;font-size:15px;min-height:36px;padding:4px 12px;border-radius:18px;background:rgba(244,51,22,.16);border:1px solid var(--primario)}.af span{margin-left:6px;color:var(--primario);font-weight:800}.af.all{background:var(--primario)}
 .itemw{position:relative;display:flex}.itemw>.item{flex:1}
@@ -531,17 +534,23 @@ function drawCal(){const box=$('calBox'),nav=$('calNav');
   box.hidden=false;const g=$('calGrid'),by={};
   for(const x of attRange){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
   const km=L=>L.reduce((t,x)=>t+(x.dist||0),0)/1000,oggi=dk(new Date());let h='';
+  // nome breve: tolgo «gg/mm/aaaa LUOGO :» all'inizio (la data la dà già la casella)
+  const corto=n=>{const t=String(n||'').replace(/^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*/,'');const i=t.indexOf(':');return (i>=0&&i<40?t.slice(i+1):t).trim()||String(n||'');};
   const cell=(d,o)=>{const L=by[dk(d)]||[],k=dk(d);const cls='d'+(o?' o':'')+(L.length?' r':'')+(k===oggi?' t':'')+(CAL.day===k?' s':'');
-    return `<button type="button" class="${cls}" ${L.length?`data-day="${k}"`:'tabindex="-1"'} title="${L.length?L.length+' uscit'+(L.length>1?'e':'a')+' · '+it(km(L))+' km':''}"><span>${d.getDate()}</span>${L.length?`<span class="k">${Math.round(km(L))}<small>km</small></span>`:''}</button>`;};
+    const tit=L.map(x=>x.nome+' · '+it(x.dist/1000)+' km').join('\n');
+    let body='';
+    if(L.length&&CAL.v==='w')body=L.slice(0,2).map(x=>`<span class="nm">${esc(corto(x.nome))}</span><span class="k">${Math.round(x.dist/1000)}<small>km</small></span>`).join('')+(L.length>2?`<span class="nm">+${L.length-2}</span>`:'');
+    else if(L.length)body=`<span class="k">${Math.round(km(L))}<small>km</small></span><span class="nm">${esc(corto(L[0].nome))}${L.length>1?' <b>+'+(L.length-1)+'</b>':''}</span>`;
+    return `<button type="button" class="${cls}" ${L.length?`data-day="${k}"`:'tabindex="-1"'} title="${esc(tit)}"><span>${d.getDate()}</span>${body}</button>`;};
   if(CAL.v==='y'){g.className='y';const y=CAL.ref.getFullYear();
     for(let m=0;m<12;m++){const L=attRange.filter(x=>+dayOf(x).slice(5,7)===m+1);
-      h+=`<button type="button" class="d${L.length?' r':''}" data-month="${m}"><span class="mn">${MESI[m].slice(0,3)}</span><span>${L.length?`<span class="k">${L.length}<small>usc.</small> ${Math.round(km(L))}<small>km</small></span>`:'—'}</span></button>`;}}
+      h+=`<button type="button" class="d${L.length?' r':''}" data-month="${m}"><span class="mn">${MESI[m].slice(0,3)}</span><span>${L.length?`<span class="k">${L.length}<small>usc.</small> ${Math.round(km(L)).toLocaleString('it-IT')}<small>km</small></span>`:'—'}</span></button>`;}}
   else{g.className=CAL.v;h=['lun','mar','mer','gio','ven','sab','dom'].map(n=>`<div class="h">${n}</div>`).join('');
     const[a,b]=calRange();let s0=new Date(a);s0.setDate(s0.getDate()-((s0.getDay()+6)%7));let e0=new Date(b);e0.setDate(e0.getDate()+(6-(e0.getDay()+6)%7));
     for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1))h+=cell(new Date(d),CAL.v==='m'&&d.getMonth()!==a.getMonth());}
   g.innerHTML=h;
   const L=CAL.day?attRange.filter(x=>dayOf(x)===CAL.day):attRange,gain=L.reduce((t,x)=>t+(x.gain||0),0);
-  $('calTot').innerHTML=L.length?`${CAL.day?'Il '+new Date(CAL.day+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'})+': ':''}<b>${L.length}</b> uscit${L.length>1?'e':'a'} · <b>${it(km(L))}</b> km · <b>${Math.round(gain).toLocaleString('it-IT')}</b> m ↗`:'Nessuna uscita in bici in questo periodo.';
+  $('calTot').innerHTML=L.length?`${CAL.day?'Il '+new Date(CAL.day+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'})+': ':''}<b>${L.length}</b> uscit${L.length>1?'e':'a'} · <b>${km(L).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> km · <b>${Math.round(gain).toLocaleString('it-IT')}</b> m ↗`:'Nessuna uscita in bici in questo periodo.';
   g.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{CAL.day=CAL.day===b.dataset.day?null:b.dataset.day;cache.att=CAL.day?attRange.filter(x=>dayOf(x)===CAL.day):attRange;render();});
   g.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{CAL.v='m';CAL.ref=new Date(CAL.ref.getFullYear(),+b.dataset.month,1);CAL.day=null;calSave();cache.att=null;load();});}
 function calMove(n){const r=CAL.ref;CAL.day=null;
