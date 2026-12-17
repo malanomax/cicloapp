@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1400';
+var CICLOAPP_BUILD='2026-12-17-1430';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -158,7 +158,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
+    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -896,6 +896,11 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
 // ---------- Avatar 3D (ciclista originale, visto da dietro) ----------
 // Prima di partire si presenta di fronte; con «Pedala» si gira, si ferma un attimo di profilo e poi parte.
 let avTick=()=>{};
+// figura dell'avatar: 'max' o 'papa'; «auto» guarda il nome dell'account Strava collegato (Angelo = papà)
+function avWho(){let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}
+  if(k!=='auto')return k;let fn='';try{fn=((JSON.parse(localStorage.getItem('cicloapp.strava')||'null')||{}).athlete||{}).firstname||'';}catch(e){}
+  return /angelo/i.test(fn)?'papa':'max';}
+function avWhoTxt(){let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}const w=avWho()==='papa'?'Angelo':'Max';return 'Figura: '+(k==='auto'?'auto ('+w+')':w);}
 let avIntro=0;          // 1 = sta girando: la pedalata parte quando ha finito
 let avFront=true,avP=1.5; // avP: posa da fermo (vedi avTick)
 function avStart(){}
@@ -923,17 +928,35 @@ if(window.THREE){
   function setM(m,a,b,t){const d=new T.Vector3().subVectors(b,a);m.position.copy(a).addScaledVector(d,t);m.quaternion.setFromUnitVectors(up,d.normalize());m.scale.set(m.userData.rx,m.userData.ly,m.userData.rx);}
   const ball=(r,mat)=>{const m=new T.Mesh(new T.SphereGeometry(r,16,12),mat);lean.add(m);return m;};
   const V=(x,y,z)=>new T.Vector3(x,y,z);
-  // ---- misure ricavate dal video di bike fit (vista laterale, Superslice 54): metri, z indietro positivo, origine movimento centrale ----
-  const FIT={hip:V(0,1.13,0.12),sho:V(0,1.29,-0.50),elb:V(0,0.96,-0.54),hand:V(0,1.05,-0.78),head:V(0,1.40,-0.64),
-             L1:0.47,L2:0.53,CR:0.17,bb:V(0,0.32,0),rh:V(0,0.34,0.41),fh:V(0,0.34,-0.62)};
+  // ---- figura: Max (crono, Superslice) o papà Angelo (strada, Canyon Aeroroad) ----
+  // Scelta nel Menu (rulli.avatar = auto/max/papa); «auto» = papà se l'account Strava collegato è di Angelo.
+  const PAPA=avWho()==='papa';
+  // ---- misure ricavate dal video di bike fit (vista laterale): metri, z indietro positivo, origine movimento centrale ----
+  // Max: Superslice 54 (02/12/2026). Papà: Canyon Aeroroad M (21/11/2026), schiena 42°, mani sulle leve; scala dalla ruota (Ø 0,67 m).
+  const FIT=PAPA?{hip:V(0,1.16,0.16),sho:V(0,1.55,-0.27),elb:V(0,1.20,-0.40),hand:V(0,0.95,-0.70),head:V(0,1.69,-0.38),hx:0.2,ex:0.2,
+             L1:0.47,L2:0.56,CR:0.1725,bb:V(0,0.32,0),stH:V(0,0.98,-0.02),stS:V(0,1.43,-0.30),stHd:V(0,1.59,-0.38),stHn:V(0,0.93,-0.70)}
+           :{hip:V(0,1.13,0.12),sho:V(0,1.29,-0.50),elb:V(0,0.96,-0.54),hand:V(0,1.05,-0.78),head:V(0,1.40,-0.64),hx:0.06,ex:0.1,
+             L1:0.47,L2:0.53,CR:0.17,bb:V(0,0.32,0),rh:V(0,0.34,0.41),fh:V(0,0.34,-0.62),stH:V(0,0.98,-0.02),stS:V(0,1.32,-0.36),stHd:V(0,1.46,-0.47),stHn:V(0,0.8,-0.66)};
   // colori MALANOMAX: body nero con inserti rossi, casco bianco, visiera a specchio rossa
   const RED=0xf43316;
   const mSuit=M(0x121417,0.42,0.08),mSuit2=M(0x24282d,0.5),mRed=M(RED,0.4,0.05),mHelm=M(0xf4f4f1,0.22,0.1),
         mVisor=new T.MeshStandardMaterial({color:0xd0202a,roughness:0.08,metalness:0.85}),
         mBike=M(0x0b0b0c,0.28,0.35),mCamo=M(0xc8d63a,0.4,0.1),mShoe=M(0x1a1a1a,0.45),mSole=M(0x111111,0.6),
-        mSkin=M(0xd9a57e,0.62),mSock=M(0xf6f6f6,0.7),mGlove=M(0x15181b,0.6);
+        mSkin=M(PAPA?0xc98a5e:0xd9a57e,0.62),mSock=M(0xf6f6f6,0.7),mGlove=M(0x15181b,0.6);
+  // texture a fasce dall'alto in basso: [[colore, fino a (0-1)], ...]
+  function bands(list){const c=document.createElement('canvas');c.width=16;c.height=256;const g=c.getContext('2d');let y0=0;list.forEach(([col,y])=>{g.fillStyle=col;g.fillRect(0,y0*256,16,(y-y0)*256+1);y0=y;});
+    const t=new T.CanvasTexture(c);return new T.MeshStandardMaterial({map:t,roughness:0.5,metalness:0.05});}
+  const SKIN=PAPA?'#c98a5e':'#d9a57e',GR='#4f5552',GR2='#3f4441',WH='#e9ebe8';
+  const mTorso=PAPA?(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+      g.fillStyle=GR;g.fillRect(0,0,256,256);g.fillStyle=WH;g.fillRect(0,0.42*256,256,0.22*256);g.fillStyle=GR2;g.fillRect(0,0.9*256,256,0.1*256);
+      // riquadro rosso sulla schiena (u=0 = dietro, quindi a cavallo dei due bordi), angoli arrotondati, senza scritte
+      g.fillStyle='#d6232b';[-30,226].forEach(x=>{g.beginPath();g.roundRect?g.roundRect(x,0.29*256,60,0.15*256,8):g.rect(x,0.29*256,60,0.15*256);g.fill();});
+      return new T.MeshStandardMaterial({map:new T.CanvasTexture(c),roughness:0.5,metalness:0.05});})():mSuit,  // maglia della squadra (senza scritte né marchi)
+        mTop=PAPA?M(0x4f5552,0.5):mSuit,                                    // dorso alto e spalle
+        mSleeve=PAPA?bands([[SKIN,0.4],[GR2,0.46],[GR,1]]):mSuit,           // manica corta grigia con bordo scuro
+        mShort=PAPA?bands([[SKIN,0.33],['#121417',1]]):mSuit;               // pantaloncini sopra il ginocchio
   // ---- bici: Cannondale Superslice 54 ricopiata dal video di bike fit (vista da destra, stessa scala delle misure FIT) ----
-  const mBk=M(0x0b0c0c,0.3,0.25);
+  const mBk=PAPA?M(0x93a6b3,0.3,0.45):M(0x0b0c0c,0.3,0.25),mBlk=M(0x0f1011,0.35,0.3); // papà: grigio azzurro
   const cz=document.createElement('canvas');cz.width=cz.height=256;{const g=cz.getContext('2d');g.fillStyle='#0d0f0e';g.fillRect(0,0,256,256);
     const cols=['#c9d84a','#9fb33a','#e2e6a8','#6f7f2c'];let sd=7;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
     for(let k=0;k<70;k++){g.fillStyle=cols[k%4];g.save();g.translate(rnd()*256,rnd()*256);g.rotate(-0.7+rnd()*0.4);g.fillRect(0,0,10+rnd()*30,5+rnd()*6);g.restore();}}
@@ -941,15 +964,16 @@ if(window.THREE){
   const mCz=new T.MeshStandardMaterial({map:ctex,roughness:0.35,metalness:0.15});
   // tubo aero: stretto visto da dietro (w), profondo di lato (dp)
   function aero(a,b,w,dp,mat){const m=tube(1,mat);setT(m,a,b);m.scale.set(w,m.scale.y,dp);return m;}
-  const AX={r:V(0,0.378,0.421),f:V(0,0.381,-0.611)},RW=0.33;
+  const AX=PAPA?{r:V(0,0.372,0.41),f:V(0,0.372,-0.614)}:{r:V(0,0.378,0.421),f:V(0,0.381,-0.611)},RW=0.33;
   function wheel(c){const g=new T.Group();g.position.copy(c);
     const ty=new T.Mesh(new T.TorusGeometry(RW-0.012,0.013,12,64),mTyre);ty.rotation.y=Math.PI/2;g.add(ty);
     const rim=new T.Mesh(new T.CylinderGeometry(RW-0.024,RW-0.024,0.024,64,1,true),mBk);rim.rotation.z=Math.PI/2;g.add(rim);
-    const face=new T.Mesh(new T.RingGeometry(RW-0.075,RW-0.024,64),new T.MeshStandardMaterial({color:0x131313,roughness:0.3,metalness:0.2,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
+    const face=new T.Mesh(new T.RingGeometry(RW-(PAPA?0.095:0.075),RW-0.024,64),new T.MeshStandardMaterial({color:0x131313,roughness:0.3,metalness:0.2,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
     const hub=new T.Mesh(new T.CylinderGeometry(0.022,0.022,0.1,16),mRim);hub.rotation.z=Math.PI/2;g.add(hub);
-    const sp=new T.Group();for(let k=0;k<12;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-0.075,4),mRim);s.position.y=(RW-0.075)/2;const q=new T.Group();q.rotation.x=k*Math.PI/6;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
+    const sp=new T.Group();for(let k=0;k<12;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-(PAPA?0.095:0.075),4),mRim);s.position.y=(RW-(PAPA?0.095:0.075))/2;const q=new T.Group();q.rotation.x=k*Math.PI/6;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
     g.add(sp);lean.add(g);return sp;}
   const spR=wheel(AX.r),spF=wheel(AX.f);
+  if(!PAPA){
   const BB=V(0,0.32,0),HT=V(0,0.811,-0.433),HB=V(0,0.671,-0.48),CL=V(0,0.823,0.152),STm=V(0,0.437,0.047),SS=V(0,0.671,0.211);
   const SSj=V(0,SS.y+0.03,0.112);aero(SSj,V(0,SS.y+0.03,0.07),0.03,0.03,mCz); // nodo sul piantone
   aero(BB,HB,0.022,0.055,mBk);                         // obliquo
@@ -973,19 +997,52 @@ if(window.THREE){
   setT(tube(0.014,mBk),V(-0.2,0.81,-0.45),V(0.2,0.81,-0.45));
   [-0.2,0.2].forEach(x=>aero(V(x,0.81,-0.45),V(x*0.95,0.776,-0.784),0.012,0.022,mBk));
   [-0.07,0.07].forEach(x=>{setT(tube(0.011,mBk),V(x,0.965,-0.56),V(x*0.85,0.995,-0.7));setT(tube(0.011,mBk),V(x*0.85,0.995,-0.7),V(x*0.8,1.07,-0.8));});
+  }else{
+  // ---- bici da strada del papà: Canyon Aeroroad M nera, ricopiata dal video di bike fit ----
+  const BB=V(0,0.32,0),SC=V(0,0.86,0.165),HTt=V(0,0.865,-0.47),HTb=V(0,0.66,-0.53);
+  aero(BB,HTb,0.026,0.06,mBk);                          // obliquo aero
+  aero(HTb,HTt,0.03,0.05,mBk);                          // tubo sterzo
+  aero(SC,HTt,0.022,0.035,mBk);                         // orizzontale
+  aero(BB,SC,0.024,0.045,mBk);                          // piantone
+  aero(SC,V(0,1.05,0.205),0.016,0.03,mBlk);              // reggisella aero
+  [-0.045,0.045].forEach(x=>{
+    aero(V(x,0.32,0.01),V(x,AX.r.y,AX.r.z),0.012,0.022,mBk);            // foderi bassi
+    aero(V(x*0.35,0.74,0.128),V(x,AX.r.y,AX.r.z),0.011,0.022,mBk);      // foderi alti ribassati, attaccati al piantone
+    aero(V(x*0.7,HTb.y,HTb.z),V(x,AX.f.y,AX.f.z),0.012,0.03,mBk);       // forcella
+  });
+  const sad=new T.Mesh(new T.BoxGeometry(0.13,0.035,0.16),mBlk);sad.position.set(0,1.075,0.24);lean.add(sad);
+  const nose=new T.Mesh(new T.BoxGeometry(0.06,0.03,0.12),mBlk);nose.position.set(0,1.07,0.12);lean.add(nose);
+  // attacco e manubrio da strada: piega, leve (dove tiene le mani) e curva bassa
+  aero(HTt,V(0,0.915,-0.48),0.03,0.04,mBlk);aero(V(0,0.915,-0.48),V(0,0.925,-0.6),0.028,0.035,mBlk);
+  setT(tube(0.014,mBlk),V(-0.2,0.925,-0.6),V(0.2,0.925,-0.6));
+  [-0.2,0.2].forEach(x=>{
+    setT(tube(0.013,mBlk),V(x,0.925,-0.6),V(x,0.92,-0.68));
+    const hood=new T.Mesh(new T.BoxGeometry(0.035,0.05,0.07),M(0x111214,0.6));hood.position.set(x,0.94,-0.71);lean.add(hood);
+    setT(tube(0.013,mBlk),V(x,0.92,-0.68),V(x,0.86,-0.76));setT(tube(0.013,mBlk),V(x,0.86,-0.76),V(x,0.78,-0.73));setT(tube(0.013,mBlk),V(x,0.78,-0.73),V(x,0.75,-0.65));
+  });
+  }
   // ---- ciclista ----
   const pelvis=ball(0.13,mSuit);pelvis.scale.set(1.08,0.78,1.12);
-  const torso=tube(0.14,mSuit,0.165),chest=ball(0.16,mSuit);chest.scale.set(1.18,0.8,1);
-  const delt=[ball(0.068,mSuit),ball(0.068,mSuit)];                     // spalle
+  const torso=tube(0.14,mTorso,0.165),chest=ball(0.16,mTop);chest.scale.set(1.18,0.8,1);
+  const delt=[ball(0.068,mTop),ball(0.068,mTop)];                     // spalle
   const neck=tube(0.05,mSkin);
   const face=ball(0.085,mSkin);face.scale.set(0.95,1.05,1.05);           // viso sotto il casco
   const helm=new T.Group();lean.add(helm);
   const shell=new T.Mesh(new T.SphereGeometry(0.13,28,20),mHelm);shell.scale.set(0.95,0.9,1.45);helm.add(shell);
-  const visor=new T.Mesh(new T.SphereGeometry(0.133,28,12,Math.PI*1.5-Math.PI*0.36,Math.PI*0.72,Math.PI*0.4,Math.PI*0.24),mVisor);visor.scale.set(0.97,0.91,1.42);helm.add(visor);
+  let hair=null,stache=null,glass=null,patch=null;
+  if(!PAPA){const visor=new T.Mesh(new T.SphereGeometry(0.133,28,12,Math.PI*1.5-Math.PI*0.36,Math.PI*0.72,Math.PI*0.4,Math.PI*0.24),mVisor);visor.scale.set(0.97,0.91,1.42);helm.add(visor);}
+  else{shell.scale.set(1,0.84,1.18);
+    const vc=document.createElement('canvas');vc.width=256;vc.height=128;{const g=vc.getContext('2d');g.fillStyle='#17181a';g.fillRect(0,0,256,128);
+      g.fillStyle='#050506';for(let k=0;k<8;k++){const x=k*32+6;g.beginPath();g.roundRect?g.roundRect(x,26,12,34,6):g.rect(x,26,12,34);g.fill();}}
+    shell.material=new T.MeshStandardMaterial({map:new T.CanvasTexture(vc),roughness:0.3,metalness:0.15}); // casco nero
+    const mGray=M(0xdedcd6,0.8);hair=ball(0.07,mGray);hair.scale.set(1.15,0.7,0.8);
+    stache=new T.Mesh(new T.BoxGeometry(0.075,0.02,0.025),mGray);lean.add(stache);
+
+    glass=new T.Mesh(new T.BoxGeometry(0.16,0.034,0.03),new T.MeshStandardMaterial({color:0x2c5de0,roughness:0.06,metalness:0.9}));lean.add(glass);}
   // braccia: bicipite, avambraccio, gomito, guanto
-  const arms=[0,1].map(()=>({ua:tube(0.052,mSuit,0.044),fa:tube(0.044,mSkin,0.036),el:ball(0.045,mSkin),hn:ball(0.042,mSkin)}));
+  const arms=[0,1].map(()=>({ua:tube(0.052,mSleeve,0.044),fa:tube(0.044,mSkin,0.036),el:ball(0.045,mSkin),hn:ball(0.042,mSkin)}));
   // gambe: coscia a sezione variabile con quadricipite, ginocchio, polpaccio, calza, scarpa
-  const legs=[0,1].map(()=>({th:tube(0.088,mSuit,0.058),quad:muscle(0.07,0.17,mSuit),kn:ball(0.055,mSkin),sn:tube(0.052,mSkin,0.035),calf:muscle(0.055,0.12,mSkin),
+  const legs=[0,1].map(()=>({th:tube(0.088,mShort,0.058),quad:muscle(0.07,0.17,mShort),kn:ball(0.055,mSkin),sn:tube(0.052,mSkin,0.035),calf:muscle(0.055,0.12,mSkin),
     ft:new T.Mesh(new T.BoxGeometry(0.088,0.06,0.25),mShoe),sole:new T.Mesh(new T.BoxGeometry(0.09,0.015,0.26),mSole)}));
   legs.forEach(l=>{lean.add(l.ft);lean.add(l.sole);});
   const crankArms=[tube(0.013,mRim),tube(0.013,mRim)];
@@ -1017,12 +1074,16 @@ if(window.THREE){
     roll+=(Math.max(-0.2,Math.min(0.2,moving?-turn*v*0.004:0))-roll)*Math.min(1,dt*3);
     idle+=dt;bob=moving?Math.sin(crank*2)*0.005*Math.min(1,watt/250):Math.sin(idle*1.6)*0.006; // fermo: respira
     lean.rotation.z=roll+(moving?Math.sin(crank)*0.01*Math.min(1.5,watt/250):0)+st*0.07; // fermo: bici un po' inclinata sul piede a terra
-    const H0=FIT.hip.clone().lerp(V(0,0.98,-0.02),st).add(V(0,bob,0)),S0=FIT.sho.clone().lerp(V(0,1.32,-0.36),st).add(V(0,bob*0.6,0));
+    const H0=FIT.hip.clone().lerp(FIT.stH,st).add(V(0,bob,0)),S0=FIT.sho.clone().lerp(FIT.stS,st).add(V(0,bob*0.6,0));
     pelvis.position.copy(H0);setT(torso,H0,S0);chest.position.copy(S0).add(V(0,-0.05,0.08));
-    const hd=FIT.head.clone().lerp(V(0,1.46,-0.47),st).add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
+    const hd=FIT.head.clone().lerp(FIT.stHd,st).add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
     helm.position.copy(hd);helm.rotation.x=-0.12+st*0.1;helm.rotation.y=moving?0:Math.sin(idle*0.7)*0.12; // fermo: si guarda un po' intorno
     face.position.copy(hd).add(V(0,-0.055,-0.06));
-    arms.forEach((a,i)=>{const sx=i?0.17:-0.17,hx=i?0.06:-0.06;const S=V(sx,S0.y,S0.z),Hh=V(hx,FIT.hand.y,FIT.hand.z).lerp(V(i?0.2:-0.2,0.8,-0.66),st),E=V(i?0.1:-0.1,FIT.elb.y,FIT.elb.z).lerp(S.clone().lerp(Hh,0.5).add(V(i?0.04:-0.04,0,0.07)),st);
+    if(hair){hair.position.copy(hd).add(V(0,-0.085,0.07));stache.position.copy(hd).add(V(0,-0.1,-0.145));glass.position.copy(hd).add(V(0,-0.035,-0.135));
+      stache.rotation.y=glass.rotation.y=helm.rotation.y;}
+    if(patch){const d=new T.Vector3().subVectors(S0,H0),L=d.length();d.normalize();const n=V(0,-d.z,d.y);if(n.y<0)n.negate();
+      patch.position.copy(H0).addScaledVector(d,L*0.66).addScaledVector(n,0.152);patch.quaternion.setFromUnitVectors(up,n);}
+    arms.forEach((a,i)=>{const sx=i?0.17:-0.17,hx=i?FIT.hx:-FIT.hx;const S=V(sx,S0.y,S0.z),Hh=V(hx,FIT.hand.y,FIT.hand.z).lerp(V(i?FIT.stHn.x||0.2:-(FIT.stHn.x||0.2),FIT.stHn.y,FIT.stHn.z),st),E=V(i?FIT.ex:-FIT.ex,FIT.elb.y,FIT.elb.z).lerp(S.clone().lerp(Hh,0.5).add(V(i?0.04:-0.04,0,0.07)),st);
       setT(a.ua,S,E);setT(a.fa,E,Hh);a.el.position.copy(E);a.hn.position.copy(Hh);delt[i].position.copy(S);});
     legs.forEach((l,i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const Pd=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const F=i?Pd:Pd.clone().lerp(V(-0.24,AX.f.y-RW+0.05,0.0),st);const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);
       setT(l.th,Hp,K);setM(l.quad,Hp,K,0.55);l.kn.position.copy(K);
@@ -1033,6 +1094,10 @@ if(window.THREE){
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,-100%)`;
     $('tagK').textContent=$('pwK').textContent;$('tagBar').style.width=Math.min(100,watt/FTP/1.5*100)+'%';
   };
+  $('avWho').textContent=avWhoTxt();
+  $('avWho').addEventListener('click',()=>{if(running){log('La figura dell’avatar si cambia a bici ferma');return;}
+    let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}k={auto:'max',max:'papa',papa:'auto'}[k]||'auto';
+    try{localStorage.setItem('rulli.avatar',k);}catch(e){}location.reload();});
   $('avBtn').addEventListener('click',()=>{on=!on;avTick.on=on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',on);});
 }else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';avFront=false;}
 // ---------- Schermo sempre acceso (Wake Lock) mentre si pedala ----------
@@ -1400,7 +1465,7 @@ $('menuExit').addEventListener('click',()=>{if(time>=30&&!saved&&!confirm('Esci 
 $('setBtn').addEventListener('click',()=>{const d=$('drawer');d.hidden=!d.hidden;$('setBtn').setAttribute('aria-expanded',!d.hidden);});
 setTimeout(()=>{mmSize();mmFit();},300);
 
-try{$('rname').value=localStorage.getItem('rulli.name')||'MAX';}catch(e){$('rname').value='MAX';}
+try{$('rname').value=localStorage.getItem('rulli.name')||(avWho()==='papa'?'ANGELO':'MAX');}catch(e){$('rname').value='MAX';}
 $('tagN').textContent=$('rname').value;
 $('rname').addEventListener('input',e=>{$('tagN').textContent=e.target.value||'MAX';try{localStorage.setItem('rulli.name',e.target.value)}catch(_){}});
 new ResizeObserver(miniGrade).observe(document.getElementById('gmini'));
