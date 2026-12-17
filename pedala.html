@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-2010';
+var CICLOAPP_BUILD='2026-12-17-2030';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -348,6 +348,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #sens .sn.on{background:#1fae5b;border-color:#1fae5b;color:#fff;box-shadow:0 0 10px rgba(31,174,91,.5);cursor:default}
   #sens .sn.wait{background:#d9a400;border-color:#d9a400;color:#111}
   #sens .sn[hidden]{display:none}
+  #sens .sn.mem{border-style:dashed;border-color:#6b7676;color:#cfd6d6}#sens .sn .rc{color:#f43316;font-style:normal;margin-left:2px}
   #drawer .sb{width:100%;justify-content:flex-start;text-align:left;background:#2a2f2f;border-color:#3a4242;color:#cfd6d6}
   #drawer .sb.on{background:#1fae5b;border-color:#1fae5b;color:#fff;box-shadow:0 0 12px rgba(31,174,91,.45)}
   #drawer .sb.wait{background:#d9a400;border-color:#d9a400;color:#111}
@@ -1201,16 +1202,20 @@ async function batAttach(dev,k){BAT[k]=null;try{const s=await dev.gatt.getPrimar
   clearInterval(BATW['t'+k]);BATW['t'+k]=setInterval(async()=>{try{if(dev.gatt.connected)put(await c.readValue());}catch(e){}},300000);
   log('🔋 '+({rl:'Rullo',pm:'Pedali',cs:'Sensore di cadenza',hr:'Fascia cardio'}[k])+': batteria '+BAT[k]+'%');}catch(e){}}
 function batOff(k){BAT[k]=null;BATW[k]=0;clearInterval(BATW['t'+k]);}
-async function connectHR(){
+let HRMAN=false,HRRC=0;
+async function connectHR(pre){const auto=!!(pre&&pre.gatt);
   if(!navigator.bluetooth){log('Fascia cardio: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge)');return;}
-  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}],optionalServices:['battery_service']});
+  try{const d=await SM.pick('hr',pre,{filters:[{services:['heart_rate']}],optionalServices:['battery_service']});HRMAN=false;
     $('hrInfo').textContent='Collego '+(d.name||'la fascia')+'…';
     const ch=await (await (await d.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
     ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);hrNow=f&1?v.getUint16(1,true):v.getUint8(1);hrLast=performance.now();});
-    await ch.startNotifications();hrDev=d;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');
-    d.addEventListener('gattserverdisconnected',()=>{hrDev=null;hrNow=0;batOff('hr');log('Fascia cardio scollegata');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();});
+    await ch.startNotifications();hrDev=d;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
+    if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
+      if(HRMAN){log('Fascia cardio scollegata');SM.forget('hr');return;}
+      log('Fascia cardio: collegamento perso, riprovo…');while(!hrDev&&!HRMAN&&HRRC<5){HRRC++;await new Promise(r=>setTimeout(r,1500*HRRC));if(hrDev||HRMAN)return;try{await connectHR(d);if(hrDev)return;}catch(e){}}
+      if(!hrDev&&!HRMAN){log('Fascia cardio: non riesco a ricollegarmi');SM.auto('hr');}});}
     $('hrInfo').textContent=hrInfoTxt();
-  }catch(e){if(e.name!=='NotFoundError')log('Fascia cardio: '+e.message);$('hrInfo').textContent=hrInfoTxt();}}
+  }catch(e){if(e.name!=='NotFoundError')log('Fascia cardio: '+e.message);$('hrInfo').textContent=hrInfoTxt();if(auto)throw e;}}
 // ---------- Rullo vero via Bluetooth (17/12/2026) ----------
 // FTMS (Fitness Machine Service 0x1826): watt, cadenza, velocità da «Indoor Bike Data» e comandi dal «Control Point»
 // (pendenza simulata 0x11, ERG 0x05). Se il rullo non ha FTMS: «Cycling Power» (0x1818) per watt e cadenza
@@ -1287,22 +1292,23 @@ async function rlAttach(d){const srv=await d.gatt.connect();const has=async u=>{
   if(!RL.kind)throw new Error('il dispositivo non manda la potenza (né FTMS né Cycling Power)');
   log('🚴 Rullo collegato: '+rlProf().n+' · dati '+(RL.kind==='ftms'?'FTMS':'Cycling Power')+' · '+(RL.ctrl?'resistenza comandata ('+(RL.cmode==='ftms'?'FTMS':'Wahoo')+')':'SOLO LETTURA: la resistenza non si può comandare'));
   if(RL.ctrl)await rlInitCtrl();rlUi();}
-async function connectRullo(){
+async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)return;
   if(RL.dev){RL.man=true;try{if(RL.cmode&&RL.ctrl){RL.mode==='erg'?rlErgCmd(100):rlGradeCmd(0);await new Promise(r=>setTimeout(r,300));}RL.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){log('Rullo: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge, in https)');alert('Per collegare il rullo serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:['fitness_machine']},{services:['cycling_power']},{namePrefix:'KICKR'},{namePrefix:'D100'}],
+  try{const d=await SM.pick('rl',pre,{filters:[{services:['fitness_machine']},{services:['cycling_power']},{namePrefix:'KICKR'},{namePrefix:'D100'}],
       optionalServices:['fitness_machine','cycling_power','device_information','battery_service',U.wah]});
     RL.dev=d;RL.name=d.name||'';RL.man=false;RL.rc=0;$('rlBtn').textContent='Collego '+(d.name||'il rullo')+'…';
     if(!d.__rl){d.__rl=1;d.addEventListener('gattserverdisconnected',rlLost);}
-    await rlAttach(d);
-  }catch(e){if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
+    await rlAttach(d);SM.save('rl',d);
+  }catch(e){if(auto){log('🚴 Rullo: collegamento automatico non riuscito ('+e.message+')');if(RL.dev&&!RL.dev.gatt.connected)RL.dev=null;rlUi();throw e;}
+    if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
     if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
 async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
-  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');RL.dev=null;rlUi();setW(200);return;}
+  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man)SM.forget('rl');RL.dev=null;rlUi();setW(200);return;}
   rlUi();log('🚴 Rullo: collegamento perso, riprovo…');
   while(RL.dev&&!RL.man&&RL.rc<5){RL.rc++;await new Promise(r=>setTimeout(r,1500*RL.rc));
     try{await rlAttach(RL.dev);RL.rc=0;log('🚴 Rullo ricollegato');return;}catch(e){log('🚴 Rullo: tentativo '+RL.rc+' non riuscito ('+e.message+')');}}
-  log('🚴 Rullo: non riesco a ricollegarmi. Torno alla potenza simulata.');RL.dev=null;rlUi();setW(200);}
+  log('🚴 Rullo: non riesco a ricollegarmi. Torno alla potenza simulata.');RL.dev=null;rlUi();setW(200);SM.auto('rl');}
 // --- misuratore di potenza e sensore di cadenza separati (17/12/2026, come Zwift: watt e cadenza da sorgenti scelte a parte) ---
 // Il rullo resta quello che fa la resistenza; i watt possono venire dai pedali/pedivella, la cadenza da pedali o da un sensore.
 var PM={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0,seen:false},CS={dev:null,name:'',cad:0,last:0,crank:null,hasCad:true,man:false,rc:0,seen:false};
@@ -1326,20 +1332,21 @@ async function sensAttach(kind){const S=kind==='pm'?PM:CS;const srv=await S.dev.
   if(!ch){const s=await tryS(U.cps);if(!s)throw new Error(kind==='pm'?'non manda la potenza (servizio Cycling Power assente)':'non manda la cadenza');ch=await s.getCharacteristic(U.cpm);par=dv=>rlCPM(dv,S);}
   if(!ch.__sn){ch.__sn=1;ch.addEventListener('characteristicvaluechanged',e=>sensData(kind,par(e.target.value)));}
   await ch.startNotifications();log('🔌 '+(kind==='pm'?'Misuratore di potenza':'Sensore di cadenza')+' collegato: '+(S.name||'senza nome'));batAttach(S.dev,kind);rlUi();}
-async function connectSens(kind){const S=kind==='pm'?PM:CS,nm=kind==='pm'?'Misuratore di potenza':'Sensore di cadenza';
+async function connectSens(kind,pre){const S=kind==='pm'?PM:CS,nm=kind==='pm'?'Misuratore di potenza':'Sensore di cadenza',auto=!!(pre&&pre.gatt);if(auto&&S.dev)return;
   if(S.dev){S.man=true;try{S.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){alert('Per collegare i sensori serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await navigator.bluetooth.requestDevice(kind==='pm'?{filters:[{services:['cycling_power']}],optionalServices:['device_information','battery_service']}
+  try{const d=await SM.pick(kind,pre,kind==='pm'?{filters:[{services:['cycling_power']}],optionalServices:['device_information','battery_service']}
       :{filters:[{services:['cycling_speed_and_cadence']},{services:['cycling_power']}],optionalServices:['device_information','battery_service']});
     if(RL.dev&&d.id&&d.id===RL.dev.id){log('🔌 '+nm+': hai scelto il rullo, che è già collegato. Scegli i pedali o la pedivella.');alert('Hai scelto il rullo, che è già collegato.\nPer i watt al pedale scegli i pedali o la pedivella.');return;}
     S.dev=d;S.name=d.name||'';S.man=false;S.rc=0;if(!d.__sn){d.__sn=1;d.addEventListener('gattserverdisconnected',()=>sensLost(kind));}
-    await sensAttach(kind);
+    await sensAttach(kind);SM.save(kind,d);
     if(kind==='pm'){SRC.w='pm';if(SRC.c==='rl')SRC.c='pm';}else SRC.c='cs';
     log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore':'rullo')+' · cadenza da: '+{rl:'rullo',pm:'misuratore',cs:'sensore'}[SRC.c]);srcSave();
-  }catch(e){if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
+  }catch(e){if(auto){log('🔌 '+nm+': collegamento automatico non riuscito ('+e.message+')');if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();throw e;}
+    if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
     if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();}}
 async function sensLost(kind){const S=kind==='pm'?PM:CS,nm=kind==='pm'?'Misuratore di potenza':'Sensore di cadenza';S.w=0;S.cad=0;batOff(kind);
-  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');S.dev=null;rlUi();if(!realLive())setW(200);return;}
+  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man)SM.forget(kind);S.dev=null;rlUi();if(!realLive())setW(200);return;}
   log('🔌 '+nm+': collegamento perso, riprovo…'+(kind==='pm'&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
   while(S.dev&&!S.man&&S.rc<5){S.rc++;await new Promise(r=>setTimeout(r,1500*S.rc));
     try{await sensAttach(kind);S.rc=0;log('🔌 '+nm+' ricollegato');return;}catch(e){log('🔌 '+nm+': tentativo '+S.rc+' non riuscito ('+e.message+')');}}
@@ -1350,13 +1357,48 @@ function adj(s){if(realLive()){if(RL.ctrl&&RL.mode==='erg'){RL.target=Math.max(5
 function wsIn(x){if(realLive()){if(RL.ctrl&&RL.mode==='erg')RL.target=x;else if(RL.ctrl&&fresh(RL))RL.diff=x;rlSave();return;}setW(x);}
 // --- pulsanti dei sensori sul cruscotto ---
 const SNLBL={snRl:['🚴 Rullo','rl'],snPm:['⚡ Pedali','pm'],snCs:['⟳ Cadenza','cs'],snHr:['♥ Cardio','hr']};
+const mm0=k=>!({rl:RL.dev,pm:PM.dev,cs:CS.dev,hr:hrDev}[k])&&!!SM.get(k);
+// ---------- Sensori ricordati (17/12/2026) ----------
+// Ogni sensore abbinato si salva (nome e id) in cicloapp.sensori. Dal cruscotto si ricollega con la finestrella di Chrome che mostra solo lui.
+// Se Chrome ha i permessi persistenti (chrome://flags «Use the new permissions backend for Web Bluetooth» + «Experimental Web Platform features»)
+// c'è navigator.bluetooth.getDevices(): allora mi collego da solo quando il sensore si accende (watchAdvertisements) o riprovo ogni 15 s.
+// Scollegare a mano un sensore lo dimentica; abbinarne uno nuovo dal Menu lo sostituisce.
+var SM={K:'cicloapp.sensori',wait:{},ab:{},
+  all(){try{return JSON.parse(localStorage.getItem(this.K)||'{}')||{};}catch(e){return{};}},
+  get(k){return this.all()[k]||null;},has(k){return!!this.get(k);},
+  save(k,d){if(!d)return;const a=this.all();a[k]={name:d.name||'',id:d.id||'',t:Date.now()};try{localStorage.setItem(this.K,JSON.stringify(a));}catch(e){}this.stop(k);if(typeof sensUi==='function')sensUi();},
+  forget(k){const a=this.all();if(!a[k])return;delete a[k];try{localStorage.setItem(this.K,JSON.stringify(a));}catch(e){}this.stop(k);log('🔌 '+this.nm(k)+': dimenticato (non mi ricollego più da solo)');if(typeof sensUi==='function')sensUi();},
+  nm(k){return{rl:'Rullo',pm:'Misuratore di potenza',cs:'Sensore di cadenza',hr:'Fascia cardio'}[k];},
+  // dispositivo da usare: già pronto (automatico), solo quello ricordato ('mem'), o la finestrella normale
+  async pick(k,pre,opts){if(pre&&pre.gatt)return pre;const m=pre==='mem'&&this.get(k);
+    if(m&&m.name){const sv=[];(opts.filters||[]).forEach(f=>(f.services||[]).forEach(s=>sv.push(s)));
+      try{return await navigator.bluetooth.requestDevice({filters:[{name:m.name}],optionalServices:[...new Set([...sv,...(opts.optionalServices||[])])]});}
+      catch(e){if(e.name!=='NotFoundError')throw e;log('🔌 '+this.nm(k)+' «'+m.name+'» non trovato: scegli dall’elenco');}}
+    return navigator.bluetooth.requestDevice(opts);},
+  conn(k){return{rl:()=>!!RL.dev,pm:()=>!!PM.dev,cs:()=>!!CS.dev,hr:()=>!!hrDev}[k]();},
+  go(k,d){return k==='rl'?connectRullo(d):k==='hr'?connectHR(d):connectSens(k,d);},
+  stop(k){if(this.ab[k]){try{this.ab[k].abort();}catch(e){}}this.ab[k]=null;clearInterval(this.wait[k]);this.wait[k]=null;},
+  ok(){return!!(navigator.bluetooth&&navigator.bluetooth.getDevices);},
+  async auto(only){if(!this.ok())return;let ds=[];try{ds=await navigator.bluetooth.getDevices();}catch(e){log('🔌 Collegamento automatico non disponibile: '+e.message);return;}
+    const a=this.all();for(const k of Object.keys(a)){if(only&&k!==only)continue;if(this.conn(k)||this.wait[k])continue;
+      const m=a[k],d=ds.find(x=>m.id&&x.id===m.id)||ds.find(x=>m.name&&x.name===m.name);if(!d)continue;
+      let busy=false,n=0;const tryc=async()=>{if(busy||this.conn(k))return;busy=true;try{await this.go(k,d);if(this.conn(k)){this.stop(k);log('🔌 '+this.nm(k)+' «'+(d.name||'')+'» collegato in automatico');}}catch(e){}busy=false;if(typeof sensUi==='function')sensUi();};
+      log('🔌 '+this.nm(k)+' «'+(d.name||m.name)+'»: mi collego da solo appena si accende');
+      if(d.watchAdvertisements){try{const ab=new AbortController();this.ab[k]=ab;d.addEventListener('advertisementreceived',()=>{if(this.ab[k]===ab)tryc();});await d.watchAdvertisements({signal:ab.signal});}catch(e){this.ab[k]=null;}}
+      this.wait[k]=setInterval(()=>{if(this.conn(k)){this.stop(k);return;}if(++n>40){this.stop(k);return;}if(!this.ab[k]||n%4===0)tryc();},15000); // riprova ogni 15 s (ogni minuto se Chrome avvisa da solo), per 10 minuti
+      if(!this.ab[k])tryc();}
+    if(typeof sensUi==='function')sensUi();}
+};
+window.cicloSensori=()=>({ricordati:SM.all(),automatico_possibile:SM.ok(),in_attesa:Object.keys(SM.wait).filter(k=>SM.wait[k])});
 function sensUi(){const set=(id,dev,live,nm)=>{const [lb,k]=SNLBL[id],bp=dev?BAT[k]:null,bt=bp!=null?' · batteria '+bp+'%':'';
   {const c=$(id);if(c){c.innerHTML=lb+(bp!=null?' <span class="bat'+(bp<=20?' low':'')+'">'+bp+'%</span>':'');}}
   for(const x of[id,{snRl:'rlBtn',snPm:'pmBtn',snCs:'csBtn',snHr:'hrBtn'}[id]]){const b=$(x);if(!b)continue;b.classList.toggle('on',!!dev&&live);b.classList.toggle('wait',!!dev&&!live);
-    b.title=dev?(nm+(dev.name?' «'+dev.name+'»':'')+(live?': collegato':': collegato, ma non arrivano dati')+bt):nm+': clic per collegare';}};
+    const mm=x===id&&!dev&&SM.get(k);b.classList.toggle('mem',!!mm);
+    b.title=dev?(nm+(dev.name?' «'+dev.name+'»':'')+(live?': collegato':': collegato, ma non arrivano dati')+bt):mm?(SM.wait[k]?nm+' «'+mm.name+'»: mi collego da solo appena si accende (o clic per ricollegarlo)':nm+' «'+mm.name+'»: clic per ricollegarlo (per un sensore diverso: Menu → Sensori)'):nm+': clic per collegare';}
+  if(mm0(k)){const c=$(id);if(c)c.innerHTML=lb+' <span class="rc">'+(SM.wait[k]?'…':'↻')+'</span>';}};
   $('hrBtn').textContent=hrDev?'♥ Scollega fascia cardio'+(hrDev.name?' «'+hrDev.name+'»':'')+(BAT.hr!=null?' · '+BAT.hr+'%':''):'♥ Collega fascia cardio';$('hrBtn').setAttribute('aria-pressed',!!hrDev);
   set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev,fresh(PM),'Misuratore di potenza');
-  $('snCs').hidden=!CS.dev;set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
+  $('snCs').hidden=!CS.dev&&!SM.has('cs');set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
   set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');}
 setInterval(sensUi,1000);
 function gFit(){const g=$('gline');if(!g)return;const el=[$('gv'),$('alt'),...g.querySelectorAll('small')];el.forEach(e=>e.style.fontSize='');
@@ -1519,17 +1561,18 @@ $('kg').addEventListener('change',e=>{M=Math.max(40,+e.target.value||80);try{loc
 function endRide(){running=false;$('play').textContent='Pedala';if(time>=1)showFinish(true);else location.href=ELENCO;}
 $('endBtn').addEventListener('click',endRide);
 $('hrInfo').textContent=hrInfoTxt();
+setTimeout(()=>SM.auto(),1200);
 $('rlBtn').addEventListener('click',connectRullo);
 {const b=$('autoBtn'),u=()=>{b.textContent='Partenza e pausa automatiche: '+(AUTO?'sì':'no');b.setAttribute('aria-pressed',AUTO);};u();
  b.addEventListener('click',()=>{AUTO=!AUTO;try{localStorage.setItem('rulli.auto',AUTO?'1':'0')}catch(e){}if(!AUTO&&AU.cd)cdStop();log(AUTO?'Partenza e pausa automatiche accese (coi sensori veri)':'Partenza e pausa automatiche spente');u();});}
-$('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo();});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev)connectSens('pm');});$('snCs').addEventListener('click',e=>{e.stopPropagation();});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR();});$('pmBtn').addEventListener('click',()=>connectSens('pm'));$('csBtn').addEventListener('click',()=>connectSens('cs'));
+$('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo(SM.has('rl')?'mem':null);});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev)connectSens('pm',SM.has('pm')?'mem':null);});$('snCs').addEventListener('click',e=>{e.stopPropagation();if(!CS.dev&&SM.has('cs'))connectSens('cs','mem');});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR(SM.has('hr')?'mem':null);});$('pmBtn').addEventListener('click',()=>connectSens('pm'));$('csBtn').addEventListener('click',()=>connectSens('cs'));
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
 $('rlDiff').addEventListener('input',e=>{RL.diff=+e.target.value;rlSave();});
 $('rlProf').addEventListener('change',e=>{RL.prof=e.target.value;log('🚴 Rullo: '+rlProf().n+', pendenza massima '+rlProf().max+'%');rlSave();});
 $('rlMode').addEventListener('click',()=>{RL.mode=RL.mode==='erg'?'sim':'erg';log('🚴 Modalità '+(RL.mode==='erg'?'ERG: watt fissi a '+RL.target+' W (cambiali con − + o con le frecce)':'pendenza del percorso'));rlSave();});
 rlUi();
-$('hrBtn').addEventListener('click',()=>{if(hrDev){try{hrDev.gatt.disconnect();}catch(e){}}else connectHR();});$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
+$('hrBtn').addEventListener('click',()=>{if(hrDev){HRMAN=true;try{hrDev.gatt.disconnect();}catch(e){}}else connectHR();});$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
 $('homeBtn').addEventListener('click',()=>{if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
 $('menuList').addEventListener('click',()=>{$('drawer').hidden=true;if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
 $('menuExit').addEventListener('click',()=>{if(time>=30&&!saved&&!confirm('Esci dall’app? L’uscita in corso non è salvata su Strava.'))return;location.href=PARTENZA;});
