@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1245';
+var CICLOAPP_BUILD='2026-12-17-1315';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -140,27 +140,27 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div id="drawer" class="ov carbon" hidden>
     <h2 class="d">Menu</h2>
     <div class="row"><button id="menuList" style="flex:1">Elenco percorsi</button><button id="menuExit" style="flex:1">Esci dall’app</button></div>
+    <div id="rlBox" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
+      <b class="d" style="font-size:18px;text-transform:uppercase">Sensori</b>
+      <button id="rlBtn" class="sb" aria-pressed="false">🚴 Collega rullo</button>
+      <button id="pmBtn" class="sb" aria-pressed="false">⚡ Collega pedali (misuratore di potenza)</button>
+      <button id="csBtn" class="sb" aria-pressed="false">⟳ Collega sensore di cadenza</button>
+      <button id="hrBtn" class="sb" aria-pressed="false">♥ Collega fascia cardio</button>
+      <div id="rlInfo" style="font-size:13px;color:var(--mut)">Non collegato · potenza simulata (frecce ↑ ↓)</div>
+      <div id="srcInfo" style="font-size:13px;color:var(--mut)"></div>
+      <div class="row"><label class="s">Watt da<select id="wSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option></select></label><label class="s">Cadenza da<select id="cSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option><option value="cs">Sensore di cadenza</option></select></label></div>
+      <div class="row"><label class="s" style="flex:1">Tipo di rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
+      <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
+      <div class="row"><button id="rlMode" style="flex:1">Modalità: pendenza del percorso</button></div>
+    </div>
     <div class="row"><select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
       <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label></div>
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button id="hrBtn" style="flex:1">♥ Collega fascia cardio</button></div>
-    <div id="rlBox" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
-      <div class="row"><button id="rlBtn" class="go" style="flex:1" aria-pressed="false">🚴 Collega rullo</button></div>
-      <div id="rlInfo" style="font-size:13px;color:var(--mut)">Non collegato · potenza simulata (frecce ↑ ↓)</div>
-      <div class="row"><label class="s" style="flex:1">Rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
-      <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
-      <div class="row"><button id="rlMode" style="flex:1">Modalità: pendenza del percorso</button></div>
-      <div style="border-top:1px solid #323838;padding-top:8px;display:grid;gap:8px">
-        <div class="row"><button id="pmBtn" style="flex:1" aria-pressed="false">🔌 Collega misuratore di potenza (pedali/pedivella)</button></div>
-        <div class="row"><button id="csBtn" style="flex:1" aria-pressed="false">🔌 Collega sensore di cadenza</button></div>
-        <div class="row"><label class="s">Watt da<select id="wSrc"><option value="rl">Rullo</option><option value="pm">Misuratore di potenza</option></select></label><label class="s">Cadenza da<select id="cSrc"><option value="rl">Rullo</option><option value="pm">Misuratore di potenza</option><option value="cs">Sensore di cadenza</option></select></label></div>
-        <div id="srcInfo" style="font-size:13px;color:var(--mut)"></div>
-      </div>
-    </div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
+    <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
   </div>
 
@@ -238,6 +238,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div id="ebInfo" hidden><div class="bt"><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><select id="ebCap2" aria-label="Batteria e-bike"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
     </div></div>
   <div id="race" class="ov" aria-live="polite"><div id="segC" class="carbon" hidden></div><div id="climbC" class="carbon" hidden></div></div>
+  <div id="cd" class="ov" hidden aria-live="assertive"></div>
   <div id="brk" class="ov" aria-hidden="true"><div class="t">FRENO <span>· curva</span><em id="brkL"></em></div><div class="bar"><i id="brkB"></i></div></div>
   <div id="msg" class="ov carbon">Apri <b>Menu</b> → <b>Carica chiavi.txt</b> → <b>Cerca foto</b>.<br>Poi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
   <div id="fin" class="ov carbon" hidden></div>
@@ -323,6 +324,13 @@ button.go:hover,.strava-btn:hover{animation:none}
     #pw,#gr{bottom:128px}
   }
   #wv{white-space:nowrap}#pw .p{cursor:pointer}
+  /* 17/12/2026: conto alla rovescia della partenza automatica */
+  #cd{z-index:30;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 4px 20px rgba(0,0,0,.65)}
+  #cd[hidden]{display:none}
+  #cd b{font:800 italic 170px/1 var(--display);color:#fff;animation:cdPop .9s ease-out both}
+  #cd span{font:800 italic 24px/1 var(--display);text-transform:uppercase;letter-spacing:1px;color:#f43316}
+  @keyframes cdPop{0%{transform:scale(1.7);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.96);opacity:.9}}
+  @media(max-height:620px){#cd b{font-size:110px}}
   /* 17/12/2026: stato dei sensori sul cruscotto: grigio = non collegato (clic per collegare), verde = collegato con dati, giallo = collegato ma senza dati */
   #sens{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
   #sens .sn{min-height:26px;padding:2px 10px;border-radius:999px;font:800 italic 13px/1 var(--display);text-transform:uppercase;letter-spacing:.5px;background:rgba(27,31,31,.85);border:1px solid #3a4242;color:var(--mut);cursor:pointer;box-shadow:none}
@@ -330,6 +338,9 @@ button.go:hover,.strava-btn:hover{animation:none}
   #sens .sn.on{background:#1fae5b;border-color:#1fae5b;color:#fff;box-shadow:0 0 10px rgba(31,174,91,.5);cursor:default}
   #sens .sn.wait{background:#d9a400;border-color:#d9a400;color:#111}
   #sens .sn[hidden]{display:none}
+  #drawer .sb{width:100%;justify-content:flex-start;text-align:left;background:#2a2f2f;border-color:#3a4242;color:#cfd6d6}
+  #drawer .sb.on{background:#1fae5b;border-color:#1fae5b;color:#fff;box-shadow:0 0 12px rgba(31,174,91,.45)}
+  #drawer .sb.wait{background:#d9a400;border-color:#d9a400;color:#111}
   @media(max-width:1100px){#sens{gap:4px}#sens .sn{font-size:11px;padding:2px 7px;min-height:22px}}
 </style>
   <div id="pw" class="ov sh">
@@ -799,7 +810,10 @@ function render(){
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
 }
 const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
-const cadNow=()=>{const c=typeof PM!=='undefined'&&PM?srcC():null;if(c!=null)return Math.round(c);if(typeof PM!=='undefined'&&PM&&realLive())return 0;return v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0;};
+const cadReal=()=>typeof PM!=='undefined'&&PM?srcC():null; // cadenza misurata (null se nessun sensore la manda)
+const cadEst=()=>Math.round(Math.max(65,Math.min(105,72+watt/12)));
+const noCad=()=>typeof PM!=='undefined'&&PM&&realLive()&&cadReal()==null; // sensori veri ma senza cadenza (es. Decathlon)
+const cadNow=()=>{const c=cadReal();if(c!=null)return Math.round(c);if(noCad())return watt>=20?cadEst():0;return v>0.5?cadEst():0;};
 function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=amin(q_),mx_=amax(q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
   const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
@@ -827,7 +841,7 @@ function ui(){hrUi();
   const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
   $('pwA').textContent=time>0?Math.round(wsum/time):'—';
   $('vv').textContent=it(v*3.6);
-  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=cadNow();
+  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=Math.round(dist)+' m';$('left').textContent=fmtD(LEN);$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
@@ -854,7 +868,7 @@ function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/ti
 }
 // ---------- Salva su Strava (file TCX con watt e cadenza, attività virtuale) ----------
 function buildTCX(){const t0=recT0||new Date(Date.now()-time*1000),iso=s=>new Date(t0.getTime()+s*1000).toISOString().replace(/\.\d+Z$/,'Z');
-  const pts=rec.map(r=>`<Trackpoint><Time>${iso(r.t)}</Time><Position><LatitudeDegrees>${r.lat.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${r.lon.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${(+r.ele).toFixed(1)}</AltitudeMeters><DistanceMeters>${r.d.toFixed(1)}</DistanceMeters>${r.h?`<HeartRateBpm><Value>${r.h}</Value></HeartRateBpm>`:''}<Cadence>${r.c}</Cadence><Extensions><ns3:TPX><ns3:Speed>${r.v.toFixed(2)}</ns3:Speed><ns3:Watts>${r.w}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('\n');
+  const pts=rec.map(r=>`<Trackpoint><Time>${iso(r.t)}</Time><Position><LatitudeDegrees>${r.lat.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${r.lon.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${(+r.ele).toFixed(1)}</AltitudeMeters><DistanceMeters>${r.d.toFixed(1)}</DistanceMeters>${r.h?`<HeartRateBpm><Value>${r.h}</Value></HeartRateBpm>`:''}${r.c!=null?'<Cadence>'+r.c+'</Cadence>':''}<Extensions><ns3:TPX><ns3:Speed>${r.v.toFixed(2)}</ns3:Speed><ns3:Watts>${r.w}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
 <Activities><Activity Sport="Biking"><Id>${iso(0)}</Id><Lap StartTime="${iso(0)}"><TotalTimeSeconds>${Math.round(time)}</TotalTimeSeconds><DistanceMeters>${rideDist.toFixed(1)}</DistanceMeters><Calories>${Math.round(wsum/1000*1.0)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
@@ -1083,7 +1097,7 @@ function rlProf(){if(RL.prof!=='auto')return RLP[RL.prof];const n=(RL.name||'').
 function rlGradeOut(){if(!running)return 0;const g=trainerGrade()*RL.diff/100,P=rlProf();return Math.max(P.min,Math.min(P.max,Math.round(g*10)/10));}
 // --- lettura dei dati ---
 function rlIBD(dv){let o=0;const f=dv.getUint16(o,true);o+=2;const r={};
-  if(!(f&1)){r.kmh=dv.getUint16(o,true)/100;o+=2;} if(f&2)o+=2; if(f&4){r.cad=dv.getUint16(o,true)/2;o+=2;} if(f&8)o+=2;
+  if(!(f&1)){r.kmh=dv.getUint16(o,true)/100;o+=2;} if(f&2)o+=2; if(f&4){r.cad=dv.getUint16(o,true)/2;r.hasCad=true;o+=2;} if(f&8)o+=2;
   if(f&16)o+=3; if(f&32)o+=2; if(f&64){r.w=dv.getInt16(o,true);o+=2;} if(f&128)o+=2; if(f&256)o+=5; if(f&512){r.hr=dv.getUint8(o);o+=1;}
   return r;}
 function crankCad(st,c,t){const p=st.crank,now=performance.now();
@@ -1098,7 +1112,7 @@ function rlCPM(dv,st){st=st||RL;let o=0;const f=dv.getUint16(o,true);o+=2;const 
 function cscParse(dv,st){const f=dv.getUint8(0);let o=1;if(f&1)o+=6;if(!(f&2))return{};const x=crankCad(st,dv.getUint16(o,true),dv.getUint16(o+2,true));return x!=null?{cad:x,hasCad:true}:{hasCad:true};}
 function rlData(r){RL.stats.pk++;RL.last=performance.now();
   if(r.w!=null&&(RL.kind!=='ftms'||!RL.cpsPow)){RL.w=Math.max(0,Math.min(2500,r.w));}
-  if(r.cad!=null)RL.cad=Math.round(RL.kind==='cps'&&RL.cad&&r.cad?RL.cad*0.6+r.cad*0.4:r.cad); // Cycling Power: cadenza un po' smussataif(r.kmh!=null)RL.kmh=r.kmh;
+  if(r.hasCad)RL.hasCad=true;if(r.cad!=null)RL.cad=Math.round(RL.kind==='cps'&&RL.cad&&r.cad?RL.cad*0.6+r.cad*0.4:r.cad); // Cycling Power: cadenza un po' smussataif(r.kmh!=null)RL.kmh=r.kmh;
   if(!RL.live){RL.live=true;log('🚴 Rullo: arrivano i dati (watt '+RL.w+', cadenza '+RL.cad+')');rlUi();}
   if(r.hr&&!hrDev){hrNow=r.hr;hrLast=performance.now();}
   applyW();}
@@ -1129,7 +1143,7 @@ function rlOnCP(e){const d=e.target.value;if(d.getUint8(0)!==0x80)return;const o
 async function rlAttach(d){const srv=await d.gatt.connect();const has=async u=>{try{return await srv.getPrimaryService(u);}catch(e){return null;}};
   const ftm=await has(U.ftm),cps=await has(U.cps),wah=await has(U.wah);
   log('🚴 Rullo «'+(d.name||'senza nome')+'»: servizi '+[ftm&&'FTMS',cps&&'Cycling Power',wah&&'Wahoo'].filter(Boolean).join(', ')||'nessuno');
-  RL.ctrl=null;RL.cmode='';RL.kind='';RL.cpsPow=false;RL.crank=null;
+  RL.ctrl=null;RL.cmode='';RL.kind='';RL.cpsPow=false;RL.crank=null;RL.hasCad=false;
   if(ftm){RL.kind='ftms';
     try{const ib=await ftm.getCharacteristic(U.ibd);if(!ib.__rl){ib.__rl=1;ib.addEventListener('characteristicvaluechanged',e=>rlData(rlIBD(e.target.value)));}await ib.startNotifications();}catch(e){log('🚴 Rullo: Indoor Bike Data non disponibile ('+e.message+')');}
     try{const cp=await ftm.getCharacteristic(U.fcp);if(!cp.__rl){cp.__rl=1;cp.addEventListener('characteristicvaluechanged',rlOnCP);}await cp.startNotifications();RL.ctrl=cp;RL.cmode='ftms';}catch(e){log('🚴 Rullo: comandi FTMS non disponibili ('+e.message+')');}}
@@ -1161,8 +1175,8 @@ var PM={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0
 var SRC={w:'rl',c:'rl'};try{SRC.w=localStorage.getItem('rulli.wsrc')==='pm'?'pm':'rl';SRC.c=['rl','pm','cs'].includes(localStorage.getItem('rulli.csrc'))?localStorage.getItem('rulli.csrc'):'rl';}catch(e){}
 const fresh=x=>!!(x&&x.dev)&&performance.now()-x.last<4000;
 function srcW(){const r=fresh(RL)&&RL.live,p=fresh(PM);if(SRC.w==='pm'&&p)return PM.w;if(r)return RL.w;if(p)return PM.w;return null;} // se la sorgente scelta tace, uso l'altra
-function srcC(){const m={rl:fresh(RL)&&RL.live?RL.cad:null,pm:fresh(PM)&&PM.hasCad?PM.cad:null,cs:fresh(CS)?CS.cad:null};for(const k of[SRC.c,'cs','pm','rl'])if(m[k]!=null)return m[k];return null;}
-function srcCname(){const m={rl:fresh(RL)&&RL.live,pm:fresh(PM)&&PM.hasCad,cs:fresh(CS)};for(const k of[SRC.c,'cs','pm','rl'])if(m[k])return{rl:'rullo',pm:'misuratore',cs:'sensore'}[k];return'—';}
+function srcC(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad?RL.cad:null,pm:fresh(PM)&&PM.hasCad?PM.cad:null,cs:fresh(CS)?CS.cad:null};for(const k of[SRC.c,'cs','pm','rl'])if(m[k]!=null)return m[k];return null;}
+function srcCname(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad,pm:fresh(PM)&&PM.hasCad,cs:fresh(CS)};for(const k of[SRC.c,'cs','pm','rl'])if(m[k])return{rl:'rullo',pm:'misuratore',cs:'sensore'}[k];return'—';}
 function realLive(){return typeof PM!=='undefined'&&!!PM&&srcW()!==null;}
 function applyW(){const w=srcW();if(w!=null)watt=w;}
 function sensData(kind,r){const S=kind==='pm'?PM:CS;S.last=performance.now();
@@ -1201,23 +1215,46 @@ function srcSave(){try{localStorage.setItem('rulli.wsrc',SRC.w);localStorage.set
 function adj(s){if(realLive()){if(RL.ctrl&&RL.mode==='erg'){RL.target=Math.max(50,Math.min(600,RL.target+10*s));rlSave();}else if(RL.ctrl&&fresh(RL)){RL.diff=Math.max(0,Math.min(100,RL.diff+10*s));rlSave();}return;}setW(watt+10*s);}
 function wsIn(x){if(realLive()){if(RL.ctrl&&RL.mode==='erg')RL.target=x;else if(RL.ctrl&&fresh(RL))RL.diff=x;rlSave();return;}setW(x);}
 // --- pulsanti dei sensori sul cruscotto ---
-function sensUi(){const set=(id,dev,live,nm)=>{const b=$(id);if(!b)return;b.classList.toggle('on',!!dev&&live);b.classList.toggle('wait',!!dev&&!live);
-    b.title=dev?(nm+(dev.name?' «'+dev.name+'»':'')+(live?': collegato':': collegato, ma non arrivano dati')):nm+': clic per collegare';};
+function sensUi(){const set=(id,dev,live,nm)=>{for(const x of[id,{snRl:'rlBtn',snPm:'pmBtn',snCs:'csBtn',snHr:'hrBtn'}[id]]){const b=$(x);if(!b)continue;b.classList.toggle('on',!!dev&&live);b.classList.toggle('wait',!!dev&&!live);
+    b.title=dev?(nm+(dev.name?' «'+dev.name+'»':'')+(live?': collegato':': collegato, ma non arrivano dati')):nm+': clic per collegare';}};
+  $('hrBtn').textContent=hrDev?'♥ Scollega fascia cardio'+(hrDev.name?' «'+hrDev.name+'»':''):'♥ Collega fascia cardio';$('hrBtn').setAttribute('aria-pressed',!!hrDev);
   set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev,fresh(PM),'Misuratore di potenza');
   $('snCs').hidden=!CS.dev;set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
   set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');}
 setInterval(sensUi,1000);
+// --- partenza e pausa automatiche coi sensori veri (17/12/2026) ---
+// Prima partenza: pedali → 3, 2, 1, VIA! Dopo: smetti di pedalare 3 s → pausa (non in discesa finché la bici va); riprendi → riparte subito.
+// Dopo una pausa a mano non riparte finché non smetti di pedalare e ricominci.
+let AUTO=true;try{AUTO=localStorage.getItem('rulli.auto')!=='0';}catch(e){}
+const AU={on:0,off:0,armed:true,cd:0,cdT:0};
+function cdShow(){const e=$('cd');e.hidden=false;e.innerHTML='<b>'+AU.cd+'</b><span>si parte</span>';}
+function cdStop(){AU.cd=0;$('cd').hidden=true;AU.armed=true;}
+function cdStart(){AU.cd=3;AU.cdT=performance.now();cdShow();beep(660,180);log('⏱ Partenza automatica: 3, 2, 1…');}
+function autoTick(){const dt=0.25,fin=$('fin');
+  if(!AUTO||!realLive()||(fin&&!fin.hidden)||dist>=LEN-1){AU.on=0;AU.off=0;if(AU.cd)cdStop();return;}
+  const c=cadNow(),ped=watt>=30||c>=25,still=watt<10&&c<10;
+  AU.on=ped?AU.on+dt:0;AU.off=still?AU.off+dt:0;
+  if(!running){
+    if(AU.off>=1.5)AU.armed=true;
+    if(AU.cd){if(AU.off>=1.5){cdStop();log('⏱ Partenza annullata: hai smesso di pedalare');}return;}
+    if(AU.armed&&AU.on>=0.75&&!startWhenReady){AU.armed=false;
+      if(time<1&&!recT0)cdStart();else{log('▶ Riparto: hai ripreso a pedalare');$('play').click();}}
+  }else if(AU.off>=3&&(gradeAt(dist)>-2||v<0.6)){AU.armed=true;AU.off=0;log('⏸ Pausa automatica: non pedali');$('play').click();}}
+setInterval(autoTick,250);
+setInterval(()=>{if(!AU.cd)return;const el=(performance.now()-AU.cdT)/1000,n=3-Math.floor(el);
+  if(el>=3){AU.cd=0;const e=$('cd');e.innerHTML='<b>VIA!</b>';beep(990,450);setTimeout(()=>{if(!AU.cd)e.hidden=true;},900);if(!running)$('play').click();return;}
+  if(n!==AU.cd){AU.cd=n;cdShow();beep(660,180);}},100);
 // --- interfaccia ---
 function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
-  b.textContent=c?'🚴 Scollega '+(RL.name||'rullo'):'🚴 Collega rullo';b.setAttribute('aria-pressed',c);
+  b.textContent=c?'🚴 Scollega rullo'+(RL.name?' «'+RL.name+'»':''):'🚴 Collega rullo';b.setAttribute('aria-pressed',c);
   $('rlInfo').textContent=!c?(PM.dev?'Rullo non collegato':'Non collegato · potenza simulata (frecce ↑ ↓)'):(RL.live?'Collegato: '+rlProf().n+(RL.ctrl?'':' · solo lettura'):'Collego…');
   $('rlDiff').value=RL.diff;$('rlDiffV').textContent=RL.diff+'%';$('rlProf').value=RL.prof;
   $('rlMode').textContent='Modalità: '+(RL.mode==='erg'?'ERG (watt fissi)':'pendenza del percorso');
-  $('pmBtn').textContent=PM.dev?'🔌 Scollega '+(PM.name||'misuratore'):'🔌 Collega misuratore di potenza (pedali/pedivella)';$('pmBtn').setAttribute('aria-pressed',!!PM.dev);
-  $('csBtn').textContent=CS.dev?'🔌 Scollega '+(CS.name||'sensore'):'🔌 Collega sensore di cadenza';$('csBtn').setAttribute('aria-pressed',!!CS.dev);
-  $('wSrc').value=SRC.w;$('cSrc').value=SRC.c;
+  $('pmBtn').textContent=PM.dev?'⚡ Scollega pedali'+(PM.name?' «'+PM.name+'»':''):'⚡ Collega pedali (misuratore di potenza)';$('pmBtn').setAttribute('aria-pressed',!!PM.dev);
+  $('csBtn').textContent=CS.dev?'⟳ Scollega sensore di cadenza'+(CS.name?' «'+CS.name+'»':''):'⟳ Collega sensore di cadenza';$('csBtn').setAttribute('aria-pressed',!!CS.dev);
+  $('wSrc').value=SRC.w;$('cSrc').value=SRC.c;if(typeof sensUi==='function')sensUi();
   const lk=realLive();
-  $('srcInfo').textContent=!(c||PM.dev||CS.dev)?'':'Watt: '+[RL.dev?'rullo '+(fresh(RL)?Math.round(RL.w)+' W':'—'):'',PM.dev?'misuratore '+(fresh(PM)?Math.round(PM.w)+' W':'—'):''].filter(Boolean).join(' · ')+(lk?' → uso '+(SRC.w==='pm'&&fresh(PM)?'misuratore':fresh(RL)?'rullo':'misuratore'):'')+' · Cadenza: '+(srcC()!=null?srcC()+' rpm ('+srcCname()+')':'—');
+  $('srcInfo').textContent=!(c||PM.dev||CS.dev)?'':'Watt: '+[RL.dev?'rullo '+(fresh(RL)?Math.round(RL.w)+' W':'—'):'',PM.dev?'misuratore '+(fresh(PM)?Math.round(PM.w)+' W':'—'):''].filter(Boolean).join(' · ')+(lk?' → uso '+(SRC.w==='pm'&&fresh(PM)?'misuratore':fresh(RL)?'rullo':'misuratore'):'')+' · Cadenza: '+(srcC()!=null?Math.round(srcC())+' rpm ('+srcCname()+')':(lk?'nessun sensore la manda (le gambe girano in base ai watt)':'—'));
   const erg=lk&&RL.mode==='erg'&&!!RL.ctrl,dm=lk&&!erg&&!!RL.ctrl&&fresh(RL),ws=$('ws');
   $('rlMode').disabled=c&&!RL.ctrl;document.body.classList.toggle('rullo',lk);
   if(dm){ws.min=0;ws.max=100;ws.step=5;ws.value=RL.diff;ws.disabled=false;ws.title='Difficoltà del rullo';$('wv').textContent='Diff. '+RL.diff+'%';}
@@ -1227,7 +1264,7 @@ function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
 function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.rmode',RL.mode);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
 setInterval(()=>{const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}if(PM.dev&&now-PM.last>4000){PM.w=0;PM.cad=0;}
   if(RL.dev||PM.dev||CS.dev){if(srcW()===null&&(RL.dev||PM.dev))watt=0;else applyW();rlUi();}},1000);
-window.cicloRullo=()=>({misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
+window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_avatar:cadNow(),registrate:rec.slice(-3).map(r=>r.c),misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
   modalita:RL.mode,erg:RL.target,difficolta:RL.diff,profilo:rlProf().n,inviata:RL.sent,pacchetti:RL.stats.pk,comandi_ok:RL.stats.cmd,errori:RL.stats.err,app_watt:Math.round(watt),app_kmh:+(v*3.6).toFixed(1),app_cadenza:cadNow(),metri:Math.round(dist),in_corsa:running});
 
 // le schede in alto a sinistra non devono mai coprire i watt: le stringo per gradi finché c'è spazio
@@ -1238,7 +1275,7 @@ setInterval(raceFit,500);addEventListener('resize',raceFit);
 // ---------- Registrazione dell'uscita ----------
 let rec=[],recT0=null,recNext=0,saved=false;
 function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;}
-  while(time>=recNext){const p=at(dist);rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:cadNow(),v,h:hrNow});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
+  while(time>=recNext){const p=at(dist);rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
 
 // ---------- Segmenti preferiti (⭐) e salite ----------
 // I segmenti arrivano dalla partenza (PERC.segs, metri dall'inizio del tratto). Le salite le trovo sull'altimetria smussata.
@@ -1334,6 +1371,8 @@ function endRide(){running=false;$('play').textContent='Pedala';if(time>=1)showF
 $('endBtn').addEventListener('click',endRide);
 $('hrInfo').textContent=hrInfoTxt();
 $('rlBtn').addEventListener('click',connectRullo);
+{const b=$('autoBtn'),u=()=>{b.textContent='Partenza e pausa automatiche: '+(AUTO?'sì':'no');b.setAttribute('aria-pressed',AUTO);};u();
+ b.addEventListener('click',()=>{AUTO=!AUTO;try{localStorage.setItem('rulli.auto',AUTO?'1':'0')}catch(e){}if(!AUTO&&AU.cd)cdStop();log(AUTO?'Partenza e pausa automatiche accese (coi sensori veri)':'Partenza e pausa automatiche spente');u();});}
 $('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo();});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev)connectSens('pm');});$('snCs').addEventListener('click',e=>{e.stopPropagation();});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR();});$('pmBtn').addEventListener('click',()=>connectSens('pm'));$('csBtn').addEventListener('click',()=>connectSens('cs'));
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
@@ -1341,7 +1380,7 @@ $('rlDiff').addEventListener('input',e=>{RL.diff=+e.target.value;rlSave();});
 $('rlProf').addEventListener('change',e=>{RL.prof=e.target.value;log('🚴 Rullo: '+rlProf().n+', pendenza massima '+rlProf().max+'%');rlSave();});
 $('rlMode').addEventListener('click',()=>{RL.mode=RL.mode==='erg'?'sim':'erg';log('🚴 Modalità '+(RL.mode==='erg'?'ERG: watt fissi a '+RL.target+' W (cambiali con − + o con le frecce)':'pendenza del percorso'));rlSave();});
 rlUi();
-$('hrBtn').addEventListener('click',connectHR);$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
+$('hrBtn').addEventListener('click',()=>{if(hrDev){try{hrDev.gatt.disconnect();}catch(e){}}else connectHR();});$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
 $('homeBtn').addEventListener('click',()=>{if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
 $('menuList').addEventListener('click',()=>{$('drawer').hidden=true;if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
 $('menuExit').addEventListener('click',()=>{if(time>=30&&!saved&&!confirm('Esci dall’app? L’uscita in corso non è salvata su Strava.'))return;location.href=PARTENZA;});
