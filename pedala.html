@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1335';
+var CICLOAPP_BUILD='2026-12-17-1350';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -268,6 +268,9 @@ button.go:hover,.strava-btn:hover{animation:none}
   #elev .pin{fill:#111414;stroke:#fff;stroke-width:2}#elev .pinw{fill:none;stroke:var(--primario);stroke-width:3}#elev .pinh{fill:var(--primario)}
   #eInfo{display:flex;justify-content:center;gap:26px;margin-top:2px;font-size:22px}#eInfo span{color:var(--mut);font-size:16px}
   #hint{font-size:11px;color:var(--mut);text-align:center}
+  #seekNo{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;border:1px solid #e30613;border-radius:10px;padding:7px 14px;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+  #seekNo.on{opacity:1}
+  body.run #elev{cursor:not-allowed}
   /* basso destra: pendenza */
   #gr{right:20px;bottom:18px;width:250px}
   #gmini{width:100%;height:64px;display:block;border-bottom:2px solid rgba(255,255,255,.4)}
@@ -358,7 +361,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div id="elevBox" class="ov sh">
     <svg id="elev" tabindex="0" role="slider" aria-label="Posizione sul percorso: trascina per spostarti"></svg>
     <div id="eInfo" class="d"><div><span id="dv2"></span><span id="dvW"><span id="dv" style="color:#fff;font-size:22px">0 m</span> →| <span id="left" style="color:#fff;font-size:22px">288 m</span></span></div><div><span id="gup" style="color:#fff;font-size:22px">0 m</span> <span>↗ <span id="gtot">0 m</span></span></div></div>
-    <div id="hint">trascina sull’altimetria per spostarti</div>
+    <div id="hint">in pausa: trascina sull’altimetria per spostarti</div>
+    <div id="seekNo">⏸ Metti in pausa per spostarti</div>
   </div>
   <div id="gr" class="ov sh">
     <svg id="gmini" aria-label="Pendenza dei prossimi metri"></svg>
@@ -878,7 +882,7 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
   if(rec.length<10){m.textContent='Uscita troppo breve da salvare.';return;}
   b.disabled=true;m.textContent='Carico su Strava…';
   try{const fd=new FormData();fd.append('file',new Blob([buildTCX()],{type:'application/vnd.garmin.tcx+xml'}),'cicloapp.tcx');
-    fd.append('data_type','tcx');fd.append('name','CICLOAPP · '+NOME);fd.append('description','Pedalata sui rulli con MALANOMAX CICLOAPP ('+fmtD(rideDist)+').'+(asTxt()?' Con aiuto virtuale: '+asTxt()+'. Potenza registrata: quella vera.':''));fd.append('trainer','1');
+    fd.append('data_type','tcx');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':''));fd.append('trainer','1');
     fd.append('external_id','cicloapp-'+(recT0||new Date()).getTime());
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
@@ -1344,12 +1348,17 @@ $('play').addEventListener('click',()=>{if(photoBusy&&!running&&!LONG){startWhen
   $('msg').hidden=true;if(dist>=LEN){dist=0;time=0;v=0;wsum=0;rideDist=0;recT0=null;rec=[];$('fin').hidden=true;}running=!running;$('play').textContent=running?'Pausa':'Pedala';if(running)avStart();wakeSync();});
 function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));segReset(!keep);if(!keep&&dist<1&&window.THREE)avFront=true;hs=null;if(typeof lzT!=='undefined')lzT=0;holdSince=0;$('fin').hidden=true;if(!keep){time=0;wsum=0;v=0;rideDist=0;hrSum=0;hrT=0;recT0=null;rec=[];AS.wh=AS.cap;AS.used=0;AS.km=0;AS.warn=0;AS.usedB=false;AS.usedE=false;}}
 $('reset').addEventListener('click',()=>{seekTo(0);running=false;$('play').textContent='Pedala';});
+// Spostarsi sul percorso solo a bici ferma (prima di partire o in pausa): il salto diventa un punto solo
+// nella registrazione e su Strava compare come una linea dritta. Mentre si pedala avvisa e non sposta.
+function canSeek(){return !running&&!AU.cd;}
+let seekNoT=0;function seekNo(){const n=$('seekNo');n.classList.add('on');clearTimeout(seekNoT);seekNoT=setTimeout(()=>n.classList.remove('on'),1800);}
+setInterval(()=>document.body.classList.toggle('run',!canSeek()),300);
 {const el=document.getElementById('elev');let drag=false;
- const at_=e=>{const r=el.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*LEN,true);};
- el.addEventListener('pointerdown',e=>{drag=true;dragging=true;el.setPointerCapture(e.pointerId);at_(e);});
+ const at_=e=>{if(!canSeek()){drag=false;dragging=false;seekNo();return;}const r=el.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*LEN,true);};
+ el.addEventListener('pointerdown',e=>{if(!canSeek()){seekNo();return;}drag=true;dragging=true;el.setPointerCapture(e.pointerId);at_(e);});
  el.addEventListener('pointermove',e=>{if(drag)at_(e);});
  el.addEventListener('pointerup',()=>{drag=false;dragging=false;lzT=0;});el.addEventListener('pointercancel',()=>{drag=false;dragging=false;lzT=0;});
- el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){seekTo(dist+10,true);e.preventDefault();e.stopPropagation();}if(e.key==='ArrowLeft'){seekTo(dist-10,true);e.preventDefault();e.stopPropagation();}});}
+ el.addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&!canSeek()){seekNo();e.preventDefault();e.stopPropagation();return;}if(e.key==='ArrowRight'){seekTo(dist+10,true);e.preventDefault();e.stopPropagation();}if(e.key==='ArrowLeft'){seekTo(dist-10,true);e.preventDefault();e.stopPropagation();}});}
 $('keyFile').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const tx=await fl.text();let n=0;
   for(const ln of tx.split(/\r?\n/)){const m=ln.match(/^\s*(MAPILLARY|GOOGLE)\s*=\s*(\S+)\s*$/i);if(!m||/incolla/i.test(m[2]))continue;if(m[1].toUpperCase()==='MAPILLARY')$('mlyTok').value=m[2];else $('gKey').value=m[2];n++;}
   saveKeys();log(n?`Chiavi caricate da ${fl.name}: ${n}`:'Nessuna chiave trovata in '+fl.name);e.target.value='';if(n)autoSearch();});
