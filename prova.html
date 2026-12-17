@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0215';
+var CICLOAPP_BUILD='2026-12-17-0225';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -535,7 +535,9 @@ function drawCal(){const box=$('calBox'),nav=$('calNav');
   for(const x of attRange){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
   const km=L=>L.reduce((t,x)=>t+(x.dist||0),0)/1000,oggi=dk(new Date());let h='';
   // nome breve: tolgo «gg/mm/aaaa LUOGO :» all'inizio (la data la dà già la casella)
-  const corto=n=>{const t=String(n||'').replace(/^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*/,'');const i=t.indexOf(':');return (i>=0&&i<40?t.slice(i+1):t).trim()||String(n||'');};
+  const corto=n=>{let t=String(n||'').replace(/^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*/,'');const i=t.indexOf(':');if(/^\s*\d/.test(String(n))&&i>=0&&i<40)t=t.slice(i+1);
+    for(let k=0;k<4;k++)t=t.replace(/^\s*(zwift|rouvy|mywhoosh|trainerroad|intervals[ .]?icu|race)\s*[-:–|]\s*/i,'').replace(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+/u,'');
+    return t.trim()||String(n||'');};
   const cell=(d,o)=>{const L=by[dk(d)]||[],k=dk(d);const cls='d'+(o?' o':'')+(L.length?' r':'')+(k===oggi?' t':'')+(CAL.day===k?' s':'');
     const tit=L.map(x=>x.nome+' · '+it(x.dist/1000)+' km').join('\n');
     let body='';
