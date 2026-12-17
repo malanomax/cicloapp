@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0305';
+var CICLOAPP_BUILD='2026-12-17-0315';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -356,16 +356,24 @@ const S=[];for(let d=0;d<=LEN;d+=1)S.push(Object.assign({d},at(d)));
 const sm=S.map((p,i)=>{let s=0,n=0;for(let k=-15;k<=15;k++){const q=S[i+k];if(q){s+=q.ele;n++;}}return s/n;});
 function gradeAt(d){const i=Math.round(Math.max(10,Math.min(S.length-11,d)));return (sm[i+10]-sm[i-10])/20*100;}
 // ---------- Frenata in curva ----------
-// raggio della curva dal cambio di direzione su 30 m (15 m prima e 15 dopo); v max = √(a_lat·R) con a_lat 3,2 m/s² (≈0,33 g, ciclista prudente)
+// 1) raggio locale su 20 m: v max = √(3,2 m/s² · R)  (≈0,33 g, ciclista prudente)
+// 2) quanto si gira in tutto su 40 m, sommando destra e sinistra (curve secche agli incroci, rotonde, tornanti):
+//    30° → 45 km/h · 45° → 38 · 60° → 32 · 90° → 25 · 135° → 21 · 180° e oltre → 18
 // poi guardo avanti: VB[d] = velocità a cui devo essere per frenare in tempo (decelerazione 2,5 m/s²)
 const CRV=(()=>{const n=S.length,VC=new Float32Array(n).fill(99),VB=new Float32Array(n),k=Math.cos(rad(S[0].lat));
   const X=new Float64Array(n),Y=new Float64Array(n);for(let i=0;i<n;i++){X[i]=rad(S[i].lon)*R*k;Y[i]=rad(S[i].lat)*R;}
-  // traccia smussata ±4 m per togliere il rumore del GPS
-  const xs=new Float64Array(n),ys=new Float64Array(n);for(let i=0;i<n;i++){let sx=0,sy=0,c=0;for(let j=Math.max(0,i-4);j<=Math.min(n-1,i+4);j++){sx+=X[j];sy+=Y[j];c++;}xs[i]=sx/c;ys[i]=sy/c;}
-  const W=15,AL=3.2,AB=2.5;
+  const xs=new Float64Array(n),ys=new Float64Array(n);for(let i=0;i<n;i++){let sx=0,sy=0,c=0;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++){sx+=X[j];sy+=Y[j];c++;}xs[i]=sx/c;ys[i]=sy/c;}
+  const W=10,AL=3.2,AB=2.5;
   for(let i=W;i<n-W;i++){const a1=Math.atan2(ys[i]-ys[i-W],xs[i]-xs[i-W]),a2=Math.atan2(ys[i+W]-ys[i],xs[i+W]-xs[i]);
-    let da=Math.abs(a2-a1);if(da>Math.PI)da=2*Math.PI-da;if(da<0.12)continue; // < 7° su 30 m: dritto
-    const Rr=Math.max(5,2*W/da);if(Rr>150)continue;VC[i]=Math.max(3.5,Math.sqrt(AL*Rr));}
+    let da=Math.abs(a2-a1);if(da>Math.PI)da=2*Math.PI-da;if(da<0.12)continue;
+    const Rr=Math.max(5,2*W/da);if(Rr<=150)VC[i]=Math.max(3.5,Math.sqrt(AL*Rr));}
+  const H=new Float64Array(n),C=new Float64Array(n);
+  for(let i=0;i<n;i++){const a=Math.max(0,i-3),b=Math.min(n-1,i+3);H[i]=Math.atan2(ys[b]-ys[a],xs[b]-xs[a]);}
+  for(let i=1;i<n;i++){let d=Math.abs(H[i]-H[i-1]);if(d>Math.PI)d=2*Math.PI-d;C[i]=C[i-1]+d;}
+  const T=20,TAB=[[30,45],[45,38],[60,32],[90,25],[135,21],[180,18]];
+  for(let i=T;i<n-T;i++){const th=(C[i+T]-C[i-T])*180/Math.PI;if(th<30)continue;let v=18;
+    for(let q=1;q<TAB.length;q++)if(th<=TAB[q][0]){const[a0,v0]=TAB[q-1],[b0,v1]=TAB[q];v=v0+(v1-v0)*(th-a0)/(b0-a0);break;}
+    const vm=v/3.6;if(vm<VC[i])VC[i]=vm;}
   VB[n-1]=VC[n-1];for(let i=n-2;i>=0;i--)VB[i]=Math.min(VC[i],Math.sqrt(VB[i+1]*VB[i+1]+2*AB));
   return{VC,VB};})();
 let FRENO=true;try{FRENO=localStorage.getItem('rulli.freno')!=='0';}catch(e){}
