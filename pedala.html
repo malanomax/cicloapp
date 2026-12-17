@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1350';
+var CICLOAPP_BUILD='2026-12-17-1400';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -882,13 +882,13 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
   if(rec.length<10){m.textContent='Uscita troppo breve da salvare.';return;}
   b.disabled=true;m.textContent='Carico su Strava…';
   try{const fd=new FormData();fd.append('file',new Blob([buildTCX()],{type:'application/vnd.garmin.tcx+xml'}),'cicloapp.tcx');
-    fd.append('data_type','tcx');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':''));fd.append('trainer','1');
+    fd.append('data_type','tcx');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':'')); // niente trainer=1: Strava toglierebbe GPS, mappa e dislivello
     fd.append('external_id','cicloapp-'+(recT0||new Date()).getTime());
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
     if(u.error)throw new Error(u.error);
     if(!u.activity_id){m.textContent='Caricato: Strava lo sta ancora elaborando, lo trovi tra poco.';saved=true;return;}
-    try{await CicloStrava.api('/activities/'+u.activity_id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sport_type:'VirtualRide',trainer:true})});}catch(e){log('Tipo attività non cambiato: '+e.message);}
+    try{await CicloStrava.api('/activities/'+u.activity_id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sport_type:'VirtualRide'})});}catch(e){log('Tipo attività non cambiato: '+e.message);}
     saved=true;m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
     try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
