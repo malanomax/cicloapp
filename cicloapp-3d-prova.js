@@ -72,7 +72,7 @@
     return false; }
   // altezza del terreno: altitudine vera, spianata vicino alla strada
   function terrainY(x, z) {
-    const h = demH(LAT(z), LON(x)); const base = h == null ? null : (h <= 0.5 ? seaY() - 3 : h - (bias || 0) - e0);
+    const h = demH(LAT(z), LON(x)); const base = h == null ? null : (h < 0 ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = nr.y - 0.35; if (base == null) return flat;
@@ -120,9 +120,9 @@
     const mesh = new T.Mesh(geo, mat); mesh.receiveShadow = true; const grp = new T.Group(); grp.add(mesh); sc.add(grp);
     const ch = { grp, mesh, near, ci, cj, deco: false }; chunks.set(ci + ',' + cj, ch);
     // mare: piano d'acqua a quota 0 se nel pezzo c'è terreno sotto 0,5 m
-    let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const h = demH(LAT(z0 + j * CH / 8), LON(x0 + i * CH / 8)); if (h != null && h <= 0.5) { sea = true; break; } }
+    let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const h = demH(LAT(z0 + j * CH / 8), LON(x0 + i * CH / 8)); if (h != null && h < 0) { sea = true; break; } }
     if (sea) { const w = new T.Mesh(new T.PlaneGeometry(CH, CH), waterMat()); w.rotation.x = -Math.PI / 2; w.position.set(x0 + CH / 2, seaY(), z0 + CH / 2); w.receiveShadow = true; grp.add(w); }
-    ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return h != null && h <= 0.5; });
+    ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return h != null && h < 0; });
     if (near) roadside(ch, x0, z0);
     chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
     if (near) addDeco(ch);
@@ -245,7 +245,7 @@
     (ch.decoObjs || []).forEach(o => { ch.grp.remove(o); o.geometry.dispose(); o.material.dispose(); }); ch.decoObjs = [];
     if (b.trees.length) {
       // tipo di albero secondo il posto: noccioli (frutteti), abeti (sopra 1100 m o aghifoglie), pini e qualche palma vicino al mare, latifoglie con pioppi e cipressi in pianura
-      const by = {}; b.trees.forEach(t => { const h = demH(LAT(t.z), LON(t.x)); let k;
+      const by = {}; b.trees.forEach(t => { const h = demH(LAT(t.z), LON(t.x)); if (h != null && h < 0.3) return; let k;
         if (t.o) k = 'orch'; else if (t.n || (h != null && h > 1100)) k = 'con';
         else if (ch.seaNear && h != null && h < 220) k = t.c < 0.12 && h < 25 ? 'palm' : 'pine';
         else k = t.c < 0.07 ? 'cyp' : t.c < 0.15 ? 'pop' : 'lat';
@@ -289,7 +289,7 @@
     const big = o.ar > 700, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
     const at = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co];
     const cs = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
-    const base = Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5), top = base + 0.3 + hW;
+    const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5), top = base + 0.3 + hW;
     const pitch = big ? 0.12 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
     const wc = new T.Color(big || B.farm ? (B.farm ? '#cdb795' : '#c9c6bf') : PLASTER[bi % PLASTER.length]), rc = new T.Color(big ? '#8d8f90' : '#c0623f').multiplyScalar(0.9 + (bi % 4) * 0.05);
     const quad = (G, a, b, c, d, ua, va, ub, vb, cc) => { // a-b in basso, c-d in alto
@@ -367,9 +367,9 @@
     const a = Math.floor(lon2tx(LON(cx - H), Z9)), b = Math.floor(lon2tx(LON(cx + H), Z9)), c = Math.floor(lat2ty(LAT(cz - H), Z9)), d = Math.floor(lat2ty(LAT(cz + H), Z9)), L = [];
     for (let tx = a; tx <= b; tx++) for (let ty = c; ty <= d; ty++) L.push(demTile(tx, ty, Z9)); await Promise.all(L);
     const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), idx = [], cc = new T.Color();
-    const C = [[-1, '#3d7297'], [0.6, '#c9bf96'], [40, '#7f8f55'], [400, '#667a44'], [1100, '#566640'], [1800, '#7a7362'], [2500, '#9a9894'], [3000, '#f2f3f5']].map(([h, c]) => [h, new T.Color(c)]);
+    const C = [[-1, '#3d7297'], [0, '#3d7297'], [1.5, '#c9bf96'], [40, '#7f8f55'], [400, '#667a44'], [1100, '#566640'], [1800, '#7a7362'], [2500, '#9a9894'], [3000, '#f2f3f5']].map(([h, c]) => [h, new T.Color(c)]);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = cx - H + i * SP, z = cz - H + j * SP, h = demH(LAT(z), LON(x), Z9);
-      const hh = h == null ? 0 : h; pos[k * 3] = x; pos[k * 3 + 1] = (hh <= 0.5 ? seaY() - 2 : hh - (bias || 0) - e0) - 8; pos[k * 3 + 2] = z;
+      const hh = h == null ? 0 : h; pos[k * 3] = x; pos[k * 3 + 1] = (hh < 0 ? seaY() - 4 : hh - (bias || 0) - e0) - 8; pos[k * 3 + 2] = z;
       let q = 0; while (q < C.length - 2 && hh > C[q + 1][0]) q++; const t = Math.max(0, Math.min(1, (hh - C[q][0]) / (C[q + 1][0] - C[q][0]))); cc.copy(C[q][1]).lerp(C[q + 1][1], t); col.set([cc.r, cc.g, cc.b], k * 3); }
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const p = j * N + i; idx.push(p, p + N, p + 1, p + 1, p + N, p + N + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
