@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1700';
+var CICLOAPP_BUILD='2026-12-17-1715';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -682,7 +682,9 @@ function gShow(hybrid){
 }
 
 // ---------- Fisica (rullo simulato) ----------
-let M=80,MB=8;const G=9.81,CRR=0.006,CDA=0.32,RHO=1.2;
+// Fisica tarata il 17/12/2026 sul giro nocciole vero di Max (65 km, watt reali): gomme 0,005, trasmissione 97,5%,
+// 2 kg tra vestiti, scarpe e borracce. Con questi valori il tempo dell'app sta entro l'1% del vero sul giro intero.
+let M=80,MB=8;const G=9.81,CRR=0.005,CDA=0.32,RHO=1.2,ETA=0.975,KIT=2;
 let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; // rideDist: metri pedalati davvero (senza gli spostamenti sull'altimetria)
 function setW(w){if(typeof PM!=='undefined'&&PM&&realLive())return; // con rullo o misuratore i watt sono quelli veri // col rullo i watt sono quelli veri; in ERG si sceglie il bersaglio
   watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
@@ -703,8 +705,8 @@ function trainerGrade(){const gr=gradeAt(dist);if(gr<=0||!aiuto())return gr;cons
 function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
   AS.ast=assistW();if(AS.b)AS.usedB=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
-  const MT=M+(AS.eb?15:MB); // atleta + bici (e-bike: 15 kg)
-  const F=potenza()/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
+  const MT=M+KIT+(AS.eb?15:MB); // atleta + vestiti/borracce + bici (e-bike: 15 kg)
+  const F=potenza()*ETA/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
   v=Math.max(0,v+F/(MT+2)*dt);
   let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
   const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
@@ -1205,7 +1207,7 @@ function rlTick(){if(!RL.ctrl||!RL.ok)return;const now=performance.now();
   if(RL.sent!==g||now-RL.sentT>10000){RL.sent=g;RL.sentT=now;rlGradeCmd(g);}}
 async function rlInitCtrl(){RL.ok=false;
   if(RL.cmode==='ftms'){rlSend([0x00],'init');rlSend([0x07],'init');}
-  else if(RL.cmode==='wahoo'){rlSend([0x20,0xEE,0xFC],'init');const MT=M+(AS.eb?15:MB);rlSend([0x43,...u16(MT*100),...u16(CRR*10000),...u16(0.5*RHO*CDA*1000)],'init');}
+  else if(RL.cmode==='wahoo'){rlSend([0x20,0xEE,0xFC],'init');const MT=M+KIT+(AS.eb?15:MB);rlSend([0x43,...u16(MT*100),...u16(CRR*10000),...u16(0.5*RHO*CDA*1000)],'init');}
   RL.sent=null;RL.sentT=0;setTimeout(()=>{RL.ok=true;},400);}
 function rlOnCP(e){const d=e.target.value;if(d.getUint8(0)!==0x80)return;const op=d.getUint8(1),res=d.getUint8(2);
   const nm={0:'richiesta controllo',1:'reset',5:'ERG',7:'avvio',0x11:'pendenza'}[op]||('0x'+op.toString(16));
