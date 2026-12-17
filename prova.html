@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0225';
+var CICLOAPP_BUILD='2026-12-17-0235';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -81,7 +81,10 @@ label.s input,label.s select{width:100%;font-size:17px}
 #calNav .nv{min-height:46px;min-width:46px;padding:0 10px;font-size:16px;border-radius:23px;background:#1b1f1f}
 #calNav #calToday{font-size:15px}
 #calLbl{font:800 italic 22px var(--display);text-transform:uppercase;letter-spacing:.5px;min-width:170px;text-align:center;color:#fff}
-#calBox{flex:none;border-radius:12px;padding:10px 12px}#calBox[hidden]{display:none}
+#calBox{flex:none;border-radius:12px;padding:8px 12px}#calBox[hidden]{display:none}#calGrid{display:none!important}#calTot{margin-top:0!important}
+#calLbl{display:inline-flex;gap:6px;min-width:0!important;align-items:center}
+#calLbl select{font:800 italic 18px var(--display);text-transform:uppercase;letter-spacing:.5px;color:#fff;background:#1b1f1f;border:1px solid #3a4040;border-radius:23px;min-height:46px;padding:0 12px;cursor:pointer;max-width:260px}
+#calLbl select:focus{outline:2px solid var(--primario)}
 #calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 #calGrid.y{grid-template-columns:repeat(6,1fr)}
 #calGrid .h{font:700 12px Muli,sans-serif;color:var(--mut);text-align:center;text-transform:uppercase;letter-spacing:1px;padding:2px 0}
@@ -344,7 +347,7 @@ button.go:hover,.strava-btn:hover{animation:none}
         <button type="button" class="chip" data-v="m" aria-pressed="true">Mese</button>
         <button type="button" class="chip" data-v="y">Anno</button>
         <button type="button" class="chip" data-v="all">Tutto</button>
-        <span id="calNav"><button type="button" class="nv" id="calPrev" aria-label="Periodo precedente">◀</button><b id="calLbl">—</b><button type="button" class="nv" id="calNext" aria-label="Periodo successivo">▶</button><button type="button" class="nv" id="calToday" title="Torna a oggi">Oggi</button></span>
+        <span id="calNav"><button type="button" class="nv" id="calPrev" aria-label="Periodo precedente">◀</button><span id="calLbl"></span><button type="button" class="nv" id="calNext" aria-label="Periodo successivo">▶</button><button type="button" class="nv" id="calToday" title="Torna a oggi">Oggi</button></span>
       </div>
       <input id="fNome" type="search" placeholder="Cerca per nome" autocomplete="off" aria-label="Cerca per nome">
       <input id="fLuogo" placeholder="Luogo, es. Carignano" autocomplete="off" aria-label="Luogo">
@@ -527,9 +530,31 @@ async function loadAtt(){let L;
     L=L.filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});}
   attRange=L;
   return CAL.day?L.filter(x=>dayOf(x)===CAL.day):L;}
+// scelta diretta del periodo: Settimana N, mese, anno
+function isoW(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+3-((t.getUTCDay()+6)%7));
+  const y=t.getUTCFullYear(),f=new Date(Date.UTC(y,0,4));return[y,1+Math.round(((t-f)/864e5-3+((f.getUTCDay()+6)%7))/7)];}
+function lunW(y,w){const j=new Date(y,0,4);return new Date(y,0,4-((j.getDay()+6)%7)+7*(w-1));}
+function drawSel(){const el=$('calLbl'),r=CAL.ref,Y0=2010,Y1=new Date().getFullYear()+1;
+  const anni=sel=>{let o='';for(let y=Y1;y>=Y0;y--)o+=`<option value="${y}"${y===sel?' selected':''}>${y}</option>`;return o;};
+  let h='';
+  if(CAL.v==='w'){const[y,w]=isoW(r),n=isoW(new Date(y,11,28))[1];let o='';
+    for(let i=1;i<=n;i++){const a=lunW(y,i),b=new Date(a);b.setDate(a.getDate()+6);
+      const t=a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MESI[b.getMonth()].slice(0,3)}`:`${a.getDate()} ${MESI[a.getMonth()].slice(0,3)} – ${b.getDate()} ${MESI[b.getMonth()].slice(0,3)}`;
+      o+=`<option value="${i}"${i===w?' selected':''}>Settimana ${i} · ${t}</option>`;}
+    h=`<select id="selW" aria-label="Settimana">${o}</select><select id="selY" aria-label="Anno">${anni(y)}</select>`;}
+  else if(CAL.v==='m')h=`<select id="selM" aria-label="Mese">${MESI.map((m,i)=>`<option value="${i}"${i===r.getMonth()?' selected':''}>${m}</option>`).join('')}</select><select id="selY" aria-label="Anno">${anni(r.getFullYear())}</select>`;
+  else if(CAL.v==='y')h=`<select id="selY" aria-label="Anno">${anni(r.getFullYear())}</select>`;
+  el.innerHTML=h;
+  const vai=d=>{CAL.ref=d;CAL.day=null;calSave();cache.att=null;load();};
+  const sW=$('selW'),sM=$('selM'),sY=$('selY');
+  if(sW)sW.onchange=()=>vai(lunW(isoW(r)[0],+sW.value));
+  if(sM)sM.onchange=()=>vai(new Date(r.getFullYear(),+sM.value,1));
+  if(sY)sY.onchange=()=>{const y=+sY.value;
+    if(CAL.v==='w'){const w=Math.min(isoW(r)[1],isoW(new Date(y,11,28))[1]);vai(lunW(y,w));}
+    else vai(new Date(y,CAL.v==='m'?r.getMonth():0,1));};}
 function drawCal(){const box=$('calBox'),nav=$('calNav');
   document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));
-  $('calLbl').textContent=calLabel();nav.style.display=CAL.v==='all'?'none':'';
+  drawSel();nav.style.display=CAL.v==='all'?'none':'';
   if(tab!=='att'||CAL.v==='all'||!CicloStrava.stato()){box.hidden=true;return;}
   box.hidden=false;const g=$('calGrid'),by={};
   for(const x of attRange){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
