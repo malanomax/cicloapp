@@ -75,9 +75,9 @@
     const h = demH(LAT(z), LON(x)); const base = h == null ? null : h - (bias || 0) - e0;
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
-    const flat = nr.y - 0.25; if (base == null) return flat;
-    if (nr.r < ROAD_W / 2 + 2) return flat;
-    const t = Math.min(1, (nr.r - ROAD_W / 2 - 2) / 30), s = t * t * (3 - 2 * t);
+    const flat = nr.y - 0.35; if (base == null) return flat;
+    if (nr.r < ROAD_W / 2 + 6) return flat;                 // fascia piatta: copre anche i triangoli del terreno a cavallo della strada
+    const t = Math.min(1, (nr.r - ROAD_W / 2 - 6) / 30), s = t * t * (3 - 2 * t);
     return flat + (base - flat) * s;
   }
   function fallbackY(x, z) { const nr = nearRoad(x, z, 600); return nr ? nr.y - 0.25 : 0; }
@@ -105,7 +105,7 @@
     const x0 = ci * CH, z0 = cj * CH, near = nearRoute(x0 + CH / 2, z0 + CH / 2, 650);
     await demFor(x0, z0, x0 + CH, z0 + CH);
     if (bias == null) computeBias();
-    const n = near ? 41 : 11, st = CH / (n - 1), V = n * n;
+    const n = near ? 81 : 11, st = CH / (n - 1), V = n * n;
     const pos = new Float32Array((V + 4 * n) * 3), uv = new Float32Array((V + 4 * n) * 2), idx = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * st, z = z0 + j * st;
       pos[k * 3] = x; pos[k * 3 + 1] = terrainY(x, z); pos[k * 3 + 2] = z; uv[k * 2] = i / (n - 1); uv[k * 2 + 1] = 1 - j / (n - 1); }
@@ -204,18 +204,58 @@
       ch.grp.add(cr, tr); ch.decoObjs.push(cr, tr);
     }
     if (b.bld.length) {
-      const P = [], C = [], col = new T.Color();
-      const push = (x, y, z, c) => { P.push(x, y, z); C.push(c.r, c.g, c.b); };
-      b.bld.forEach((B, bi) => { const base = terrainY(B.cx, B.cz) - 0.3, top = base + 0.3 + B.h, pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P;
-        const wall = new T.Color().setHSL(0.09 + (bi % 5) * 0.012, B.farm ? 0.15 : 0.35, B.farm ? 0.62 : 0.76), roof = new T.Color().setHSL(0.03, 0.5, B.farm ? 0.42 : 0.4);
-        for (let i = 0; i < pts.length; i++) { const a = pts[i], c = pts[(i + 1) % pts.length]; col.copy(wall).multiplyScalar(0.8 + 0.2 * Math.abs(Math.cos(Math.atan2(c[1] - a[1], c[0] - a[0]) - 0.7)));
-          push(a[0], base, a[1], col); push(c[0], base, c[1], col); push(c[0], top, c[1], col); push(a[0], base, a[1], col); push(c[0], top, c[1], col); push(a[0], top, a[1], col); }
-        const tri = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []);
-        tri.forEach(t => { [t[0], t[2], t[1]].forEach(k => push(pts[k][0], top, pts[k][1], roof)); }); });
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-      const bm = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); ch.grp.add(bm); ch.decoObjs.push(bm);
+      const W = { P: [], U: [], C: [] }, R = { P: [], U: [], C: [] }, col = new T.Color();
+      b.bld.forEach((B, bi) => houseGeo(B, bi, W, R, col));
+      [[W, wallMat()], [R, roofMat()]].forEach(([G, m]) => { if (!G.P.length) return; const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); g.computeVertexNormals();
+        const ms = new T.Mesh(g, m); ch.grp.add(ms); ch.decoObjs.push(ms); });
     }
   }
+  // rettangolo più piccolo che contiene la pianta (per muri dritti e tetto a due falde)
+  function obb(P) { let best = null;
+    for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length], ang = Math.atan2(c[1] - a[1], c[0] - a[0]), co = Math.cos(ang), si = Math.sin(ang);
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { const u = p[0] * co + p[1] * si, w = -p[0] * si + p[1] * co; x0 = Math.min(x0, u); x1 = Math.max(x1, u); z0 = Math.min(z0, w); z1 = Math.max(z1, w); }
+      const ar = (x1 - x0) * (z1 - z0); if (!best || ar < best.ar) best = { ar, ang, u: (x0 + x1) / 2, w: (z0 + z1) / 2, L: x1 - x0, Wd: z1 - z0 }; }
+    if (best.Wd > best.L) { best.ang += Math.PI / 2; [best.L, best.Wd] = [best.Wd, best.L]; const u = best.u; best.u = -best.w; best.w = u; }
+    const co = Math.cos(best.ang), si = Math.sin(best.ang); best.cx = best.u * co - best.w * si; best.cz = best.u * si + best.w * co; return best; }
+  const PLASTER = ['#eadcb8', '#f1e6cc', '#e8cba2', '#dcb68c', '#efd8c8', '#e3c584', '#f3eee2', '#d9c3a3'];
+  function houseGeo(B, bi, W, R, col) {
+    const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
+    const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
+    const big = o.ar > 700, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
+    const at = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co];
+    const cs = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
+    const base = Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5), top = base + 0.3 + hW;
+    const pitch = big ? 0.12 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
+    const wc = new T.Color(big || B.farm ? (B.farm ? '#cdb795' : '#c9c6bf') : PLASTER[bi % PLASTER.length]), rc = new T.Color(big ? '#8d8f90' : '#c0623f').multiplyScalar(0.9 + (bi % 4) * 0.05);
+    const quad = (G, a, b, c, d, ua, va, ub, vb, cc) => { // a-b in basso, c-d in alto
+      [[a, ua, va], [b, ub, va], [c, ub, vb], [a, ua, va], [c, ub, vb], [d, ua, vb]].forEach(([p, u, v]) => { G.P.push(p[0], p[1], p[2]); G.U.push(u, v); G.C.push(cc.r, cc.g, cc.b); }); };
+    // muri: una finestra ogni 3 m, un piano ogni 2,9 m (texture ripetuta)
+    for (let i = 0; i < 4; i++) { const p = cs[i], q = cs[(i + 1) % 4], len = Math.hypot(q[0] - p[0], q[1] - p[1]); col.copy(wc).multiplyScalar(0.86 + 0.14 * Math.abs(Math.cos(Math.atan2(q[1] - p[1], q[0] - p[0]) - 0.8)));
+      quad(W, [p[0], base, p[1]], [q[0], base, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0, 0, Math.max(1, Math.round(len / 3)), hW / 2.9, col); }
+    // timpani sui lati corti
+    [[cs[3], cs[0]], [cs[1], cs[2]]].forEach(([p, q]) => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; col.copy(wc).multiplyScalar(0.9);
+      [[p, 0, 0], [q, 1, 0], [m, 0.5, hw * pitch / 2.9]].forEach(([c, u, v], k) => { const y = k < 2 ? top : ridge; W.P.push(c[0], y, c[1]); W.U.push(0.05, 0.5); W.C.push(col.r, col.g, col.b); }); });
+    // tetto a due falde, con la gronda che sporge
+    const e = (u, w) => at(u, w), sl = Math.hypot(hw + ov, (hw + ov) * pitch);
+    const r1 = e(-hl - ov, 0), r2 = e(hl + ov, 0), a1 = e(-hl - ov, -hw - ov), a2 = e(hl + ov, -hw - ov), b1 = e(-hl - ov, hw + ov), b2 = e(hl + ov, hw + ov), ye = top - ov * pitch;
+    col.copy(rc); quad(R, [a1[0], ye, a1[1]], [a2[0], ye, a2[1]], [r2[0], ridge, r2[1]], [r1[0], ridge, r1[1]], 0, 0, (o.L + 2 * ov) / 1.2, sl / 0.45, col);
+    col.copy(rc).multiplyScalar(0.82); quad(R, [b2[0], ye, b2[1]], [b1[0], ye, b1[1]], [r1[0], ridge, r1[1]], [r2[0], ridge, r2[1]], 0, 0, (o.L + 2 * ov) / 1.2, sl / 0.45, col);
+  }
+  let _wm = null, _rm = null;
+  function wallMat() { if (_wm) return _wm; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 500; i++) { const v = 225 + Math.random() * 30 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    g.fillStyle = '#4b5a46'; g.fillRect(34, 34, 12, 54); g.fillRect(82, 34, 12, 54);    // persiane verdi
+    g.fillStyle = '#2d3439'; g.fillRect(46, 36, 36, 50);                                  // vetro
+    g.fillStyle = '#f4f1ea'; g.fillRect(44, 86, 40, 5); g.fillRect(62, 36, 3, 50);         // davanzale e montante
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 120, 128, 8);                            // zoccolo/marcapiano
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return _wm = new T.MeshLambertMaterial({ map: t, vertexColors: true, side: T.DoubleSide }); }
+  function roofMat() { if (_rm) return _rm; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
+    for (let y = 0; y < 64; y += 16) { g.fillStyle = 'rgba(70,20,10,.35)'; g.fillRect(0, y + 13, 64, 3); for (let x = (y / 16 % 2) * 8; x < 64; x += 16) { g.fillStyle = 'rgba(60,20,10,.25)'; g.fillRect(x, y, 2, 14); } }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return _rm = new T.MeshLambertMaterial({ map: t, vertexColors: true, side: T.DoubleSide }); }
 
   // ---------- strada ----------
   function buildRoad() {
