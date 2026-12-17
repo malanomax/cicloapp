@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1830';
+var CICLOAPP_BUILD='2026-12-17-1900';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -864,6 +864,8 @@ function asTxt(html){const a=[];
   if(AS.usedE)a.push((html?'🔋 <b>':'')+'E-bike '+EBL[AS.lv].n+(html?'</b>':'')+' · batteria usata '+Math.round(AS.used/AS.cap*100)+'% ('+Math.round(AS.used)+' Wh) · '+it(AS.km)+' km con il motore');
   if(AS.usedB)a.push((html?'⚡ <b>':'')+'Boost +'+AS.bp+'%'+(html?'</b>':''));
   return a.join(html?'<br>':' · ');}
+// ---------- Foto del giro (17/12/2026): dopo 3 minuti, in cima alla salita più alta e all'arrivo. Strava non permette alle app
+// non partner di aggiungere foto, quindi a fine uscita si scaricano e si trascinano nell'attività (anche dal telefono). ----------
 function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
   $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}</span></div>`).join('')}</div>`:''}
@@ -884,11 +886,38 @@ function buildTCX(){const t0=recT0||new Date(Date.now()-time*1000),iso=s=>new Da
 <Activities><Activity Sport="Biking"><Id>${iso(0)}</Id><Lap StartTime="${iso(0)}"><TotalTimeSeconds>${Math.round(time)}</TotalTimeSeconds><DistanceMeters>${rideDist.toFixed(1)}</DistanceMeters><Calories>${Math.round(wsum/1000*1.0)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
 ${pts}
 </Track></Lap><Creator xsi:type="Device_t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Name>MALANOMAX CICLOAPP</Name></Creator></Activity></Activities></TrainingCenterDatabase>`;}
+// ---------- File FIT (17/12/2026): come Zwift/Rouvy, «attività virtuale» (sub_sport 58), con watt, cuore, cadenza, velocità, quota, posizione ----------
+const FITCRC=[0x0000,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+function fitCrc(b,a,e){let c=0;for(let i=a;i<e;i++){const x=b[i];let t=FITCRC[c&0xF];c=(c>>4)&0x0FFF;c=c^t^FITCRC[x&0xF];t=FITCRC[c&0xF];c=(c>>4)&0x0FFF;c=c^t^FITCRC[(x>>4)&0xF];}return c;}
+function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,ts=s=>Math.round(t0.getTime()/1000+s)-FE;
+  const out=[];const u8=v=>out.push(v&255),u16=v=>{u8(v);u8(v>>8);},u32=v=>{u16(v&0xFFFF);u16((v>>>16)&0xFFFF);},s32=v=>u32(v>>>0);
+  const W={enum:[0x00,1,u8],u8:[0x02,1,u8],u16:[0x84,2,u16],s32:[0x85,4,s32],u32:[0x86,4,u32],u32z:[0x8C,4,u32]};
+  const defs={};let nextLocal=0;
+  // msg(global, [[campo, tipo, valore], ...]): scrive la definizione se è nuova (per numero di messaggio e campi) e poi i dati
+  function msg(g,F){const key=g+':'+F.map(f=>f[0]+f[1]).join(',');let L=defs[key];
+    if(L==null){L=defs[key]=nextLocal++%16;u8(0x40|L);u8(0);u8(0);u16(g);u8(F.length);F.forEach(([n,t])=>{u8(n);u8(W[t][1]);u8(W[t][0]);});}
+    u8(L);F.forEach(([n,t,v])=>W[t][2](v));}
+  const sc=d=>Math.round(d*2147483648/180),NA8=0xFF,NA16=0xFFFF;
+  const T=Math.max(1,rec.length?rec[rec.length-1].t+1:Math.round(time)),D=rideDist,aw=time>0?wsum/time:0;
+  let mw=0,hs=0,hn=0,cs=0,cn=0;rec.forEach(r=>{mw=Math.max(mw,r.w);if(r.h){hs+=r.h;hn++;}if(r.c!=null){cs+=r.c;cn++;}});
+  msg(0,[[0,'enum',4],[1,'u16',255],[2,'u16',1],[3,'u32z',20261217],[4,'u32',ts(0)]]);           // file_id: attività, «sviluppo»
+  msg(21,[[253,'u32',ts(0)],[0,'enum',0],[1,'enum',0]]);                                          // evento: timer start
+  rec.forEach(r=>msg(20,[[253,'u32',ts(r.t)],[0,'s32',sc(r.lat)],[1,'s32',sc(r.lon)],[2,'u16',Math.max(0,Math.min(65534,Math.round((+r.ele+500)*5)))],
+    [3,'u8',r.h?Math.min(254,r.h):NA8],[4,'u8',r.c!=null?Math.min(254,r.c):NA8],[5,'u32',Math.round(r.d*100)],[6,'u16',Math.min(65534,Math.round(r.v*1000))],[7,'u16',Math.min(65534,Math.max(0,r.w))]]));
+  msg(21,[[253,'u32',ts(T)],[0,'enum',0],[1,'enum',4]]);                                          // evento: timer stop
+  const tot=[[7,'u32',Math.round(T*1000)],[8,'u32',Math.round(time*1000)],[9,'u32',Math.round(D*100)]];
+  msg(19,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',9],[1,'enum',1],[25,'enum',2],[39,'enum',58],[19,'u16',Math.round(aw)],[20,'u16',mw]]);   // giro
+  msg(18,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',8],[1,'enum',1],[5,'enum',2],[6,'enum',58],[20,'u16',Math.round(aw)],[21,'u16',mw],
+    [16,'u8',hn?Math.round(hs/hn):NA8],[18,'u8',cn?Math.round(cs/cn):NA8],[11,'u16',Math.round(wsum/1000)],[25,'u16',0],[26,'u16',1]]);                 // sessione: ciclismo, virtuale
+  msg(34,[[253,'u32',ts(T)],[0,'u32',Math.round(time*1000)],[1,'u16',1],[2,'enum',0],[3,'enum',26],[4,'enum',1],[5,'u32',ts(T)-t0.getTimezoneOffset()*60]]); // attività
+  const n=out.length,b=new Uint8Array(14+n+2);b[0]=14;b[1]=0x20;b[2]=0x5C;b[3]=0x08;b[4]=n&255;b[5]=(n>>8)&255;b[6]=(n>>16)&255;b[7]=(n>>>24)&255;b[8]=46;b[9]=70;b[10]=73;b[11]=84;
+  let c=fitCrc(b,0,12);b[12]=c&255;b[13]=c>>8;b.set(out,14);c=fitCrc(b,0,14+n);b[14+n]=c&255;b[15+n]=c>>8;return b;}
+window.cicloFIT=()=>buildFIT();
 async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.textContent='Uscita già salvata su Strava.';return;}
   if(rec.length<10){m.textContent='Uscita troppo breve da salvare.';return;}
   b.disabled=true;m.textContent='Carico su Strava…';
-  try{const fd=new FormData();fd.append('file',new Blob([buildTCX()],{type:'application/vnd.garmin.tcx+xml'}),'cicloapp.tcx');
-    fd.append('data_type','tcx');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':'')); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
+  try{const fd=new FormData();fd.append('file',new Blob([buildFIT()],{type:'application/octet-stream'}),'cicloapp.fit');
+    fd.append('data_type','fit');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':'')); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
     fd.append('external_id','cicloapp-'+(recT0||new Date()).getTime());
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
