@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0315';
+var CICLOAPP_BUILD='2026-12-17-1155';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -146,6 +146,13 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
     <div class="row"><button id="hrBtn" style="flex:1">♥ Collega fascia cardio</button></div>
+    <div id="rlBox" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
+      <div class="row"><button id="rlBtn" class="go" style="flex:1" aria-pressed="false">🚴 Collega rullo</button></div>
+      <div id="rlInfo" style="font-size:13px;color:var(--mut)">Non collegato · potenza simulata (frecce ↑ ↓)</div>
+      <div class="row"><label class="s" style="flex:1">Rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
+      <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
+      <div class="row"><button id="rlMode" style="flex:1">Modalità: pendenza del percorso</button></div>
+    </div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -304,9 +311,10 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:var(--gx);right:var(--gx);bottom:10px}
     #pw,#gr{bottom:128px}
   }
+  #wv{white-space:nowrap}#pw .p{cursor:pointer}
 </style>
   <div id="pw" class="ov sh">
-    <div class="p"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span></div>
+    <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span></div>
     <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
     <div id="zl"><span class="d" id="pwZ" style="font-size:18px">Z2</span><span><b id="pwK">2,5</b> W/kg · media <b id="pwA">—</b> W</span></div>
     <div id="stats"><div class="st"><b class="d" id="vv">0,0</b><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div></div>
@@ -638,7 +646,8 @@ function gShow(hybrid){
 // ---------- Fisica (rullo simulato) ----------
 let M=80,MB=8;const G=9.81,CRR=0.006,CDA=0.32,RHO=1.2;
 let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; // rideDist: metri pedalati davvero (senza gli spostamenti sull'altimetria)
-function setW(w){watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
+function setW(w){if(typeof RL!=='undefined'&&RL&&RL.dev&&RL.live){if(RL.mode==='erg'&&RL.ctrl){RL.target=Math.max(50,Math.min(600,Math.round(w/5)*5));rlSave();}return;} // col rullo i watt sono quelli veri; in ERG si sceglie il bersaglio
+  watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
 // ---------- Boost ed E-bike (17/12/2026) ----------
 // Boost: la potenza che muove la bici è quella vera +5…50%. E-bike: il motore aggiunge watt in proporzione a quelli pedalati
 // (Eco 40% fino a 100 W, Tour 80% fino a 200 W, Turbo 120% fino a 300 W), la bici pesa 15 kg, la batteria si scarica (consumo = aiuto / 0,8).
@@ -770,7 +779,7 @@ function render(){
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
 }
 const zones=[[0.55,'Z1','#9aa3a8'],[0.75,'Z2','#3f8cff'],[0.9,'Z3','#3ccf6b'],[1.05,'Z4','#ffd23f'],[1.2,'Z5','#ff8a3d'],[9,'Z6','#ff4d4d']];
-const cadNow=()=>v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0;
+const cadNow=()=>rlLive()?RL.cad:(v>0.5?Math.round(Math.max(65,Math.min(105,72+watt/12))):0);
 function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=amin(q_),mx_=amax(q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
   const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
@@ -799,7 +808,7 @@ function ui(){hrUi();
   $('pwA').textContent=time>0?Math.round(wsum/time):'—';
   $('vv').textContent=it(v*3.6);
   {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=cadNow();
-  $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
+  $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=Math.round(dist)+' m';$('left').textContent=fmtD(LEN);$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
   if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:true,duration:.6});}}
@@ -964,7 +973,7 @@ if(window.THREE){
     if(avP<=0.8)yaw=Math.PI/2*ease(avP/0.8);else{yaw=Math.PI/2;st=ease((avP-0.8)/0.7);}
     root.rotation.y=yaw;
     const moving=avP<=0&&running;
-    const cad=moving&&v>0.5?Math.max(65,Math.min(105,72+watt/12)):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
+    const cad=moving&&v>0.5?(rlLive()?RL.cad:Math.max(65,Math.min(105,72+watt/12))):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
     spR.rotation.x=-wa;spF.rotation.x=-wa;
     const h=headAt(dist+4);if(prevH===null)prevH=h;const turn=angDiff(h,prevH)/Math.max(dt,1e-3);prevH=h;
     roll+=(Math.max(-0.2,Math.min(0.2,moving?-turn*v*0.004:0))-roll)*Math.min(1,dt*3);
@@ -1034,6 +1043,108 @@ async function connectHR(){
     d.addEventListener('gattserverdisconnected',()=>{hrDev=null;hrNow=0;log('Fascia cardio scollegata');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();});
     $('hrInfo').textContent=hrInfoTxt();
   }catch(e){if(e.name!=='NotFoundError')log('Fascia cardio: '+e.message);$('hrInfo').textContent=hrInfoTxt();}}
+// ---------- Rullo vero via Bluetooth (17/12/2026) ----------
+// FTMS (Fitness Machine Service 0x1826): watt, cadenza, velocità da «Indoor Bike Data» e comandi dal «Control Point»
+// (pendenza simulata 0x11, ERG 0x05). Se il rullo non ha FTMS: «Cycling Power» (0x1818) per watt e cadenza
+// e, se c'è, il servizio Wahoo per la pendenza/ERG. La pendenza mandata è trainerGrade() (tiene conto di boost/e-bike)
+// × difficoltà, limitata al massimo del rullo. Velocità, foto e avatar restano calcolati dalla fisica dell'app (come Zwift/Rouvy).
+var RL={dev:null,live:false,kind:'',name:'',w:0,cad:0,kmh:0,last:0,ctrl:null,cmode:'',mode:'sim',target:200,
+  diff:50,prof:'auto',sent:null,sentT:0,busy:false,q:[],ok:false,crank:null,rc:0,man:false,stats:{pk:0,cmd:0,err:0}};
+const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},altro:{n:'Altro rullo',max:15,min:-10}};
+const U={ftm:'00001826-0000-1000-8000-00805f9b34fb',ibd:'00002ad2-0000-1000-8000-00805f9b34fb',fcp:'00002ad9-0000-1000-8000-00805f9b34fb',
+  fst:'00002ada-0000-1000-8000-00805f9b34fb',cps:'00001818-0000-1000-8000-00805f9b34fb',cpm:'00002a63-0000-1000-8000-00805f9b34fb',
+  wah:'a026ee0b-0a7d-4ab3-97fa-f1500f9feb8b',wcp:'a026e005-0a7d-4ab3-97fa-f1500f9feb8b',dis:'0000180a-0000-1000-8000-00805f9b34fb'};
+try{RL.diff=Math.max(0,Math.min(100,+(localStorage.getItem('rulli.diff')??50)));RL.prof=RLP[localStorage.getItem('rulli.rullo')]?localStorage.getItem('rulli.rullo'):'auto';
+  RL.mode=localStorage.getItem('rulli.rmode')==='erg'?'erg':'sim';RL.target=Math.max(50,Math.min(600,+localStorage.getItem('rulli.erg')||200));}catch(e){}
+function rlLive(){return RL.live&&performance.now()-RL.last<4000;}
+function rlProf(){if(RL.prof!=='auto')return RLP[RL.prof];const n=(RL.name||'').toUpperCase();
+  if(/KICKR|WAHOO/.test(n))return RLP.kickr;if(/D100|D500|DOMYOS|VAN ?RYSEL|DECATHLON|T100/.test(n))return RLP.d100;return RLP.altro;}
+// pendenza da mandare: quella del percorso (con boost/e-bike) × difficoltà; in discesa come Zwift (stessa %), limiti del rullo
+function rlGradeOut(){if(!running)return 0;const g=trainerGrade()*RL.diff/100,P=rlProf();return Math.max(P.min,Math.min(P.max,Math.round(g*10)/10));}
+// --- lettura dei dati ---
+function rlIBD(dv){let o=0;const f=dv.getUint16(o,true);o+=2;const r={};
+  if(!(f&1)){r.kmh=dv.getUint16(o,true)/100;o+=2;} if(f&2)o+=2; if(f&4){r.cad=dv.getUint16(o,true)/2;o+=2;} if(f&8)o+=2;
+  if(f&16)o+=3; if(f&32)o+=2; if(f&64){r.w=dv.getInt16(o,true);o+=2;} if(f&128)o+=2; if(f&256)o+=5; if(f&512){r.hr=dv.getUint8(o);o+=1;}
+  return r;}
+function rlCPM(dv){let o=0;const f=dv.getUint16(o,true);o+=2;const r={w:dv.getInt16(o,true)};o+=2;
+  if(f&1)o+=1; if(f&4)o+=2; if(f&16)o+=6;
+  if(f&32){const c=dv.getUint16(o,true),t=dv.getUint16(o+2,true);const p=RL.crank;
+    if(p){const dc=(c-p.c+65536)%65536,dt=((t-p.t+65536)%65536)/1024;if(dc>0&&dt>0){r.cad=Math.min(200,dc/dt*60);RL.crank={c,t,at:performance.now()};}
+      else if(performance.now()-p.at>2500){r.cad=0;}}
+    else RL.crank={c,t,at:performance.now()};}
+  return r;}
+function rlData(r){RL.stats.pk++;RL.last=performance.now();
+  if(r.w!=null&&(RL.kind!=='ftms'||!RL.cpsPow)){RL.w=Math.max(0,Math.min(2500,r.w));}
+  if(r.cad!=null)RL.cad=Math.round(RL.kind==='cps'&&RL.cad&&r.cad?RL.cad*0.6+r.cad*0.4:r.cad); // Cycling Power: cadenza un po' smussataif(r.kmh!=null)RL.kmh=r.kmh;
+  if(!RL.live){RL.live=true;log('🚴 Rullo: arrivano i dati (watt '+RL.w+', cadenza '+RL.cad+')');rlUi();}
+  if(r.hr&&!hrDev){hrNow=r.hr;hrLast=performance.now();}
+  watt=RL.w;}
+// --- comandi (in coda, uno alla volta) ---
+function rlSend(bytes,why){if(!RL.ctrl)return;RL.q=RL.q.filter(x=>x.why!==why||why==='init');RL.q.push({b:new Uint8Array(bytes),why});rlPump();}
+async function rlPump(){if(RL.busy||!RL.q.length||!RL.ctrl)return;RL.busy=true;const c=RL.q.shift();
+  try{if(RL.ctrl.writeValueWithResponse)await RL.ctrl.writeValueWithResponse(c.b);else await RL.ctrl.writeValue(c.b);RL.stats.cmd++;}
+  catch(e){RL.stats.err++;if(RL.stats.err<=5||RL.stats.err%20===0)log('🚴 Rullo: comando «'+c.why+'» non riuscito: '+e.message);}
+  RL.busy=false;setTimeout(rlPump,60);}
+const i16=v=>{v=Math.round(v);return[v&255,(v>>8)&255];},u16=v=>{v=Math.max(0,Math.min(65535,Math.round(v)));return[v&255,(v>>8)&255];};
+function rlGradeCmd(g){const MT=M+(AS.eb?15:MB);
+  if(RL.cmode==='ftms')rlSend([0x11,...i16(0),...i16(g*100),Math.round(CRR*10000),Math.round(0.5*RHO*CDA*100)],'pendenza');
+  else if(RL.cmode==='wahoo')rlSend([0x46,...u16((g/100+1)*32768)],'pendenza');}
+function rlErgCmd(w){if(RL.cmode==='ftms')rlSend([0x05,...i16(w)],'erg');else if(RL.cmode==='wahoo')rlSend([0x42,...u16(w)],'erg');}
+function rlTick(){if(!RL.ctrl||!RL.ok)return;const now=performance.now();
+  if(RL.mode==='erg'){const w=running?RL.target:Math.min(RL.target,100);if(RL.sent!=='e'+w||now-RL.sentT>10000){RL.sent='e'+w;RL.sentT=now;rlErgCmd(w);}return;}
+  const g=rlGradeOut();if(now-RL.sentT<1000&&RL.sent!==null)return; // al massimo una volta al secondo
+  if(RL.sent!==g||now-RL.sentT>10000){RL.sent=g;RL.sentT=now;rlGradeCmd(g);}}
+async function rlInitCtrl(){RL.ok=false;
+  if(RL.cmode==='ftms'){rlSend([0x00],'init');rlSend([0x07],'init');}
+  else if(RL.cmode==='wahoo'){rlSend([0x20,0xEE,0xFC],'init');const MT=M+(AS.eb?15:MB);rlSend([0x43,...u16(MT*100),...u16(CRR*10000),...u16(0.5*RHO*CDA*1000)],'init');}
+  RL.sent=null;RL.sentT=0;setTimeout(()=>{RL.ok=true;},400);}
+function rlOnCP(e){const d=e.target.value;if(d.getUint8(0)!==0x80)return;const op=d.getUint8(1),res=d.getUint8(2);
+  const nm={0:'richiesta controllo',1:'reset',5:'ERG',7:'avvio',0x11:'pendenza'}[op]||('0x'+op.toString(16));
+  if(res!==1){RL.stats.err++;log('🚴 Rullo: «'+nm+'» rifiutato (codice '+res+(res===5?': controllo non concesso, chiudi Zwift/Rouvy/app Wahoo':'')+')');}
+  else if(op===0)log('🚴 Rullo: controllo concesso');}
+// --- collegamento ---
+async function rlAttach(d){const srv=await d.gatt.connect();const has=async u=>{try{return await srv.getPrimaryService(u);}catch(e){return null;}};
+  const ftm=await has(U.ftm),cps=await has(U.cps),wah=await has(U.wah);
+  log('🚴 Rullo «'+(d.name||'senza nome')+'»: servizi '+[ftm&&'FTMS',cps&&'Cycling Power',wah&&'Wahoo'].filter(Boolean).join(', ')||'nessuno');
+  RL.ctrl=null;RL.cmode='';RL.kind='';RL.cpsPow=false;RL.crank=null;
+  if(ftm){RL.kind='ftms';
+    try{const ib=await ftm.getCharacteristic(U.ibd);if(!ib.__rl){ib.__rl=1;ib.addEventListener('characteristicvaluechanged',e=>rlData(rlIBD(e.target.value)));}await ib.startNotifications();}catch(e){log('🚴 Rullo: Indoor Bike Data non disponibile ('+e.message+')');}
+    try{const cp=await ftm.getCharacteristic(U.fcp);if(!cp.__rl){cp.__rl=1;cp.addEventListener('characteristicvaluechanged',rlOnCP);}await cp.startNotifications();RL.ctrl=cp;RL.cmode='ftms';}catch(e){log('🚴 Rullo: comandi FTMS non disponibili ('+e.message+')');}}
+  if(cps&&(!ftm||RL.kind!=='ftms')){RL.kind=RL.kind||'cps';}
+  if(cps&&RL.kind==='cps'){const m=await cps.getCharacteristic(U.cpm);if(!m.__rl){m.__rl=1;m.addEventListener('characteristicvaluechanged',e=>rlData(rlCPM(e.target.value)));}await m.startNotifications();}
+  if(!RL.ctrl&&wah){try{const c=await wah.getCharacteristic(U.wcp);c.addEventListener('characteristicvaluechanged',()=>{});try{await c.startNotifications();}catch(e){}RL.ctrl=c;RL.cmode='wahoo';}catch(e){log('🚴 Rullo: comandi Wahoo non disponibili ('+e.message+')');}}
+  if(!RL.kind)throw new Error('il dispositivo non manda la potenza (né FTMS né Cycling Power)');
+  log('🚴 Rullo collegato: '+rlProf().n+' · dati '+(RL.kind==='ftms'?'FTMS':'Cycling Power')+' · '+(RL.ctrl?'resistenza comandata ('+(RL.cmode==='ftms'?'FTMS':'Wahoo')+')':'SOLO LETTURA: la resistenza non si può comandare'));
+  if(RL.ctrl)await rlInitCtrl();rlUi();}
+async function connectRullo(){
+  if(RL.dev){RL.man=true;try{if(RL.cmode&&RL.ctrl){RL.mode==='erg'?rlErgCmd(100):rlGradeCmd(0);await new Promise(r=>setTimeout(r,300));}RL.dev.gatt.disconnect();}catch(e){}return;}
+  if(!navigator.bluetooth){log('Rullo: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge, in https)');alert('Per collegare il rullo serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
+  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:['fitness_machine']},{services:['cycling_power']},{namePrefix:'KICKR'},{namePrefix:'D100'}],
+      optionalServices:['fitness_machine','cycling_power','device_information',U.wah]});
+    RL.dev=d;RL.name=d.name||'';RL.man=false;RL.rc=0;$('rlBtn').textContent='Collego '+(d.name||'il rullo')+'…';
+    if(!d.__rl){d.__rl=1;d.addEventListener('gattserverdisconnected',rlLost);}
+    await rlAttach(d);
+  }catch(e){if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
+    if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
+async function rlLost(){RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
+  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');RL.dev=null;rlUi();setW(200);return;}
+  rlUi();log('🚴 Rullo: collegamento perso, riprovo…');
+  while(RL.dev&&!RL.man&&RL.rc<5){RL.rc++;await new Promise(r=>setTimeout(r,1500*RL.rc));
+    try{await rlAttach(RL.dev);RL.rc=0;log('🚴 Rullo ricollegato');return;}catch(e){log('🚴 Rullo: tentativo '+RL.rc+' non riuscito ('+e.message+')');}}
+  log('🚴 Rullo: non riesco a ricollegarmi. Torno alla potenza simulata.');RL.dev=null;rlUi();setW(200);}
+// --- interfaccia ---
+function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
+  b.textContent=c?'🚴 Scollega '+(RL.name||'rullo'):'🚴 Collega rullo';b.setAttribute('aria-pressed',c);
+  $('rlInfo').textContent=!c?'Non collegato · potenza simulata (frecce ↑ ↓)':(RL.live?'Collegato: '+rlProf().n+(RL.ctrl?'':' · solo lettura'):'Collego…');
+  $('rlDiff').value=RL.diff;$('rlDiffV').textContent=RL.diff+'%';$('rlProf').value=RL.prof;
+  $('rlMode').textContent='Modalità: '+(RL.mode==='erg'?'ERG (watt fissi)':'pendenza del percorso');
+  const lk=c&&RL.live,erg=RL.mode==='erg'&&!!RL.ctrl;$('rlMode').disabled=c&&!RL.ctrl;$('ws').disabled=lk&&!erg;document.body.classList.toggle('rullo',lk);
+  if(lk&&erg){$('ws').value=RL.target;$('wv').textContent='ERG '+RL.target+' W';}else if(lk)$('wv').textContent='rullo';else $('wv').textContent=Math.round(watt)+' W';}
+function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.rmode',RL.mode);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
+setInterval(()=>{if(RL.dev&&RL.live&&performance.now()-RL.last>4000){RL.w=0;RL.cad=0;watt=0;}if(RL.dev)rlUi();},1000);
+window.cicloRullo=()=>({nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
+  modalita:RL.mode,erg:RL.target,difficolta:RL.diff,profilo:rlProf().n,inviata:RL.sent,pacchetti:RL.stats.pk,comandi_ok:RL.stats.cmd,errori:RL.stats.err,app_watt:Math.round(watt),app_kmh:+(v*3.6).toFixed(1),app_cadenza:cadNow(),metri:Math.round(dist),in_corsa:running});
+
 // ---------- Registrazione dell'uscita ----------
 let rec=[],recT0=null,recNext=0,saved=false;
 function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;}
@@ -1092,7 +1203,7 @@ function drawRaceBands(){const svg=$('elev');if(!svg||!svg._x)return;const o=svg
   for(const c of CLIMBS)g+=`<rect x="${x(c.a).toFixed(1)}" y="${(svg.clientHeight||90)-14}" width="${Math.max(2,x(c.b)-x(c.a)).toFixed(1)}" height="3" fill="rgba(255,255,255,.75)"/>`;
   for(const q of SEGS)g+=`<rect x="${x(q.da).toFixed(1)}" y="1" width="${Math.max(3,x(q.a)-x(q.da)).toFixed(1)}" height="5" rx="2" fill="#ffc400"/><text x="${((x(q.da)+x(q.a))/2).toFixed(1)}" y="17" font-size="11" fill="#ffc400" text-anchor="middle">⭐</text>`;
   svg.insertAdjacentHTML('beforeend',`<g id="rbG">${g}</g>`);}
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}render();ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // ---------- Comandi ----------
@@ -1132,6 +1243,11 @@ $('kg').addEventListener('change',e=>{M=Math.max(40,+e.target.value||80);try{loc
 function endRide(){running=false;$('play').textContent='Pedala';if(time>=1)showFinish(true);else location.href=ELENCO;}
 $('endBtn').addEventListener('click',endRide);
 $('hrInfo').textContent=hrInfoTxt();
+$('rlBtn').addEventListener('click',connectRullo);$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
+$('rlDiff').addEventListener('input',e=>{RL.diff=+e.target.value;rlSave();});
+$('rlProf').addEventListener('change',e=>{RL.prof=e.target.value;log('🚴 Rullo: '+rlProf().n+', pendenza massima '+rlProf().max+'%');rlSave();});
+$('rlMode').addEventListener('click',()=>{RL.mode=RL.mode==='erg'?'sim':'erg';log('🚴 Modalità '+(RL.mode==='erg'?'ERG: watt fissi a '+RL.target+' W (cambiali con − + o con le frecce)':'pendenza del percorso'));rlSave();});
+rlUi();
 $('hrBtn').addEventListener('click',connectHR);$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
 $('homeBtn').addEventListener('click',()=>{if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
 $('menuList').addEventListener('click',()=>{$('drawer').hidden=true;if(time>=5&&$('fin').hidden)endRide();else location.href=ELENCO;});
