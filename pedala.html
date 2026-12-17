@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1315';
+var CICLOAPP_BUILD='2026-12-17-1335';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1226,15 +1226,19 @@ setInterval(sensUi,1000);
 // Prima partenza: pedali → 3, 2, 1, VIA! Dopo: smetti di pedalare 3 s → pausa (non in discesa finché la bici va); riprendi → riparte subito.
 // Dopo una pausa a mano non riparte finché non smetti di pedalare e ricominci.
 let AUTO=true;try{AUTO=localStorage.getItem('rulli.auto')!=='0';}catch(e){}
-const AU={on:0,off:0,armed:true,cd:0,cdT:0};
+const AU={on:0,off:0,armed:true,cd:0,cdT:0,hold:0,nDev:0};
 function cdShow(){const e=$('cd');e.hidden=false;e.innerHTML='<b>'+AU.cd+'</b><span>si parte</span>';}
 function cdStop(){AU.cd=0;$('cd').hidden=true;AU.armed=true;}
 function cdStart(){AU.cd=3;AU.cdT=performance.now();cdShow();beep(660,180);log('⏱ Partenza automatica: 3, 2, 1…');}
 function autoTick(){const dt=0.25,fin=$('fin');
   if(!AUTO||!realLive()||(fin&&!fin.hidden)||dist>=LEN-1){AU.on=0;AU.off=0;if(AU.cd)cdStop();return;}
-  const c=cadNow(),ped=watt>=30||c>=25,still=watt<10&&c<10;
-  AU.on=ped?AU.on+dt:0;AU.off=still?AU.off+dt:0;
+  // niente partenza mentre il Menu è aperto (si stanno collegando i sensori) e per 5 s dopo ogni nuovo collegamento
+  const nd=(RL.dev?1:0)+(PM.dev?1:0)+(CS.dev?1:0),now=performance.now();if(nd!==AU.nDev){if(nd>AU.nDev)AU.hold=now+5000;AU.nDev=nd;}
+  const menu=!$('drawer').hidden,hold=menu||now<AU.hold;
+  const c=cadNow(),ped=watt>=40,still=watt<10&&c<10; // per partire servono watt veri: girare i pedali a mano per svegliarli non basta
+  AU.on=ped&&!hold?AU.on+dt:0;AU.off=still?AU.off+dt:0;
   if(!running){
+    if(hold&&AU.cd){cdStop();log('⏱ Partenza annullata: Menu aperto o sensore appena collegato');return;}
     if(AU.off>=1.5)AU.armed=true;
     if(AU.cd){if(AU.off>=1.5){cdStop();log('⏱ Partenza annullata: hai smesso di pedalare');}return;}
     if(AU.armed&&AU.on>=0.75&&!startWhenReady){AU.armed=false;
