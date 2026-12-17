@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1525';
+var CICLOAPP_BUILD='2026-12-17-1610';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -67,7 +67,7 @@ label.s input,label.s select{width:100%;font-size:17px}
 .tab .n{font-size:18px;color:var(--primario);margin-left:6px}
 #bar .sp{flex:1}#bar .fbtn,#bar button.ghost{font-size:18px;min-height:46px}
 #filters{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#filters .sp{flex:1}#filters .fbtn,#filters #demoCard{font-size:18px;min-height:46px}
-#lens .chip{font-size:17px;padding:4px 11px}#lens{gap:6px;flex-wrap:nowrap}#trDaBox[hidden]{display:none}
+#lens .chip,#vista .chip{font-size:17px;padding:4px 11px}#vista{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#vistaBox{margin:12px 0 4px}#vistaInfo{font-size:14px}#lens{gap:6px;flex-wrap:nowrap}#trDaBox[hidden]{display:none}
 #bar .fbtn,#bar #demoCard{font-size:18px;min-height:46px}
 #filters input,#filters select{font-size:17px;min-height:46px}
 #fLuogo{width:200px}#fNome{width:200px}
@@ -400,6 +400,10 @@ button.go:hover,.strava-btn:hover{animation:none}
         <label class="s" id="trDaBox">Partenza dal km <span id="trDaV" style="color:#fff;font-size:18px">0,0</span><input type="range" id="trDa" min="0" max="0" step="0.1" value="0"></label>
         <div id="trInfo"></div>
       </div>
+      <div id="vistaBox">
+        <div class="h"><b class="d">Come lo vedi?</b> <span class="note" id="vistaInfo"></span></div>
+        <div class="lens" id="vista" role="group" aria-label="Vista"><button type="button" class="chip" data-v="foto">📷 Foto</button><button type="button" class="chip" data-v="sat">🛰️ Satellite</button><button type="button" class="chip" data-v="3d">🎮 3D</button></div>
+      </div>
       <button class="go" id="goBtn">▶ Pedala questo percorso<small id="goSub"></small></button>
       <button type="button" class="ghost" id="delBtn" hidden>🗑 Elimina dall’archivio</button>
     </div>
@@ -714,6 +718,12 @@ function renderMie(){const list=$('list');drawActive();drawCal();
   list.innerHTML=h;
   list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
   list.querySelectorAll('[data-open]').forEach(b=>{b.addEventListener('click',()=>apriUscita(b.dataset.open));b.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apriUscita(b.dataset.open);}});});}
+// ---------- vista della pedalata (17/12/2026): foto, satellite inclinato o 3D; la usa pedala.html (rulli.vista) ----------
+const VINFO={foto:'foto della strada (Mapillary e Google), satellite dove mancano',sat:'vista dall’alto inclinata, c’è sempre',['3d']:'mondo 3D con colline, case e alberi, senza foto'};
+function drawVista(){let v='foto';try{v=localStorage.getItem('rulli.vista')||'foto';}catch(e){}if(!VINFO[v])v='foto';
+  document.querySelectorAll('#vista .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===v)));$('vistaInfo').textContent=VINFO[v];}
+document.querySelectorAll('#vista .chip').forEach(c=>c.addEventListener('click',()=>{try{localStorage.setItem('rulli.vista',c.dataset.v);}catch(e){}drawVista();}));
+drawVista();
 // ---------- filtri ----------
 const iso=d=>d.toISOString().slice(0,10);
 document.querySelectorAll('#quick .chip').forEach(c=>c.addEventListener('click',()=>{if(CAL.v===c.dataset.v)return;CAL.v=c.dataset.v;CAL.day=null;calSave();cache.att=null;load();}));

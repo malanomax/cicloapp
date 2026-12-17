@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1500';
+var CICLOAPP_BUILD='2026-12-17-1610';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -87,6 +87,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #cv,#gsv,#av{position:absolute;inset:0;width:100%;height:100%}
 #gsv{display:none;z-index:1}#gsv .gp{position:absolute;inset:0;will-change:transform,opacity;transform-origin:50% 52%}
 #av{z-index:2;pointer-events:none}
+#w3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none}
 #nav{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;z-index:1;background:linear-gradient(#9fb6c9,#cfd9df 38%,#3b4a35 39%);transition:opacity .25s}
 #navIn{position:absolute;left:-60%;top:-75%;width:220%;height:220%;transform-origin:50% 50%;will-change:transform}
 #navIn .leaflet-container{background:#3b4a35}
@@ -106,7 +107,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #play{min-width:110px}
 </style>
 <main id="view">
-  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="av" aria-label="Avatar ciclista"></canvas>
+  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="w3d" aria-label="Mondo 3D"></canvas><canvas id="av" aria-label="Avatar ciclista"></canvas>
 
   <style>
   #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
@@ -158,7 +159,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button></div>
+    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -373,6 +374,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cicloapp-3d.js?v=2026-12-17-1545"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script type="text/plain" id="mainJS">
@@ -1403,7 +1405,7 @@ function drawRaceBands(){const svg=$('elev');if(!svg||!svg._x)return;const o=svg
   for(const c of CLIMBS)g+=`<rect x="${x(c.a).toFixed(1)}" y="${(svg.clientHeight||90)-14}" width="${Math.max(2,x(c.b)-x(c.a)).toFixed(1)}" height="3" fill="rgba(255,255,255,.75)"/>`;
   for(const q of SEGS)g+=`<rect x="${x(q.da).toFixed(1)}" y="1" width="${Math.max(3,x(q.a)-x(q.da)).toFixed(1)}" height="5" rx="2" fill="#ffc400"/><text x="${((x(q.da)+x(q.a))/2).toFixed(1)}" y="17" font-size="11" fill="#ffc400" text-anchor="middle">⭐</text>`;
   svg.insertAdjacentHTML('beforeend',`<g id="rbG">${g}</g>`);}
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if(V3D&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // ---------- Comandi ----------
@@ -1470,8 +1472,21 @@ $('tagN').textContent=$('rname').value;
 $('rname').addEventListener('input',e=>{$('tagN').textContent=e.target.value||'MAX';try{localStorage.setItem('rulli.name',e.target.value)}catch(_){}});
 new ResizeObserver(miniGrade).observe(document.getElementById('gmini'));
 new ResizeObserver(()=>{document.documentElement.style.setProperty('--topH',$('top').offsetHeight+'px');setTimeout(()=>map.invalidateSize(),50);}).observe($('top'));
-function autoSearch(){search().catch(e=>{log('Errore: '+e.message);});}
+function autoSearch(){if(V3D||VISTA==='sat')return;search().catch(e=>{log('Errore: '+e.message);});}
+// ---------- Vista 3D (prova 17/12/2026): mondo costruito da altitudini, satellite e OpenStreetMap, senza foto né Google ----------
+// vista scelta nella partenza o nel Menu: foto (Mapillary/Google, satellite nei buchi), sat (solo satellite inclinato), 3d
+let VISTA='foto';try{VISTA=localStorage.getItem('rulli.vista')||'foto';}catch(e){}if(!['foto','sat','3d'].includes(VISTA))VISTA='foto';
+let V3D=VISTA==='3d';const VNOME={foto:'foto',sat:'satellite',['3d']:'3D'};
+$('v3dBtn').textContent='Vista: '+VNOME[VISTA];
+$('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a bici ferma');return;}const nx={foto:'sat',sat:'3d',['3d']:'foto'}[VISTA];try{localStorage.setItem('rulli.vista',nx);}catch(e){}location.reload();});
+function start3D(){if(!window.Ciclo3D||!window.THREE){log('3D non disponibile: torno alle foto');V3D=false;return false;}
+  ['cv','gsv','nav'].forEach(id=>$(id).style.display='none');$('w3d').style.display='block';
+  const st=t=>{if(t){$('msg').hidden=false;$('msg').textContent=t;}else $('msg').hidden=true;};
+  Ciclo3D.init({canvas:$('w3d'),RAW,LEN,sm,at,log,status:st}).catch(e=>{log('3D: '+e.message);st('3D non riuscito: '+e.message);});return true;}
+window.ciclo3D=()=>window.Ciclo3D&&Ciclo3D.stato();
 setTimeout(async()=>{
+  if(V3D&&start3D())return;
+  if(VISTA==='sat'){$('msg').hidden=true;$('navTag').textContent='Vista satellitare';log('Vista: satellite inclinato (niente foto)');return;}
   const ha=()=>$('mlyTok').value.trim()||$('gKey').value.trim();
   if(!ha()&&window.CicloStrava&&CicloStrava.stato()){ // PC nuovo ma collegato a Strava: le chiavi arrivano dal ponte
     $('msg').hidden=false;$('msg').textContent='Prendo le chiavi delle foto…';
