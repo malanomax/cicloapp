@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1430';
+var CICLOAPP_BUILD='2026-12-17-1500';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -868,7 +868,7 @@ function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/ti
   if($('resume'))$('resume').addEventListener('click',()=>{$('fin').hidden=true;$('play').click();});
   if(conn)$('toStrava').addEventListener('click',saveStrava);
   // archivio delle uscite fatte (nel browser)
-  if(time>=30)try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(archT0&&archT0===recT0)U.pop();archT0=recT0;U.push({data:(recT0||new Date()).toISOString(),nome:NOME,key:PERC?PERC.key:'demo',dist:rideDist,dur:Math.round(time),wmed:Math.round(aw),kmh:+sp.toFixed(1)});while(U.length>200)U.shift();(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}catch(e){}
+  if(time>=30)try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(archT0&&archT0===recT0)U.pop();archT0=recT0;U.push({data:(recT0||new Date()).toISOString(),nome:NOME,key:PERC?PERC.key:'demo',dist:rideDist,dur:Math.round(time),wmed:Math.round(aw),kmh:+sp.toFixed(1),da:PERC?+PERC.da||0:0,a:PERC?+PERC.a||LEN:LEN,fine:dist>=LEN-1,ebike:!!AS.usedE});while(U.length>200)U.shift();(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}catch(e){}
 }
 // ---------- Salva su Strava (file TCX con watt e cadenza, attività virtuale) ----------
 function buildTCX(){const t0=recT0||new Date(Date.now()-time*1000),iso=s=>new Date(t0.getTime()+s*1000).toISOString().replace(/\.\d+Z$/,'Z');
