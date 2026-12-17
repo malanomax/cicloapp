@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0155';
+var CICLOAPP_BUILD='2026-12-17-0200';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -604,14 +604,14 @@ let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; /
 function setW(w){watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
 // ---------- Boost ed E-bike (17/12/2026) ----------
 // Boost: la potenza che muove la bici è quella vera +5…50%. E-bike: il motore aggiunge watt in proporzione a quelli pedalati
-// (Turbo: +250 W quando si pedala a 150 W, poi resta a 250), la bici pesa 15 kg, la batteria si scarica (consumo = aiuto / 0,8).
+// (Eco 40% fino a 100 W, Tour 80% fino a 200 W, Turbo 120% fino a 300 W), la bici pesa 15 kg, la batteria si scarica (consumo = aiuto / 0,8).
 // I watt veri restano in watt/wsum/rec: media, TCX e Strava hanno sempre la potenza reale.
-const EBL={eco:{max:100,n:'Eco'},tour:{max:175,n:'Tour'},turbo:{max:250,n:'Turbo'}};
+const EBL={eco:{k:0.4,max:100,n:'Eco'},tour:{k:0.8,max:200,n:'Tour'},turbo:{k:1.2,max:300,n:'Turbo'}}; // 17/12/2026: proporzioni come Bosch, più morbide (a 150 W: +60/+120/+180 W)
 const AS={b:false,bp:20,eb:false,lv:'turbo',cap:500,wh:500,used:0,km:0,ast:0,warn:0,usedB:false,usedE:false};
 try{AS.b=localStorage.getItem('rulli.boost')==='1';AS.bp=Math.max(5,Math.min(50,+localStorage.getItem('rulli.boostp')||20));AS.eb=localStorage.getItem('rulli.ebike')==='1';
   AS.lv=EBL[localStorage.getItem('rulli.eblv')]?localStorage.getItem('rulli.eblv'):'turbo';AS.cap=[400,500,625,750].includes(+localStorage.getItem('rulli.ebcap'))?+localStorage.getItem('rulli.ebcap'):500;}catch(e){}
 AS.wh=AS.cap;
-function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const mx=EBL[AS.lv].max;return Math.min(mx,watt*mx/150);}
+function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const L=EBL[AS.lv];return Math.min(L.max,watt*L.k);}
 function potenza(){return watt*(AS.b?1+AS.bp/100:1)+AS.ast;} // quella che muove la bici
 function aiuto(){return AS.b||(AS.eb&&AS.wh>0);}
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
