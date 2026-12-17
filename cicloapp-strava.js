@@ -83,6 +83,16 @@
   }
 
 
+  // Uscita su Intervals.icu: mando il FIT al ponte, che lo carica con la chiave nascosta.
+  // Il ponte lo accetta solo dagli account Strava ammessi (gli altri ricevono {skip:true}).
+  async function intervals(bytes, info) {
+    const tk = await token();
+    let b64 = '';
+    if (bytes) { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); b64 = btoa(s); }
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'intervals', access_token: tk, fit: b64 }, info || {})) });
+    return r.json();
+  }
+
   // ---------- Segmenti preferiti (⭐) dell'atleta ----------
   // Li leggo da /segments/starred e li tengo nel browser (cicloapp.segmenti) per 6 ore.
   const SKEY = 'cicloapp.segmenti';
@@ -134,7 +144,7 @@
   }
 
   window.CicloStrava = {
-    profilo, chiavi, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
+    profilo, chiavi, intervals, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
     collega, token, api,
     stato: () => leggi(),
     scollega: () => scrivi(null),

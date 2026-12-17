@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1900';
+var CICLOAPP_BUILD='2026-12-17-1930';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -377,7 +377,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cicloapp-3d.js?v=2026-12-17-1745"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
+<script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script type="text/plain" id="mainJS">
 {
@@ -916,9 +916,11 @@ window.cicloFIT=()=>buildFIT();
 async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.textContent='Uscita già salvata su Strava.';return;}
   if(rec.length<10){m.textContent='Uscita troppo breve da salvare.';return;}
   b.disabled=true;m.textContent='Carico su Strava…';
-  try{const fd=new FormData();fd.append('file',new Blob([buildFIT()],{type:'application/octet-stream'}),'cicloapp.fit');
-    fd.append('data_type','fit');fd.append('name','CICLOAPP - '+NOME);fd.append('description','Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':'')); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
-    fd.append('external_id','cicloapp-'+(recT0||new Date()).getTime());
+  const FIT=buildFIT(),DESC='Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':''),EXT='cicloapp-'+(recT0||new Date()).getTime();
+  saveIntervals(FIT,DESC,EXT); // in parallelo: Intervals non riceve i dati delle uscite che arrivano da Strava
+  try{const fd=new FormData();fd.append('file',new Blob([FIT],{type:'application/octet-stream'}),'cicloapp.fit');
+    fd.append('data_type','fit');fd.append('name','CICLOAPP - '+NOME);fd.append('description',DESC); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
+    fd.append('external_id',EXT);
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
     if(u.error)throw new Error(u.error);
@@ -928,6 +930,18 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
     try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
   }catch(e){m.textContent='Non salvata: '+e.message;b.disabled=false;}}
+// Stessa uscita (stesso FIT) anche su Intervals.icu, tramite il ponte; solo per gli account ammessi (oggi Max)
+let savedI=null;
+async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT||!window.CicloStrava||!CicloStrava.intervals)return;
+  let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
+  el.textContent='Carico su Intervals…';
+  try{const j=await CicloStrava.intervals(FIT,{name:'CICLOAPP - '+NOME,description:DESC,external_id:EXT});
+    if(j.skip){el.remove();return;}
+    if(!j.ok)throw new Error(j.error||'risposta non valida');
+    savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
+    log('Uscita salvata su Intervals: '+(j.id||''));
+  }catch(e){el.textContent='Intervals: non salvata ('+e.message+')';log('Intervals non salvata: '+e.message);}}
+window.cicloIntervals=()=>CicloStrava.intervals(null,{}); // in console: {ok:true,pronto:true} se il ponte ha la chiave
 // ---------- Avatar 3D (ciclista originale, visto da dietro) ----------
 // Prima di partire si presenta di fronte; con «Pedala» si gira, si ferma un attimo di profilo e poi parte.
 let avTick=()=>{};
