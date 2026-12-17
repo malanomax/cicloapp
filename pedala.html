@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0210';
+var CICLOAPP_BUILD='2026-12-17-0305';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -147,6 +147,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
     <div class="row"><button id="hrBtn" style="flex:1">♥ Collega fascia cardio</button></div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button></div>
+    <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
   </div>
 
@@ -197,6 +198,13 @@ button.go:hover,.strava-btn:hover{animation:none}
   #climbC .bar i{background:var(--primario)}
   #race svg{width:100%;height:60px;display:block;margin-top:6px}
   #segC.res{border-left-color:#5fe08a}
+  #brk{z-index:19;left:50%;top:max(27%,calc(var(--topH,58px) + 130px));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .25s}
+  #brk.on{opacity:1}
+  #brk .t{font:800 italic 30px/1 var(--display,'Barlow Condensed'),sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  #brk .t span{font-size:20px;color:#ffd2c8}#brk .t em{font-style:normal;font-size:18px;margin-left:10px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px}
+  #brk .bar{width:min(560px,60vw);height:14px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);display:flex;justify-content:center;overflow:hidden}
+  #brk .bar i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#ffb000,#f43316 50%,#ffb000);box-shadow:0 0 14px #f43316}
+  @media(max-width:700px){#brk .t{font-size:22px}#brk .t span,#brk .t em{font-size:14px}}
   #msg{z-index:20;left:50%;top:calc(var(--topH,58px) + 14px);transform:translateX(-50%);max-width:max(260px,min(460px,calc(100vw - 720px)));text-align:center;padding:18px 22px;border-radius:12px;border-top:4px solid var(--primario)}
   #msg[hidden],#fin[hidden],#buf[hidden]{display:none}
   #buf{z-index:25;left:50%;top:calc(var(--topH,58px) + 24px);transform:translateX(-50%);padding:10px 18px;border-radius:10px;border-left:4px solid var(--primario);font-weight:700}
@@ -212,6 +220,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div id="ebInfo" hidden><div class="bt"><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><select id="ebCap2" aria-label="Batteria e-bike"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
     </div></div>
   <div id="race" class="ov" aria-live="polite"><div id="segC" class="carbon" hidden></div><div id="climbC" class="carbon" hidden></div></div>
+  <div id="brk" class="ov" aria-hidden="true"><div class="t">FRENO <span>· curva</span><em id="brkL"></em></div><div class="bar"><i id="brkB"></i></div></div>
   <div id="msg" class="ov carbon">Apri <b>Menu</b> → <b>Carica chiavi.txt</b> → <b>Cerca foto</b>.<br>Poi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
   <div id="fin" class="ov carbon" hidden></div>
   <div id="buf" class="ov carbon" hidden role="status"><span class="spin"></span> Carico le immagini del percorso…</div>
@@ -346,6 +355,22 @@ function at(d){d=Math.max(0,Math.min(LEN,d));let lo=0,hi=RAW.length-2;while(lo<h
 const S=[];for(let d=0;d<=LEN;d+=1)S.push(Object.assign({d},at(d)));
 const sm=S.map((p,i)=>{let s=0,n=0;for(let k=-15;k<=15;k++){const q=S[i+k];if(q){s+=q.ele;n++;}}return s/n;});
 function gradeAt(d){const i=Math.round(Math.max(10,Math.min(S.length-11,d)));return (sm[i+10]-sm[i-10])/20*100;}
+// ---------- Frenata in curva ----------
+// raggio della curva dal cambio di direzione su 30 m (15 m prima e 15 dopo); v max = √(a_lat·R) con a_lat 3,2 m/s² (≈0,33 g, ciclista prudente)
+// poi guardo avanti: VB[d] = velocità a cui devo essere per frenare in tempo (decelerazione 2,5 m/s²)
+const CRV=(()=>{const n=S.length,VC=new Float32Array(n).fill(99),VB=new Float32Array(n),k=Math.cos(rad(S[0].lat));
+  const X=new Float64Array(n),Y=new Float64Array(n);for(let i=0;i<n;i++){X[i]=rad(S[i].lon)*R*k;Y[i]=rad(S[i].lat)*R;}
+  // traccia smussata ±4 m per togliere il rumore del GPS
+  const xs=new Float64Array(n),ys=new Float64Array(n);for(let i=0;i<n;i++){let sx=0,sy=0,c=0;for(let j=Math.max(0,i-4);j<=Math.min(n-1,i+4);j++){sx+=X[j];sy+=Y[j];c++;}xs[i]=sx/c;ys[i]=sy/c;}
+  const W=15,AL=3.2,AB=2.5;
+  for(let i=W;i<n-W;i++){const a1=Math.atan2(ys[i]-ys[i-W],xs[i]-xs[i-W]),a2=Math.atan2(ys[i+W]-ys[i],xs[i+W]-xs[i]);
+    let da=Math.abs(a2-a1);if(da>Math.PI)da=2*Math.PI-da;if(da<0.12)continue; // < 7° su 30 m: dritto
+    const Rr=Math.max(5,2*W/da);if(Rr>150)continue;VC[i]=Math.max(3.5,Math.sqrt(AL*Rr));}
+  VB[n-1]=VC[n-1];for(let i=n-2;i>=0;i--)VB[i]=Math.min(VC[i],Math.sqrt(VB[i+1]*VB[i+1]+2*AB));
+  return{VC,VB};})();
+let FRENO=true;try{FRENO=localStorage.getItem('rulli.freno')!=='0';}catch(e){}
+const BRK={lv:0,lim:99,on:false}; // lv 0..1 intensità mostrata
+function vLimite(d){const i=Math.max(0,Math.min(S.length-1,Math.round(d)));return CRV.VB[i];}
 // direzione smussata sulla traccia (guarda 12 m avanti)
 function headAt(d){const a=at(Math.max(0,d-6)),b=at(Math.min(LEN,d+12));return brg(a.lat,a.lon,b.lat,b.lon);}
 function nearestOnTrack(lat,lon,da,a){let best=1e9,bd=0;const i0=da==null?0:Math.max(0,Math.floor(da)-60),i1=a==null?S.length-1:Math.min(S.length-1,Math.ceil(a)+60);for(let k=i0;k<=i1;k++){const p=S[k];const x=hav(lat,lon,p.lat,p.lon);if(x<best){best=x;bd=p.d;}}return{dist:best,d:bd};}
@@ -625,7 +650,10 @@ function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
   const MT=M+(AS.eb?15:MB); // atleta + bici (e-bike: 15 kg)
   const F=potenza()/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
-  v=Math.max(0,v+F/(MT+2)*dt);dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
+  v=Math.max(0,v+F/(MT+2)*dt);
+  let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
+  const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
+  dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
 const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const it=(x,n=1)=>x.toFixed(n).replace('.',',');
 
@@ -644,6 +672,10 @@ function camTilt(x){const r=x.computed_rotation;if(!r||r.length!==3||x.is_pano)r
   const tf=x.camera_parameters&&x.camera_parameters[0]>0.3&&x.camera_parameters[0]<3?x.camera_parameters[0]:0.8;
   if(!isFinite(tp)||!isFinite(tr))return{};return{tp,tr,tf};}
 let gPovP=[null,null],LEVEL=true;try{LEVEL=localStorage.getItem('rulli.livella')!=='0';}catch(e){}
+{const b=$('frBtn'),u=()=>{b.textContent='Frenata in curva: '+(FRENO?'sì':'no');b.setAttribute('aria-pressed',FRENO);};u();
+  b.addEventListener('click',()=>{FRENO=!FRENO;try{localStorage.setItem('rulli.freno',FRENO?'1':'0');}catch(e){}if(!FRENO){BRK.lv=0;$('brk').classList.remove('on');}u();});}
+window.cicloProvaCurva=(d,kmh)=>{seekTo(d,true);v=kmh/3.6;return{lim:Math.round(vLimite(d)*3.6)};};
+window.cicloCurve=()=>{const o=[];let i=0;const V=CRV.VC;while(i<V.length){if(V[i]<20){let j=i,m=i;while(j<V.length&&V[j]<20){if(V[j]<V[m])m=j;j++;}o.push({m:m,kmh:Math.round(V[m]*3.6)});i=j;}else i++;}return o;};
 window.cicloDbg=()=>{let i=lastLE(photos,dist);const a=photos[i]||{};return {dist:Math.round(dist),LEN,i,n:photos.length,s:a.s,tp:a.tp,tr:a.tr,tf:a.tf,az:a.az,head:headAt(dist),pano:a.pano,date:a.date,grade:gradeAt(dist),level:LEVEL,W:cv.width,H:cv.height,iw:a.img&&a.img.naturalWidth,ih:a.img&&a.img.naturalHeight};}; // per le prove: leggere la foto attuale
 function drawPhoto(p,zoom,alpha,head){
   const img=p.img;if(!img||!p.ready||!img.naturalWidth)return false;
@@ -757,7 +789,8 @@ function ui(){hrUi();
   document.documentElement.style.setProperty('--zone',z[2]);
   const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
   $('pwA').textContent=time>0?Math.round(wsum/time):'—';
-  $('vv').textContent=it(v*3.6);$('tv').textContent=fmtT(time);$('cv2').textContent=cadNow();
+  $('vv').textContent=it(v*3.6);
+  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=Math.round(dist)+' m';$('left').textContent=fmtD(LEN);$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
