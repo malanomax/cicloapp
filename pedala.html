@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-0150';
+var CICLOAPP_BUILD='2026-12-17-0155';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -272,7 +272,26 @@ button.go:hover,.strava-btn:hover{animation:none}
     #pw{left:10px;bottom:8px;width:210px}#pwV{font-size:42px}#pw .p small{font-size:20px}.st b{font-size:22px}#stats{margin-top:2px}
     #gr{right:10px;bottom:8px;width:170px}#gmini{height:38px}#gv{font-size:28px}
   }
-  </style>
+  
+  /* ---------- Allineamento delle colonne (17/12/2026): stessa larghezza e stesso bordo per tutti i riquadri di una colonna ---------- */
+  @media(min-width:701px) and (min-height:521px){
+    :root{--gx:16px;--colL:330px;--colR:320px;--by:16px}
+    #race{left:var(--gx);width:var(--colL)}
+    #pw{left:var(--gx);width:var(--colL);bottom:var(--by)}
+    #mapBox{right:var(--gx);width:var(--colR)}
+    #gr{right:var(--gx);width:var(--colR);bottom:var(--by)}
+    #elevBox{left:calc(var(--gx) + var(--colL) + 20px);right:calc(var(--gx) + var(--colR) + 20px);bottom:var(--by)}
+    #top>div:first-of-type,#top .t{min-width:0}
+    #top .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw}
+    #ctl{flex-wrap:nowrap}
+  }
+  @media(min-width:701px) and (max-width:1250px) and (min-height:521px){:root{--colL:290px;--colR:270px}}
+  @media(min-width:701px) and (max-width:1100px) and (min-height:521px){
+    :root{--colL:240px;--colR:240px}
+    #elevBox{left:var(--gx);right:var(--gx);bottom:10px}
+    #pw,#gr{bottom:128px}
+  }
+</style>
   <div id="pw" class="ov sh">
     <div class="p"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span></div>
     <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
