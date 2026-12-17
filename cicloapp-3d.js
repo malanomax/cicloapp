@@ -131,38 +131,68 @@
   const geoCrown = () => new T.IcosahedronGeometry(1, 1), geoTrunk = () => new T.CylinderGeometry(0.12, 0.18, 1, 6);
   function pip(px, pz, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > pz) !== (b[1] > pz) && px < (b[0] - a[0]) * (pz - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   function bucket(x, z) { const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); let b = decoBy.get(k); if (!b) decoBy.set(k, b = { trees: [], bld: [] }); return b; }
+  // a tratti di ~6 km (prima quello dove sei, poi quelli avanti), con più server e nuovi tentativi; risposte tenute in cache nel browser
+  const OSM_SRV = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const seenOSM = new Set(); let osmSegs = [], osmBusy = false, nb = 0, nt = 0;
+  async function osmFetch(q) {
+    let cache = null; try { cache = await caches.open('cicloapp-osm'); } catch (e) {}
+    const key = 'https://cicloapp.osm/' + encodeURIComponent(q);
+    if (cache) { try { const h = await cache.match(key); if (h) return await h.json(); } catch (e) {} }
+    for (let round = 0; round < 4; round++) {
+      for (const url of OSM_SRV) {
+        try { const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+          if (!r.ok) continue; const t = await r.text(); if (t[0] !== '{') continue; const j = JSON.parse(t); if (j.remark && /error/i.test(j.remark) && !(j.elements || []).length) continue;
+          if (cache) { try { await cache.put(key, new Response(t, { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} }
+          return j; } catch (e) {} }
+      await new Promise(r => setTimeout(r, 8000 * (round + 1)));
+    }
+    return null;
+  }
+  function osmPlan() { // tratti di percorso, ordinati partendo da dove sei
+    if (!osmSegs.length) { const L = 2000; for (let i = 0; i < RX.length; i += L) osmSegs.push({ a: i, b: Math.min(RX.length - 1, i + L), done: false }); }
+  }
   async function loadOSM() {
-    // percorso semplificato (al massimo ~350 punti) per la richiesta «around»
-    const step = Math.max(1, Math.floor(RX.length / 350)), pts = [];
-    for (let i = 0; i < RX.length; i += step) pts.push(LAT(RZ[i]).toFixed(5) + ',' + LON(RX[i]).toFixed(5));
-    const line = pts.join(',');
-    const q = `[out:json][timeout:90];(way["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line}););out geom;`;
-    status('Carico case e boschi da OpenStreetMap…');
-    let j = null;
-    for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-      try { const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (r.ok) { j = await r.json(); break; } } catch (e) {}
-    }
-    if (!j) { log('3D: OpenStreetMap non ha risposto (niente case né alberi)'); status(''); return; }
-    let nb = 0, nt = 0;
-    for (const el of j.elements || []) {
-      if (!el.geometry || el.geometry.length < 3) continue;
-      const P = el.geometry.map(g => [X(g.lon), Z(g.lat)]), tg = el.tags || {};
-      if (tg.building) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
-        const lv = parseFloat(tg['building:levels']) || (tg.building === 'garage' || tg.building === 'shed' || tg.building === 'roof' ? 1 : 2), h = parseFloat(tg.height) || lv * 3 + 0.5;
-        bucket(cx, cz).bld.push({ P, cx, cz, h, farm: /farm|barn|shed|greenhouse|agricultural/.test(tg.building) }); nb++; continue; }
-      const orch = tg.landuse === 'orchard', sp = orch ? 5 : 9;
-      let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
-      let seed = (el.id % 9973) + 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-      for (let x = a; x <= b; x += sp) for (let z = c; z <= d; z += sp) {
-        const px = x + (orch ? 0 : (rnd() - 0.5) * sp * 0.8), pz = z + (orch ? 0 : (rnd() - 0.5) * sp * 0.8);
-        if (!pip(px, pz, P)) continue; const nr = nearRoad(px, pz, 400); if (!nr || nr.r < ROAD_W / 2 + 3) continue;
-        const bk = bucket(px, pz); if (bk.trees.length > 2500) continue; bk.trees.push({ x: px, z: pz, o: orch, s: 0.8 + rnd() * 0.45, c: rnd() }); nt++; }
-    }
-    log(`3D: OpenStreetMap ${nb} case, ${nt} alberi`); status('');
-    chunks.forEach(ch => { if (ch.near && !ch.deco) addDeco(ch); });
+    osmPlan(); if (osmBusy) return; osmBusy = true;
+    try {
+      for (;;) {
+        // tratto più vicino alla bici non ancora caricato (prima avanti, poi indietro)
+        let cur = 0, bd = 1e18; for (let i = 0; i < RX.length; i += 20) { const dx = RX[i] - C3.pos.x, dz = RZ[i] - C3.pos.z, q = dx * dx + dz * dz; if (q < bd) { bd = q; cur = i; } }
+        const todo = osmSegs.filter(s => !s.done); if (!todo.length) break;
+        todo.sort((s1, s2) => { const f = s => s.b < cur ? (cur - s.b) * 3 : Math.max(0, s.a - cur); return f(s1) - f(s2); });
+        const sg = todo[0]; sg.done = true;
+        const step = Math.max(1, Math.floor((sg.b - sg.a) / 150)), pts = [];
+        for (let i = sg.a; i <= sg.b; i += step) pts.push(LAT(RZ[i]).toFixed(5) + ',' + LON(RX[i]).toFixed(5));
+        const line = pts.join(',');
+        const q = `[out:json][timeout:60];(way["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line}););out geom;`;
+        if (!nb && !nt) status('Carico case e boschi da OpenStreetMap…');
+        const j = await osmFetch(q);
+        if (!j) { log('3D: OpenStreetMap non risponde per un tratto (riprovo più tardi)'); sg.done = false; status(''); setTimeout(() => { osmBusy = false; loadOSM(); }, 30000); return; }
+        const touched = new Set();
+        for (const el of j.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); }
+        status('');
+        touched.forEach(k => { const ch = chunks.get(k); if (ch && ch.near) addDeco(ch); });
+      }
+      log(`3D: OpenStreetMap completo, ${nb} case, ${nt} alberi`);
+    } finally { osmBusy = false; }
+  }
+  function osmElement(el, touched) {
+    if (!el.geometry || el.geometry.length < 3) return;
+    const P = el.geometry.map(g => [X(g.lon), Z(g.lat)]), tg = el.tags || {};
+    if (tg.building) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
+      const lv = parseFloat(tg['building:levels']) || (tg.building === 'garage' || tg.building === 'shed' || tg.building === 'roof' ? 1 : 2), h = parseFloat(tg.height) || lv * 3 + 0.5;
+      bucket(cx, cz).bld.push({ P, cx, cz, h, farm: /farm|barn|shed|greenhouse|agricultural/.test(tg.building) }); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
+    const orch = tg.landuse === 'orchard', sp = orch ? 5 : 9;
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
+    let seed = (el.id % 9973) + 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let x = a; x <= b; x += sp) for (let z = c; z <= d; z += sp) {
+      const px = x + (orch ? 0 : (rnd() - 0.5) * sp * 0.8), pz = z + (orch ? 0 : (rnd() - 0.5) * sp * 0.8);
+      if (!pip(px, pz, P)) continue; const nr = nearRoad(px, pz, 400); if (!nr || nr.r < ROAD_W / 2 + 3) continue;
+      const bk = bucket(px, pz); if (bk.trees.length > 2500) continue; bk.trees.push({ x: px, z: pz, o: orch, s: 0.8 + rnd() * 0.45, c: rnd() }); nt++;
+      touched.add(Math.floor(px / CH) + ',' + Math.floor(pz / CH)); }
   }
   function addDeco(ch) {
     const b = decoBy.get(ch.ci + ',' + ch.cj); if (!b) return; ch.deco = true;
+    (ch.decoObjs || []).forEach(o => { ch.grp.remove(o); o.geometry.dispose(); o.material.dispose(); }); ch.decoObjs = [];
     if (b.trees.length) {
       const n = b.trees.length, cr = new T.InstancedMesh(geoCrown(), new T.MeshLambertMaterial({ color: 0xffffff }), n), tr = new T.InstancedMesh(geoTrunk(), new T.MeshLambertMaterial({ color: 0x5a4330 }), n);
       const m = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
@@ -171,7 +201,7 @@
         m.compose(new T.Vector3(t.x, y + tH + (H - tH) * 0.45, t.z), q, new T.Vector3(R, (H - tH) / 2, R)); cr.setMatrixAt(i, m);
         m.compose(new T.Vector3(t.x, y + tH / 2, t.z), q, new T.Vector3(s, tH, s)); tr.setMatrixAt(i, m);
         col.setHSL(t.o ? 0.24 + t.c * 0.04 : 0.27 + t.c * 0.06, 0.45, t.o ? 0.28 + t.c * 0.06 : 0.18 + t.c * 0.07); cr.setColorAt(i, col); });
-      ch.grp.add(cr, tr);
+      ch.grp.add(cr, tr); ch.decoObjs.push(cr, tr);
     }
     if (b.bld.length) {
       const P = [], C = [], col = new T.Color();
@@ -183,7 +213,7 @@
         const tri = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []);
         tri.forEach(t => { [t[0], t[2], t[1]].forEach(k => push(pts[k][0], top, pts[k][1], roof)); }); });
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-      ch.grp.add(new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+      const bm = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); ch.grp.add(bm); ch.decoObjs.push(bm);
     }
   }
 
