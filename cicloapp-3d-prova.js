@@ -15,7 +15,7 @@
   const ROAD_W = 4.5;      // larghezza della strada (m)
   const RIDE_OFF = 1.1;    // il ciclista sta a destra del centro strada (m)
   const DEM_Z = 12, SAT_NEAR = 16, SAT_FAR = 13;
-  let T, rd, sc, cam, cv, log = () => {}, status = () => {};
+  let T, rd, sc, sH, cam, cv, log = () => {}, status = () => {};
   let lat0, lon0, KX, KZ, e0 = 0, bias = null;
   const RX = [], RZ = [], RY = [], RD = [];   // campioni della strada ogni 3 m
   const hash = new Map(), HC = 40;            // celle di 40 m con i campioni vicini
@@ -356,7 +356,7 @@
     const g = new T.SphereGeometry(50000, 24, 12), col = [], top = new T.Color(0x4f86c6), hor = new T.Color(0xcfdde8), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50000, c = hor.clone().lerp(top, Math.max(0, Math.min(1, y * 2.2))); col.push(c.r, c.g, c.b); }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    const sky = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; sc.add(sky); C3.sky = sky;
+    const sky = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; sH.add(sky); C3.sky = sky;
   }
 
   // ---------- orizzonte: colline e montagne fino a ~36 km, maglia di 600 m, colori dall'altitudine ----------
@@ -374,9 +374,9 @@
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const p = j * N + i; idx.push(p, p + N, p + 1, p + 1, p + N, p + N + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true }));
-    if (hor) { sc.remove(hor); hor.geometry.dispose(); hor.material.dispose(); } hor = m; sc.add(hor);
+    if (hor) { sH.remove(hor); hor.geometry.dispose(); hor.material.dispose(); } hor = m; sH.add(hor);
     // mare lontano: un piano grande a quota 0
-    if (!C3.farSea) { C3.farSea = new T.Mesh(new T.PlaneGeometry(80000, 80000), new T.MeshLambertMaterial({ color: 0x3d7297 })); C3.farSea.rotation.x = -Math.PI / 2; sc.add(C3.farSea); }
+    if (!C3.farSea) { C3.farSea = new T.Mesh(new T.PlaneGeometry(80000, 80000), new T.MeshLambertMaterial({ color: 0x3d7297 })); C3.farSea.rotation.x = -Math.PI / 2; sH.add(C3.farSea); }
     C3.farSea.position.set(cx, seaY() - 1.5, cz);
     horBusy = false;
   }
@@ -391,6 +391,8 @@
     rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, alpha: true }); rd.setPixelRatio(Math.min(1.25, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding;
     rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
     sc = new T.Scene(); sc.fog = new T.Fog(0xcfdde8, 1800, 34000);
+    sH = new T.Scene(); sH.fog = sc.fog; sH.add(new T.HemisphereLight(0xe8f0ff, 0x4a5236, 0.8)); { const d = new T.DirectionalLight(0xfff1dc, 0.95); d.position.set(-150, 250, 120); sH.add(d); }
+    rd.autoClear = false;
     cam = new T.PerspectiveCamera(42, 1, 0.3, 60000);
     sc.add(new T.HemisphereLight(0xe8f0ff, 0x4a5236, 0.8)); sun = new T.DirectionalLight(0xfff1dc, 0.95); sun.position.set(-150, 250, 120);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sh = sun.shadow.camera; sh.left = sh.bottom = -70; sh.right = sh.top = 70; sh.near = 10; sh.far = 600; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
@@ -434,7 +436,7 @@
     if (!draw) return;
     sun.position.set(bx - 150, by + 250, bz + 120); sun.target.position.set(bx, by, bz);
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
-    rd.render(sc, cam);
+    rd.clear(); rd.render(sH, cam); rd.clearDepth(); rd.render(sc, cam);
   };
   C3.stato = () => ({ pezzi: [...chunks.keys()].filter(k => !k.endsWith('…')).length, in_coda: queue.length, in_costruzione: building, dem: dem.size, sat: sat.size, bias, alberi_case: [...decoBy.values()].reduce((a, b) => [a[0] + b.trees.length, a[1] + b.bld.length], [0, 0]) });
 })();
