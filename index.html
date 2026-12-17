@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1500';
+var CICLOAPP_BUILD='2026-12-17-1525';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -338,8 +338,8 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div role="tablist" aria-label="Origine dei percorsi" style="display:flex;gap:4px">
         <button class="tab d" role="tab" id="t-att" aria-selected="true" data-tab="att">Uscite Strava<span class="n" id="n-att"></span></button>
         <button class="tab d" role="tab" id="t-per" aria-selected="false" data-tab="per">Percorsi Strava<span class="n" id="n-per"></span></button>
-        <button class="tab d" role="tab" id="t-mie" aria-selected="false" data-tab="mie">Le mie uscite<span class="n" id="n-mie"></span></button>
         <button class="tab d" role="tab" id="t-arc" aria-selected="false" data-tab="arc">Archivio<span class="n" id="n-arc"></span></button>
+        <button class="tab d" role="tab" id="t-mie" aria-selected="false" data-tab="mie">Le mie uscite<span class="n" id="n-mie"></span></button>
       </div>
       <div class="sp"></div>
       <label class="fbtn">+ Importa GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml" hidden multiple></label>
