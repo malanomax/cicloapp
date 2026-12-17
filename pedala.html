@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-1610';
+var CICLOAPP_BUILD='2026-12-17-1700';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -159,7 +159,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button></div>
+    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn" hidden>Buchi: satellite</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -277,6 +277,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #gmini{width:100%;height:64px;display:block;border-bottom:2px solid rgba(255,255,255,.4)}
   #gline{display:flex;align-items:baseline;gap:8px;margin-top:4px}#gline svg{width:26px;height:20px;fill:#fff}#gv{font-size:46px}#gline small{font-size:22px}
   #rr{font-size:12px;color:var(--mut)}
+  #alt{margin-left:auto;font-size:24px;color:#fff;white-space:nowrap}#alt b{font-weight:inherit}#alt small{font-size:13px;color:var(--mut)}
   /* ---------- tablet e telefono ---------- */
   @media(max-width:1250px){
     #top{gap:10px;padding:6px 12px}#top img{width:34px;height:34px}#top h1{font-size:22px;white-space:nowrap}#top .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}#top .r{font-size:10px;letter-spacing:1.5px}
@@ -286,7 +287,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #top h1{display:none}#top .r{font-size:12px;max-width:30vw}
     #elevBox{left:16px;right:16px;bottom:10px}#elev{height:80px}#eInfo{font-size:18px;gap:16px}#eInfo span{font-size:13px}#hint{display:none}
     #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:14px}
-    #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}
+    #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}#alt{font-size:20px}
   }
   @media(max-width:700px){
     #top{flex-wrap:wrap;row-gap:6px}#top h1{display:none}#top .r{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .sp{display:none}
@@ -296,7 +297,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:8px;right:8px;bottom:6px}#elev{height:58px}#eInfo{font-size:15px;gap:10px}#eInfo span{font-size:11px}
     #pw{left:10px;bottom:96px;width:170px}#pwV{font-size:44px}#pw .p small{font-size:22px}#pw .bolt{width:20px;height:30px}#zl{font-size:11px}.st b{font-size:22px}.st span{font-size:10px;letter-spacing:1px}#stats{gap:10px;margin-top:4px}
     #hrV{font-size:44px}#hr small{font-size:22px}#hrZ{font-size:18px}#hrInfo{display:none}#hr .heart{width:22px;height:20px}
-    #gr{right:10px;bottom:96px;width:140px}#gmini{height:40px}#gv{font-size:28px}#gline small{font-size:16px}#rr{font-size:10px}
+    #gr{right:10px;bottom:96px;width:140px}#gmini{height:40px}#gv{font-size:28px}#alt{font-size:16px}#gline small{font-size:16px}#rr{font-size:10px}
     #fin{padding:16px}#fin h2{font-size:28px}#fin b{font-size:24px}#fin button{font-size:15px}
   }
   @media(max-height:520px){
@@ -306,7 +307,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:240px;right:200px;bottom:6px}#elev{height:52px}#eInfo{font-size:14px}#eInfo span{font-size:11px}#hint{display:none}
     #hrInfo,#hrBar{display:none}#hrV{font-size:42px}#hr small{font-size:20px}
     #pw{left:10px;bottom:8px;width:210px}#pwV{font-size:42px}#pw .p small{font-size:20px}.st b{font-size:22px}#stats{margin-top:2px}
-    #gr{right:10px;bottom:8px;width:170px}#gmini{height:38px}#gv{font-size:28px}
+    #gr{right:10px;bottom:8px;width:170px}#gmini{height:38px}#gv{font-size:28px}#alt{font-size:17px}
   }
   
   /* ---------- Allineamento delle colonne (17/12/2026): stessa larghezza e stesso bordo per tutti i riquadri di una colonna ---------- */
@@ -367,14 +368,14 @@ button.go:hover,.strava-btn:hover{animation:none}
   </div>
   <div id="gr" class="ov sh">
     <svg id="gmini" aria-label="Pendenza dei prossimi metri"></svg>
-    <div id="gline"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20 26 2v18z"/></svg><span class="d" id="gv">0,0</span><small class="d">%</small></div>
+    <div id="gline"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20 26 2v18z"/></svg><span class="d" id="gv">0,0</span><small class="d">%</small><span id="alt" class="d" title="Quota sul livello del mare">⛰ <b id="altV">0</b><small> m</small></span></div>
     <div id="rr">Resistenza al rullo <b id="rv">0,0%</b></div>
   </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-17-1545"></script>
+<script src="cicloapp-3d.js?v=2026-12-17-1700"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script type="text/plain" id="mainJS">
@@ -765,15 +766,15 @@ function drawPhoto(p,zoom,alpha,head){
 }
 const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
 const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
-let hs=null,lastR=0;
+let hs=null,lastR=0,G3D=false,W3OP=0; // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
 function render(){
   const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
   if(LONG){lazyImgs();if(gDone)gMore();}
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
    if(mode!=='google'&&(LONG||!photoBusy)){if(!photos.length)nw=1;else nw=gapW[dd]*(mode==='hybrid'?(gOk?1-gOk[dd]:0):1);}
-   const nv=$('nav');nv.style.opacity=nw.toFixed(3);
-   if(nw>0.01){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
+   const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
+   if(nw>0.01&&!G3D){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
      $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   if((mode==='google'||mode==='hybrid')&&gPano){
@@ -848,7 +849,7 @@ function ui(){hrUi();
   $('pwA').textContent=time>0?Math.round(wsum/time):'—';
   $('vv').textContent=it(v*3.6);
   {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
-  $('gv').textContent=(gr>0?'+':'')+it(gr);$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
+  $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=Math.round(dist)+' m';$('left').textContent=fmtD(LEN);$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
   if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:true,duration:.6});}}
@@ -1405,7 +1406,7 @@ function drawRaceBands(){const svg=$('elev');if(!svg||!svg._x)return;const o=svg
   for(const c of CLIMBS)g+=`<rect x="${x(c.a).toFixed(1)}" y="${(svg.clientHeight||90)-14}" width="${Math.max(2,x(c.b)-x(c.a)).toFixed(1)}" height="3" fill="rgba(255,255,255,.75)"/>`;
   for(const q of SEGS)g+=`<rect x="${x(q.da).toFixed(1)}" y="1" width="${Math.max(3,x(q.a)-x(q.da)).toFixed(1)}" height="5" rx="2" fill="#ffc400"/><text x="${((x(q.da)+x(q.a))/2).toFixed(1)}" y="17" font-size="11" fill="#ffc400" text-anchor="middle">⭐</text>`;
   svg.insertAdjacentHTML('beforeend',`<g id="rbG">${g}</g>`);}
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if(V3D&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // ---------- Comandi ----------
@@ -1477,15 +1478,21 @@ function autoSearch(){if(V3D||VISTA==='sat')return;search().catch(e=>{log('Error
 // vista scelta nella partenza o nel Menu: foto (Mapillary/Google, satellite nei buchi), sat (solo satellite inclinato), 3d
 let VISTA='foto';try{VISTA=localStorage.getItem('rulli.vista')||'foto';}catch(e){}if(!['foto','sat','3d'].includes(VISTA))VISTA='foto';
 let V3D=VISTA==='3d';const VNOME={foto:'foto',sat:'satellite',['3d']:'3D'};
+// dove mancano le foto (solo con la vista foto): satellite inclinato o 3D (rulli.buchi)
+let BUCHI='sat';try{BUCHI=localStorage.getItem('rulli.buchi')==='3d'?'3d':'sat';}catch(e){}
+G3D=VISTA==='foto'&&BUCHI==='3d';
+$('buchiBtn').hidden=VISTA!=='foto';$('buchiBtn').textContent='Buchi: '+(BUCHI==='3d'?'3D':'satellite');
+$('buchiBtn').addEventListener('click',()=>{if(running){log('Si cambia a bici ferma');return;}try{localStorage.setItem('rulli.buchi',BUCHI==='3d'?'sat':'3d');}catch(e){}location.reload();});
 $('v3dBtn').textContent='Vista: '+VNOME[VISTA];
 $('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a bici ferma');return;}const nx={foto:'sat',sat:'3d',['3d']:'foto'}[VISTA];try{localStorage.setItem('rulli.vista',nx);}catch(e){}location.reload();});
-function start3D(){if(!window.Ciclo3D||!window.THREE){log('3D non disponibile: torno alle foto');V3D=false;return false;}
-  ['cv','gsv','nav'].forEach(id=>$(id).style.display='none');$('w3d').style.display='block';
-  const st=t=>{if(t){$('msg').hidden=false;$('msg').textContent=t;}else $('msg').hidden=true;};
+function start3D(overlay){if(!window.Ciclo3D||!window.THREE){log('3D non disponibile: torno alle foto');V3D=false;G3D=false;return false;}
+  if(!overlay)['cv','gsv','nav'].forEach(id=>$(id).style.display='none');$('w3d').style.display='block';if(overlay)$('w3d').style.opacity=0;
+  const st=overlay?(t=>{if(t)log(t);}):(t=>{if(t){$('msg').hidden=false;$('msg').textContent=t;}else $('msg').hidden=true;});
   Ciclo3D.init({canvas:$('w3d'),RAW,LEN,sm,at,log,status:st}).catch(e=>{log('3D: '+e.message);st('3D non riuscito: '+e.message);});return true;}
 window.ciclo3D=()=>window.Ciclo3D&&Ciclo3D.stato();
 setTimeout(async()=>{
   if(V3D&&start3D())return;
+  if(G3D&&start3D(true))log('Vista foto con il 3D nei buchi tra le foto');
   if(VISTA==='sat'){$('msg').hidden=true;$('navTag').textContent='Vista satellitare';log('Vista: satellite inclinato (niente foto)');return;}
   const ha=()=>$('mlyTok').value.trim()||$('gKey').value.trim();
   if(!ha()&&window.CicloStrava&&CicloStrava.stato()){ // PC nuovo ma collegato a Strava: le chiavi arrivano dal ponte
