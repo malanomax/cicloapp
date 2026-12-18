@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0925';
+var CICLOAPP_BUILD='2026-12-18-1240';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -235,7 +235,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   </style>
   <div id="mapBox" class="ov"><div id="mapClip"><div id="map"></div><div id="mmZ"><button id="mmIn" aria-label="Zoom avanti">+</button><button id="mmOut" aria-label="Zoom indietro">−</button></div><div id="mmN" title="Nord">N</div><div id="mmAttr">Esri, OpenStreetMap</div></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span><span class="chip" id="covChip" hidden></span></div>
     <div id="assist" class="carbon">
-      <div class="ar"><button type="button" id="bstBtn" class="ab" aria-pressed="false" title="Aumenta la potenza virtuale">⚡ Boost</button><button type="button" id="bstM" class="pm" aria-label="Meno boost">−</button><b id="bstV">+20%</b><button type="button" id="bstP" class="pm" aria-label="Più boost">+</button></div>
+      <div class="ar"><button type="button" id="bstBtn" class="ab" aria-pressed="false" title="Abbassa le salite come il livello realtà di Rouvy (Boost 50% = Rouvy al 50%)">⚡ Boost</button><button type="button" id="bstM" class="pm" aria-label="Meno boost">−</button><b id="bstV">20%</b><button type="button" id="bstP" class="pm" aria-label="Più boost">+</button></div>
       <div class="ar"><button type="button" id="ebBtn" class="ab" aria-pressed="false" title="Bici con motore: aiuto progressivo, bici da 15 kg">🔋 E-bike</button><span class="lv" role="group" aria-label="Livello di assistenza"><button type="button" data-l="eco">Eco</button><button type="button" data-l="tour">Tour</button><button type="button" data-l="turbo">Turbo</button></span></div>
       <div id="ebInfo" hidden><div class="bt"><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><select id="ebCap2" aria-label="Batteria e-bike"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
     </div></div>
@@ -705,7 +705,8 @@ let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; /
 function setW(w){if(typeof PM!=='undefined'&&PM&&realLive())return; // con rullo o misuratore i watt sono quelli veri // col rullo i watt sono quelli veri; in ERG si sceglie il bersaglio
   watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
 // ---------- Boost ed E-bike (17/12/2026) ----------
-// Boost: la potenza che muove la bici è quella vera +5…50%. E-bike: il motore aggiunge watt in proporzione a quelli pedalati
+// Boost (dal 18/12/2026 come il «livello realtà» di Rouvy): in salita la pendenza si riduce del Boost (Boost 50% = salite a metà,
+// come Rouvy al 50%); pianura e discesa restano vere; i watt non cambiano. E-bike: il motore aggiunge watt in proporzione a quelli pedalati
 // (Eco 40% fino a 100 W, Tour 80% fino a 200 W, Turbo 120% fino a 300 W), la bici pesa 15 kg, la batteria si scarica (consumo = aiuto / 0,8).
 // I watt veri restano in watt/wsum/rec: media, TCX e Strava hanno sempre la potenza reale.
 const EBL={eco:{k:0.4,max:100,n:'Eco'},tour:{k:0.8,max:200,n:'Tour'},turbo:{k:1.2,max:300,n:'Turbo'}}; // 17/12/2026: proporzioni come Bosch, più morbide (a 150 W: +60/+120/+180 W)
@@ -714,12 +715,13 @@ try{AS.b=localStorage.getItem('rulli.boost')==='1';AS.bp=Math.max(5,Math.min(50,
   AS.lv=EBL[localStorage.getItem('rulli.eblv')]?localStorage.getItem('rulli.eblv'):'turbo';AS.cap=[400,500,625,750].includes(+localStorage.getItem('rulli.ebcap'))?+localStorage.getItem('rulli.ebcap'):500;}catch(e){}
 AS.wh=AS.cap;
 function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const L=EBL[AS.lv];return Math.min(L.max,watt*L.k);}
-function potenza(){return watt*(AS.b?1+AS.bp/100:1)+AS.ast;} // quella che muove la bici
+function potenza(){return watt+AS.ast;} // quella che muove la bici (il Boost ora agisce sulla pendenza)
+function bstGr(g){return g>0&&AS.b?g*(1-AS.bp/100):g;} // pendenza con il Boost (solo in salita)
 function aiuto(){return AS.b||(AS.eb&&AS.wh>0);}
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
-function trainerGrade(){const gr=gradeAt(dist);if(gr<=0||!aiuto())return gr;const P=Math.max(1,AS.ast+watt*(AS.b?1+AS.bp/100:1));return gr*watt/P;}
+function trainerGrade(){const gr=bstGr(gradeAt(dist));if(gr<=0||!(AS.eb&&AS.wh>0))return gr;const P=Math.max(1,AS.ast+watt);return gr*watt/P;}
 let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a '+VPROVA+' km/h':'velocità libera';};
-function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
+function step(dt){const gr=bstGr(gradeAt(dist))/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
   AS.ast=assistW();if(AS.b)AS.usedB=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
   const MT=M+KIT+(AS.eb?15:MB); // atleta + vestiti/borracce + bici (e-bike: 15 kg)
@@ -941,7 +943,7 @@ function batWarn(){const p=AS.wh/AS.cap;
   else if(p<=0.2&&AS.warn<1){AS.warn=1;beep(660,200);log('🔋 Batteria al 20%');}}
 let asT=0;
 function asUi(){const now=performance.now();if(now-asT<250)return;asT=now;
-  $('bstBtn').setAttribute('aria-pressed',AS.b);$('bstV').textContent='+'+AS.bp+'%';$('assist').classList.toggle('off-b',!AS.b);
+  $('bstBtn').setAttribute('aria-pressed',AS.b);$('bstV').textContent=AS.bp+'%';$('assist').classList.toggle('off-b',!AS.b);
   $('ebBtn').setAttribute('aria-pressed',AS.eb);document.querySelectorAll('#assist .lv button').forEach(b=>b.setAttribute('aria-pressed',AS.eb&&b.dataset.l===AS.lv));
   const ei=$('ebInfo');ei.hidden=!AS.eb;if(!AS.eb)return;
   const p=AS.wh/AS.cap,pc=Math.round(p*100);$('batFill').style.width=(p*100).toFixed(1)+'%';$('batFill').style.backgroundColor=p>0.3?'#2fd36f':p>0.1?'#ffb020':'#ff4a3a';$('batPct').textContent=pc+'%';
@@ -975,7 +977,7 @@ function ui(){hrUi();
 let archT0=null;
 function asTxt(html){const a=[];
   if(AS.usedE)a.push((html?'🔋 <b>':'')+'E-bike '+EBL[AS.lv].n+(html?'</b>':'')+' · batteria usata '+Math.round(AS.used/AS.cap*100)+'% ('+Math.round(AS.used)+' Wh) · '+it(AS.km)+' km con il motore');
-  if(AS.usedB)a.push((html?'⚡ <b>':'')+'Boost +'+AS.bp+'%'+(html?'</b>':''));
+  if(AS.usedB)a.push((html?'⚡ <b>':'')+'Boost '+AS.bp+'%'+(html?'</b>':'')+' (salite al '+(100-AS.bp)+'%)');
   return a.join(html?'<br>':' · ');}
 // ---------- Foto del giro (17/12/2026): dopo 3 minuti, in cima alla salita più alta e all'arrivo. Strava non permette alle app
 // non partner di aggiungere foto, quindi a fine uscita si scaricano e si trascinano nell'attività (anche dal telefono). ----------
@@ -1674,7 +1676,7 @@ log('Traccia caricata: '+fmtD(LEN)+', '+it(amax(sm)-amin(sm))+' m di dislivello'
 
 try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.kg')||80;MB=+localStorage.getItem('rulli.bici')||8;}catch(e){}
 $('ftp').value=FTP;$('kg').value=M;$('bici').value=MB;
-$('bstBtn').addEventListener('click',()=>{AS.b=!AS.b;log(AS.b?'⚡ Boost acceso: +'+AS.bp+'%':'⚡ Boost spento');asSave();});
+$('bstBtn').addEventListener('click',()=>{AS.b=!AS.b;log(AS.b?'⚡ Boost acceso: '+AS.bp+'% (salite al '+(100-AS.bp)+'%, come Rouvy livello realtà '+(100-AS.bp)+'%)':'⚡ Boost spento');asSave();});
 $('bstM').addEventListener('click',()=>{AS.bp=Math.max(5,AS.bp-5);if(!AS.b)AS.b=true;asSave();});
 $('bstP').addEventListener('click',()=>{AS.bp=Math.min(50,AS.bp+5);if(!AS.b)AS.b=true;asSave();});
 $('ebBtn').addEventListener('click',()=>{AS.eb=!AS.eb;log(AS.eb?'🔋 E-bike accesa ('+EBL[AS.lv].n+', '+AS.cap+' Wh, bici 15 kg)':'🔋 E-bike spenta');asSave();});
