@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0900-prova';
+var CICLOAPP_BUILD='2026-12-18-0910-prova';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -788,7 +788,7 @@ const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
 // ---------- Corsia dell'avatar sui panorami Google (18/12/2026) ----------
 // La macchina di Google guida a destra: se ha scattato nel senso opposto al nostro, la fotocamera era nella corsia di sinistra.
 // Si sposta l'avatar SOLO sulle strade larghe a due corsie (OpenStreetMap); sulle strette e nel dubbio resta al centro.
-const CORSIA={LARGA:2.4,CH:3000,cell:50,grid:new Map(),ids:new Set(),st:new Uint8Array(Math.ceil(LEN/3000)+1),tr:new Uint8Array(Math.ceil(LEN/3000)+1),busy:false,t:0,rev:0,vie:0,err:0};
+const CORSIA={LARGA:2.4,CH:10000,cell:50,grid:new Map(),ids:new Set(),st:new Uint8Array(Math.floor(LEN/10000)+1),tr:new Uint16Array(Math.floor(LEN/10000)+1),busy:false,t:0,rev:0,vie:0,err:0};
 const CKX=R*Math.PI/180*Math.cos(rad(RAW[0][1])),CKY=R*Math.PI/180; // gradi -> metri (piano locale)
 const CORSIA_SRV=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 function corsiaTipo(t){ // 'L' due corsie, 'N' stretta, 'U' incerta (decide la misura), 'O' senso unico
@@ -814,7 +814,7 @@ async function corsiaFetch(q){
   const key='https://cicloapp.osm/corsia/'+encodeURIComponent(q);
   if(cache){try{const h=await cache.match(key);if(h)return await h.json();}catch(e){}}
   for(const url of CORSIA_SRV){
-    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),40000);
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),70000);
       const r=await fetch(url,{signal:ac.signal,method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
       const t=r.ok?await r.text():'';clearTimeout(tm);if(t[0]!=='{')continue;const j=JSON.parse(t);if(j.remark&&/error/i.test(j.remark)&&!(j.elements||[]).length)continue;
       // tengo solo quello che serve (tipo di strada, corsie, larghezza, geometria)
@@ -823,16 +823,16 @@ async function corsiaFetch(q){
       return out;}catch(e){}}
   return null;
 }
-// carica le strade di OpenStreetMap a tratti di 3 km, partendo da dove sei (in sottofondo, con cache nel browser)
+// carica le strade di OpenStreetMap a tratti di 10 km, partendo da dove sei (in sottofondo, con cache nel browser)
 async function corsiaLoad(){
   if(CORSIA.busy)return;const n=CORSIA.st.length,c0=Math.min(n-1,Math.floor(dist/CORSIA.CH));let c=-1;
   for(let k=0;k<n;k++){const j=(c0+k)%n;if(CORSIA.st[j]===0){c=j;break;}}
   if(c<0)return;CORSIA.busy=true;
   try{const a=Math.max(0,c*CORSIA.CH-60),b=Math.min(LEN,(c+1)*CORSIA.CH+60),pts=[];
-    for(let d=a;d<=b;d+=30){const q=at(d);pts.push(q.lat.toFixed(5)+','+q.lon.toFixed(5));}
-    const els=await corsiaFetch(`[out:json][timeout:40];way["highway"]["highway"!~"^(footway|path|cycleway|steps|pedestrian|platform|construction|proposed|corridor|elevator|bridleway)$"](around:25,${pts.join(',')});out geom;`);
+    for(let d=a;d<=b;d+=40){const q=at(d);pts.push(q.lat.toFixed(5)+','+q.lon.toFixed(5));}
+    const els=await corsiaFetch(`[out:json][timeout:60];way["highway"]["highway"!~"^(footway|path|cycleway|steps|pedestrian|platform|construction|proposed|corridor|elevator|bridleway)$"](around:25,${pts.join(',')});out geom;`);
     if(els){els.forEach(corsiaAdd);CORSIA.st[c]=1;CORSIA.rev++;CORSIA.t=0;}
-    else{CORSIA.err++;if(++CORSIA.tr[c]>=4){CORSIA.st[c]=2;CORSIA.rev++;}CORSIA.t=performance.now()+20000*CORSIA.tr[c];} // riprovo piu' tardi; dopo 4 volte rinuncio (avatar al centro)
+    else{CORSIA.err++;CORSIA.tr[c]++;CORSIA.t=performance.now()+Math.min(120000,15000*CORSIA.tr[c]);} // OpenStreetMap non risponde: riprovo piu' tardi (intanto l'avatar resta al centro)
   }finally{CORSIA.busy=false;}
 }
 // strada OSM piu' vicina al panorama e parallela al percorso; o = metri a destra (+) o a sinistra (-) del suo asse, nel nostro senso di marcia
