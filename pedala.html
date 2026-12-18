@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1240';
+var CICLOAPP_BUILD='2026-12-18-1335';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -711,7 +711,7 @@ function setW(w){if(typeof PM!=='undefined'&&PM&&realLive())return; // con rullo
 // I watt veri restano in watt/wsum/rec: media, TCX e Strava hanno sempre la potenza reale.
 const EBL={eco:{k:0.4,max:100,n:'Eco'},tour:{k:0.8,max:200,n:'Tour'},turbo:{k:1.2,max:300,n:'Turbo'}}; // 17/12/2026: proporzioni come Bosch, più morbide (a 150 W: +60/+120/+180 W)
 const AS={b:false,bp:20,eb:false,lv:'turbo',cap:500,wh:500,used:0,km:0,ast:0,warn:0,usedB:false,usedE:false};
-try{AS.b=localStorage.getItem('rulli.boost')==='1';AS.bp=Math.max(5,Math.min(50,+localStorage.getItem('rulli.boostp')||20));AS.eb=localStorage.getItem('rulli.ebike')==='1';
+try{AS.b=localStorage.getItem('rulli.boost')==='1';AS.bp=Math.max(5,Math.min(100,+localStorage.getItem('rulli.boostp')||20));AS.eb=localStorage.getItem('rulli.ebike')==='1';
   AS.lv=EBL[localStorage.getItem('rulli.eblv')]?localStorage.getItem('rulli.eblv'):'turbo';AS.cap=[400,500,625,750].includes(+localStorage.getItem('rulli.ebcap'))?+localStorage.getItem('rulli.ebcap'):500;}catch(e){}
 AS.wh=AS.cap;
 function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const L=EBL[AS.lv];return Math.min(L.max,watt*L.k);}
@@ -1678,7 +1678,7 @@ try{FTP=+localStorage.getItem('rulli.ftp')||250;M=+localStorage.getItem('rulli.k
 $('ftp').value=FTP;$('kg').value=M;$('bici').value=MB;
 $('bstBtn').addEventListener('click',()=>{AS.b=!AS.b;log(AS.b?'⚡ Boost acceso: '+AS.bp+'% (salite al '+(100-AS.bp)+'%, come Rouvy livello realtà '+(100-AS.bp)+'%)':'⚡ Boost spento');asSave();});
 $('bstM').addEventListener('click',()=>{AS.bp=Math.max(5,AS.bp-5);if(!AS.b)AS.b=true;asSave();});
-$('bstP').addEventListener('click',()=>{AS.bp=Math.min(50,AS.bp+5);if(!AS.b)AS.b=true;asSave();});
+$('bstP').addEventListener('click',()=>{AS.bp=Math.min(100,AS.bp+5);if(!AS.b)AS.b=true;asSave();});
 $('ebBtn').addEventListener('click',()=>{AS.eb=!AS.eb;log(AS.eb?'🔋 E-bike accesa ('+EBL[AS.lv].n+', '+AS.cap+' Wh, bici 15 kg)':'🔋 E-bike spenta');asSave();});
 document.querySelectorAll('#assist .lv button').forEach(b=>b.addEventListener('click',()=>{AS.lv=b.dataset.l;AS.eb=true;log('🔋 Assistenza '+EBL[AS.lv].n);asSave();}));
 const setCap=c=>{const p=AS.wh/AS.cap;AS.cap=c;AS.wh=c*p;$('ebCap').value=c;$('ebCap2').value=c;log('🔋 Batteria '+c+' Wh');asSave();};
