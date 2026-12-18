@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2350';
+var CICLOAPP_BUILD='2026-12-18-2355';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1357,11 +1357,13 @@ if(window.THREE){
   // ---- 18/12/2026: corpo vero (MakeHuman CC0, misure del bike fit) al posto dei pezzi; se non si carica resta quello di prima ----
   let RID=null,AVNEW=true;try{AVNEW=localStorage.getItem('rulli.avcorpo')!=='0';}catch(e){}
   const OLD=[pelvis,torso,chest,...delt,neck,face,...arms.flatMap(a=>[a.ua,a.fa,a.el,a.hn]),...legs.flatMap(l=>[l.th,l.quad,l.kn,l.sn,l.calf])];
-  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0815',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0815',g=>{
+  // 18/12 sera (Max): la figura vecchia non deve comparire nemmeno un attimo mentre arriva quella nuova; torna solo se la nuova non si carica
+  const OLDX=()=>[...OLD,hair,stache,glass,helm].filter(Boolean),avOld=on=>OLDX().forEach(o=>o.visible=on);
+  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){avOld(false);const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0815',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0815',g=>{
     try{RID=CicloAvatar(T,g,cg);lean.add(RID.obj);
       if(!PAPA){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
-      OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});if(RID.caschi)helm.visible=false;log('Avatar: corpo nuovo ('+(PAPA?'Angelo':'Max')+')');}catch(e){RID=null;log('Avatar nuovo non usato: '+e.message);}},
-    undefined,e=>log('Avatar nuovo non caricato: '+((e&&e.message)||e))),undefined,e=>log('Casco non caricato: '+((e&&e.message)||e)));}
+      OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});helm.visible=!RID.caschi;log('Avatar: corpo nuovo ('+(PAPA?'Angelo':'Max')+')');}catch(e){RID=null;avOld(true);log('Avatar nuovo non usato: '+e.message);}},
+    undefined,e=>{avOld(true);log('Avatar nuovo non caricato: '+((e&&e.message)||e));}),undefined,e=>{avOld(true);log('Casco non caricato: '+((e&&e.message)||e));});}
   window.cicloAvatarCorpo=()=>({nuovo:!!RID,lunghezze:RID&&RID.lens});window.__avDbg=()=>{if(!RID)return null;const o={},w=new T.Vector3();RID.obj.updateMatrixWorld(true);const li=new T.Matrix4().copy(lean.matrixWorld).invert();RID.obj.traverse(b=>{if(b.isBone){b.getWorldPosition(w);w.applyMatrix4(li);o[b.name]=[+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3)];}});const P=RID.obj.userData.P;return{ossa:o,mani:P.hands.map(h=>[+h.x.toFixed(3),+h.y.toFixed(3),+h.z.toFixed(3)]),anca:[P.hip.x,P.hip.y,P.hip.z].map(x=>+x.toFixed(3)),spalle:[P.sho.x,P.sho.y,P.sho.z].map(x=>+x.toFixed(3))};};
   const crankArms=[tube(0.013,mRim),tube(0.013,mRim)];
   const ring=new T.Mesh(new T.TorusGeometry(0.11,0.012,10,40),mRim);ring.rotation.y=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
