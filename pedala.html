@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1700';
+var CICLOAPP_BUILD='2026-12-18-1800';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -127,7 +127,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="ctl">
       <div class="w"><button id="wm" aria-label="Meno watt">−</button><input id="ws" type="range" min="50" max="600" step="5" value="200" aria-label="Potenza in watt"><button id="wp" aria-label="Più watt">+</button><span class="d" id="wv">200 W</span></div>
       <button class="go" id="play">Pedala</button><button id="endBtn" title="Termina l’uscita e vedi il riepilogo (Esc)">Termina</button><button id="reset">Da capo</button>
-      <button id="setBtn" aria-expanded="false" aria-controls="drawer">Menu</button><button id="homeBtn" title="Torna all’elenco dei percorsi">Percorsi</button>
+      <button id="homeBtn" title="Esci e torna all’elenco dei percorsi">Esci</button><button id="setBtn" aria-expanded="false" aria-controls="drawer">Menu</button>
     </div>
   </header>
 
@@ -138,33 +138,64 @@ button.go:hover,.strava-btn:hover{animation:none}
   #drawer label.s input,#drawer label.s select{flex:none;width:100%;min-width:0;box-sizing:border-box} /* 17/12: niente caselle alte 150 */
   .fbtn{display:inline-flex;align-items:center;cursor:pointer;font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase}
   #logList{font-size:12px;color:var(--mut);max-height:140px;overflow:auto}
+  #drawer{z-index:900!important;background-color:#141818!important}
+  #drawer .sb{min-height:40px;font-size:15px;padding:4px 12px}
+  #drawer details.adv summary,#mReg summary{cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
+  #drawer .mbox{display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px}
+  #drawer .mbox>b.d{font-size:18px;text-transform:uppercase}
+  #drawer .ml{display:block;font-size:12px;color:var(--mut);margin:4px 0 -2px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+  #drawer .seg{display:flex;border:1px solid #3a4242;border-radius:10px;overflow:hidden}
+  #drawer .seg button{flex:1;border:0;border-radius:0;min-height:40px;padding:4px 6px;font-size:15px;background:#1b1f1f;color:#cfd6d6;transform:none!important;box-shadow:none!important}
+  #drawer .seg button+button{border-left:1px solid #3a4242}
+  #drawer .seg button[aria-pressed=true]{background:var(--primario);color:#fff}
+  #drawer .seg button:hover:not([aria-pressed=true]){background:#2a3030}
+  #drawer .sw{width:100%;justify-content:flex-start;text-align:left;background:#2a2f2f;border-color:#3a4242;color:#cfd6d6}
+  #drawer .sw[aria-pressed=true]{background:#1fae5b;border-color:#1fae5b;color:#fff}
+  #mNote{font-size:14px;color:#ffc400;background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.4);border-radius:8px;padding:6px 10px}
+  #mReg summary{cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
   </style>
   <div id="drawer" class="ov carbon" hidden>
     <h2 class="d">Menu</h2>
-    <div class="row"><button id="menuList" style="flex:1">Elenco percorsi</button><button id="menuExit" style="flex:1">Esci dall’app</button></div>
     <div id="rlBox" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
-      <b class="d" style="font-size:18px;text-transform:uppercase">Sensori</b>
+      <b class="d" style="font-size:18px;text-transform:uppercase">🚴 Sensori</b>
       <button id="rlBtn" class="sb" aria-pressed="false">🚴 Collega rullo</button>
       <button id="pmBtn" class="sb" aria-pressed="false">⚡ Collega pedali (misuratore di potenza)</button>
       <button id="csBtn" class="sb" aria-pressed="false">⟳ Collega sensore di cadenza</button>
       <button id="hrBtn" class="sb" aria-pressed="false">♥ Collega fascia cardio</button>
       <div id="rlInfo" style="font-size:13px;color:var(--mut)">Non collegato · potenza simulata (frecce ↑ ↓)</div>
       <div id="srcInfo" style="font-size:13px;color:var(--mut)"></div>
+      <details class="adv"><summary>Impostazioni dei sensori</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="row"><label class="s">Watt da<select id="wSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option></select></label><label class="s">Cadenza da<select id="cSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option><option value="cs">Sensore di cadenza</option></select></label></div>
       <div class="row"><label class="s" style="flex:1">Tipo di rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
       <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
       <div class="row"><button id="rlMode" style="flex:1">Modalità: pendenza del percorso</button></div>
+      </div></details>
     </div>
-    <div class="row"><select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
-      <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label></div>
-    <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
-    <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
-    <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn" hidden>Buchi: satellite</button><button id="fqBtn" hidden title="Foto grandi (2048 px) o leggere (1024 px). Automatico: leggere quando vai forte o se il PC fatica">Foto: automatiche</button></div>
-    <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
-    <div class="row"><button id="scBtn" style="flex:1" title="Salva sul PC le foto di tutto il percorso: la prossima volta partono subito">⬇ Scarica il percorso sul PC</button></div>
-    <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
-    <div><b>Registro</b><div id="logList"></div></div>
+    <div class="mbox"><b class="d">👁 Come lo vedi?</b>
+      <div class="seg" id="mVista"><button data-v="foto">📷 Foto</button><button data-v="sat">🛰 Satellite</button><button data-v="3d">🏔 3D</button></div>
+      <div id="mFotoOpt"><span class="ml">Dove mancano le foto</span><div class="seg" id="mBuchi"><button data-b="sat">🛰 Satellite</button><button data-b="3d">🏔 3D</button></div>
+      <span class="ml">Qualità delle foto</span><div class="seg" id="mFq"><button data-q="auto">Automatica</button><button data-q="big">Grandi</button><button data-q="small">Leggere</button></div></div>
+    </div>
+    <div class="mbox"><b class="d">🧍 Avatar</b>
+      <div class="seg" id="mAv"><button data-a="auto">Automatico</button><button data-a="max">Max</button><button data-a="papa">Angelo</button></div>
+      <button id="avBtn" class="sw" aria-pressed="true">Avatar: sì</button>
+    </div>
+    <div class="mbox"><b class="d">⚙ Pedalata</b>
+      <button id="frBtn" class="sw" aria-pressed="true">Frenata in curva: sì</button>
+      <button id="autoBtn" class="sw" aria-pressed="true">Partenza e pausa automatiche: sì</button>
+      <button id="scBtn" title="Salva sul PC le foto di tutto il percorso: la prossima volta partono subito">⬇ Scarica il percorso sul PC</button>
+    </div>
+    <div id="mNote" hidden></div>
+    <details id="mReg"><summary>Registro</summary><div id="logList"></div></details>
+    <div id="drawerOld" hidden>
+      <button id="menuList">Elenco percorsi</button><button id="menuExit">Esci dall’app</button>
+      <select id="src" aria-label="Fonte immagini"><option value="auto">Fonte: automatica</option><option value="panoramax">Panoramax</option><option value="mapillary">Mapillary</option><option value="google">Google Street View</option></select>
+      <label class="fbtn">Carica chiavi.txt<input id="keyFile" type="file" accept=".txt,text/plain" hidden></label>
+      <input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google">
+      <input id="rname" maxlength="14"><input id="ftp" type="number" min="100" max="500"><input id="kg" type="number" min="40" max="130"><input id="bici" type="number" min="5" max="25" step="0.1">
+      <select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select>
+      <button id="load">Cerca foto</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn">Buchi: satellite</button><button id="fqBtn">Foto: automatiche</button>
+    </div>
   </div>
 
   <style>
@@ -244,7 +275,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div id="race" class="ov" aria-live="polite"><div id="segC" class="carbon" hidden></div><div id="climbC" class="carbon" hidden></div></div>
   <div id="cd" class="ov" hidden aria-live="assertive"></div>
   <div id="brk" class="ov" aria-hidden="true"><div class="t">FRENO <span>· curva</span><em id="brkL"></em></div><div class="bar"><i id="brkB"></i></div></div>
-  <div id="msg" class="ov carbon">Apri <b>Menu</b> → <b>Carica chiavi.txt</b> → <b>Cerca foto</b>.<br>Poi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
+  <div id="msg" class="ov carbon">Premi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
   <div id="fin" class="ov carbon" hidden></div>
   <div id="buf" class="ov carbon" hidden role="status"><span class="spin"></span> Carico le immagini del percorso…</div>
 
@@ -1343,8 +1374,8 @@ if(window.THREE){
   $('avWho').textContent=avWhoTxt();
   $('avWho').addEventListener('click',()=>{if(running){log('La figura dell’avatar si cambia a bici ferma');return;}
     let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}k={auto:'max',max:'papa',papa:'auto'}[k]||'auto';
-    try{localStorage.setItem('rulli.avatar',k);}catch(e){}location.reload();});
-  $('avBtn').addEventListener('click',()=>{on=!on;avTick.on=on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',on);});
+    try{localStorage.setItem('rulli.avatar',k);}catch(e){}if(typeof ricarica==='function')ricarica();else location.reload();});
+  $('avBtn').addEventListener('click',()=>{on=!on;avTick.on=on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',String(on));});
 }else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';avFront=false;}
 // ---------- Schermo sempre acceso (Wake Lock) mentre si pedala ----------
 let wakeLock=null,wakeBusy=false;
@@ -1793,12 +1824,38 @@ let V3D=VISTA==='3d';const VNOME={foto:'foto',sat:'satellite',['3d']:'3D'};
 // dove mancano le foto (solo con la vista foto): satellite inclinato o 3D (rulli.buchi)
 let BUCHI='sat';try{BUCHI=localStorage.getItem('rulli.buchi')==='3d'?'3d':'sat';}catch(e){}
 G3D=VISTA==='foto'&&BUCHI==='3d';
+// ---------- Cambio di vista o di figura (18/12/2026): si ricarica la pagina ma si riparte da dove eri ----------
+const RIPK='cicloapp.riprendi';
+function ricarica(){try{const o={href:location.href,t:Date.now(),dist};
+    if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
+      AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
+      arch:!!(archT0&&recT0&&archT0===recT0)});
+    sessionStorage.setItem(RIPK,JSON.stringify(o));}catch(e){}location.reload();}
+(function(){let o=null;try{o=JSON.parse(sessionStorage.getItem(RIPK)||'null');sessionStorage.removeItem(RIPK);}catch(e){}
+  if(!o||o.href!==location.href||Date.now()-o.t>180000)return;
+  dist=Math.max(0,Math.min(LEN-0.5,+o.dist||0));hs=null;if(dist>=1)avFront=false;
+  if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
+    [npB,npBt,npR,npS,np4,npN]=o.np;Object.assign(AS,o.AS);segRes.length=0;(o.segRes||[]).forEach(r=>segRes.push(Object.assign(r,{aiu:new Set(r.aiu||[])})));
+    if(o.arch)archT0=recT0;}
+  segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');})();
+// menu: pulsanti a scelta per vista, buchi, qualità foto e figura dell'avatar
+function mNote(t){const n=$('mNote');n.textContent=t;n.hidden=!t;clearTimeout(mNote.t);if(t)mNote.t=setTimeout(()=>n.hidden=true,4000);}
+function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)));}
+function mDraw(){mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}mSeg('mAv','a',k);
+  $('mFotoOpt').hidden=VISTA!=='foto';const w=avWho()==='papa'?'Angelo':'Max';document.querySelector('#mAv [data-a=auto]').textContent='Auto ('+w+')';}
+function mFermo(){if(running){mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
+document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v===VISTA||!mFermo())return;try{localStorage.setItem('rulli.vista',v);}catch(e){}ricarica();}));
+document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;try{localStorage.setItem('rulli.buchi',v);}catch(e){}ricarica();}));
+document.querySelectorAll('#mFq button').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.q;for(let k=0;k<3&&FQ!==q;k++)$('fqBtn').click();mDraw();}));
+document.querySelectorAll('#mAv button').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.a;let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}if(a===k||!mFermo())return;
+  try{localStorage.setItem('rulli.avatar',a);}catch(e){}ricarica();}));
+mDraw();
 $('buchiBtn').hidden=VISTA!=='foto';$('fqBtn').hidden=VISTA!=='foto';$('fqBtn').textContent='Foto: '+FQN[FQ];
 $('fqBtn').addEventListener('click',()=>{FQ={auto:'big',big:'small',small:'auto'}[FQ];try{localStorage.setItem('rulli.fotoq',FQ);}catch(e){}$('fqBtn').textContent='Foto: '+FQN[FQ];log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
   if(FQ!=='auto')for(const q of photos)if(q.img&&q.s>dist+30&&!!q.small!==(FQ==='small')){q.img.src='';q.img=null;q.ready=false;}lzT=0;});$('buchiBtn').textContent='Buchi: '+(BUCHI==='3d'?'3D':'satellite');
-$('buchiBtn').addEventListener('click',()=>{if(running){log('Si cambia a bici ferma');return;}try{localStorage.setItem('rulli.buchi',BUCHI==='3d'?'sat':'3d');}catch(e){}location.reload();});
+$('buchiBtn').addEventListener('click',()=>{if(running){log('Si cambia a bici ferma');return;}try{localStorage.setItem('rulli.buchi',BUCHI==='3d'?'sat':'3d');}catch(e){}ricarica();});
 $('v3dBtn').textContent='Vista: '+VNOME[VISTA];
-$('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a bici ferma');return;}const nx={foto:'sat',sat:'3d',['3d']:'foto'}[VISTA];try{localStorage.setItem('rulli.vista',nx);}catch(e){}location.reload();});
+$('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a bici ferma');return;}const nx={foto:'sat',sat:'3d',['3d']:'foto'}[VISTA];try{localStorage.setItem('rulli.vista',nx);}catch(e){}ricarica();});
 function start3D(overlay){if(!window.Ciclo3D||!window.THREE){log('3D non disponibile: torno alle foto');V3D=false;G3D=false;return false;}
   if(!overlay)['cv','gsv','nav'].forEach(id=>$(id).style.display='none');$('w3d').style.display='block';if(overlay)$('w3d').style.opacity=0;
   const st=overlay?(t=>{if(t)log(t);}):(t=>{if(t){$('msg').hidden=false;$('msg').textContent=t;}else $('msg').hidden=true;});
@@ -1813,7 +1870,7 @@ setTimeout(async()=>{
     $('msg').hidden=false;$('msg').textContent='Prendo le chiavi delle foto…';
     try{const k=await CicloStrava.chiavi();$('mlyTok').value=k.mapillary;$('gKey').value=k.google;log('Chiavi delle foto ricevute dal ponte Strava');}catch(e){log('Chiavi dal ponte non ricevute: '+e.message);}}
   if(ha()){$('msg').hidden=false;autoSearch();}
-  else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale,<br>oppure apri <b>Menu</b> → <b>Carica chiavi.txt</b>.';}},400);
+  else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale.';}},400);
 }
 </script>
 <script>/* avvio: leggo il percorso scelto (IndexedDB), poi faccio partire il programma */
