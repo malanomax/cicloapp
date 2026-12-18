@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0910-prova';
+var CICLOAPP_BUILD='2026-12-18-0920-prova';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -356,7 +356,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 </style>
   <div id="pw" class="ov sh">
     <div id="sens" aria-label="Sensori Bluetooth"><button id="snRl" class="sn" title="Rullo: clic per collegare">🚴 Rullo</button><button id="snPm" class="sn" title="Misuratore di potenza (pedali/pedivella): clic per collegare">⚡ Pedali</button><button id="snCs" class="sn" hidden>⟳ Cadenza</button><button id="snHr" class="sn" title="Fascia cardio: clic per collegare">♥ Cardio</button></div>
-    <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="pwA">—</span><span class="al">W medi</span></span></div>
+    <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span><span class="avs" title="Watt normalizzati (NP) dell’uscita: tengono conto dei cambi di ritmo"><span class="an d" id="pwA">—</span><span class="al">NP</span></span></div>
     <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
     <div id="zl"><span class="d" id="pwZ" style="font-size:18px">Z2</span><span><b id="pwK">2,5</b> W/kg <small style="opacity:.75">· media 3"</small></span></div>
     <div id="stats"><div class="st"><div class="sv"><b class="d" id="vv">0,0</b><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="vA">—</span><span class="al">media</span></span></div><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div></div>
@@ -727,7 +727,7 @@ function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(
   v=Math.max(0,v+F/(MT+2)*dt);if(VPROVA>0)v=VPROVA/3.6;
   let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
   const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
-  dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
+  dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;npTick(watt,dt);if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
 const fmtT=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const it=(x,n=1)=>x.toFixed(n).replace('.',',');
 
@@ -788,7 +788,7 @@ const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
 // ---------- Corsia dell'avatar sui panorami Google (18/12/2026) ----------
 // La macchina di Google guida a destra: se ha scattato nel senso opposto al nostro, la fotocamera era nella corsia di sinistra.
 // Si sposta l'avatar SOLO sulle strade larghe a due corsie (OpenStreetMap); sulle strette e nel dubbio resta al centro.
-const CORSIA={LARGA:2.4,CH:10000,cell:50,grid:new Map(),ids:new Set(),st:new Uint8Array(Math.floor(LEN/10000)+1),tr:new Uint16Array(Math.floor(LEN/10000)+1),busy:false,t:0,rev:0,vie:0,err:0};
+const CORSIA={LARGA:1.6,CH:10000,cell:50,grid:new Map(),ids:new Set(),st:new Uint8Array(Math.floor(LEN/10000)+1),tr:new Uint16Array(Math.floor(LEN/10000)+1),busy:false,t:0,rev:0,vie:0,err:0};
 const CKX=R*Math.PI/180*Math.cos(rad(RAW[0][1])),CKY=R*Math.PI/180; // gradi -> metri (piano locale)
 const CORSIA_SRV=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 function corsiaTipo(t){ // 'L' due corsie, 'N' stretta, 'U' incerta (decide la misura), 'O' senso unico
@@ -950,6 +950,11 @@ function asUi(){const now=performance.now();if(now-asT<250)return;asT=now;
   if(AS.wh<=0)rest='Batteria scarica';else if(cons>1){const h=AS.wh/cons,km=h*v*3.6;rest='≈ '+(h>=1?Math.floor(h)+'h'+String(Math.round(h%1*60)).padStart(2,'0'):Math.round(h*60)+' min')+(v>0.5?' · '+Math.round(km)+' km':'');}else rest=running?'motore fermo':'pronta';
   $('batRest').textContent=rest;$('ebW').textContent='+'+Math.round(AS.ast)+' W';}
 function asSave(){try{localStorage.setItem('rulli.boost',AS.b?'1':'0');localStorage.setItem('rulli.boostp',AS.bp);localStorage.setItem('rulli.ebike',AS.eb?'1':'0');localStorage.setItem('rulli.eblv',AS.lv);localStorage.setItem('rulli.ebcap',AS.cap);}catch(e){}asT=0;asUi();}
+// NP (potenza normalizzata): medie mobili di 30" dei watt al secondo, alla quarta, media, radice quarta
+let npB=0,npBt=0,npR=[],npS=0,np4=0,npN=0;function npTick(w,dt){npB+=w*dt;npBt+=dt;while(npBt>=1){const x=npB/npBt;npR.push(x);npS+=x;if(npR.length>30)npS-=npR.shift();if(npR.length===30){np4+=Math.pow(npS/30,4);npN++;}npB=x*(npBt-1);npBt-=1;}}
+function npReset(){npB=0;npBt=0;npR=[];npS=0;np4=0;npN=0;}
+function npVal(){return npN>0?Math.pow(np4/npN,0.25):(time>0?wsum/time:0);}
+window.cicloNP=()=>({np:Math.round(npVal()),media:time>0?Math.round(wsum/time):0,secondi_conteggiati:npN});
 const W3=[];let W3t=0;function w3(){const now=performance.now();if(now-W3t>=100){W3t=now;W3.push([now,watt]);}while(W3.length>1&&now-W3[0][0]>3000)W3.shift();return W3.length?W3.reduce((s,q)=>s+q[1],0)/W3.length:watt;}
 window.cicloW3=()=>({watt_istantanei:Math.round(watt),media_3s:Math.round(w3()),campioni:W3.length});
 function ui(){hrUi();
@@ -957,7 +962,7 @@ function ui(){hrUi();
   $('pwV').textContent=Math.round(w3v);$('pwK').textContent=it(w3v/M,1);$('pwZ').textContent=z[1];
   document.documentElement.style.setProperty('--zone',z[2]);
   const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
-  $('pwA').textContent=time>0?Math.round(wsum/time):'—';$('vA').textContent=time>0?it(rideDist/time*3.6):'—';$('hrA').textContent=hrT>0?Math.round(hrSum/hrT):'—';
+  $('pwA').textContent=time>0?Math.round(npVal()):'—';$('vA').textContent=time>0?it(rideDist/time*3.6):'—';$('hrA').textContent=hrT>0?Math.round(hrSum/hrT):'—';
   $('vv').textContent=it(v*3.6);
   {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
@@ -1645,8 +1650,8 @@ requestAnimationFrame(loop);
 $('ws').addEventListener('input',e=>wsIn(+e.target.value));
 $('wm').addEventListener('click',()=>adj(-1));$('wp').addEventListener('click',()=>adj(1));
 $('play').addEventListener('click',()=>{if(photoBusy&&!running&&!LONG){startWhenReady=!startWhenReady;$('play').textContent=startWhenReady?'Attendo foto…':'Pedala';$('msg').hidden=false;$('msg').innerHTML=startWhenReady?'Sto cercando le foto del percorso:<br><b>parto appena sono pronte</b>.':'Cerco le foto lungo il percorso…';return;}
-  $('msg').hidden=true;if(dist>=LEN){dist=0;time=0;v=0;wsum=0;rideDist=0;recT0=null;rec=[];$('fin').hidden=true;}running=!running;$('play').textContent=running?'Pausa':'Pedala';if(running)avStart();wakeSync();});
-function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));segReset(!keep);if(!keep&&dist<1&&window.THREE)avFront=true;hs=null;if(typeof lzT!=='undefined')lzT=0;holdSince=0;$('fin').hidden=true;if(!keep){time=0;wsum=0;v=0;rideDist=0;hrSum=0;hrT=0;recT0=null;rec=[];AS.wh=AS.cap;AS.used=0;AS.km=0;AS.warn=0;AS.usedB=false;AS.usedE=false;}}
+  $('msg').hidden=true;if(dist>=LEN){dist=0;time=0;v=0;wsum=0;npReset();rideDist=0;recT0=null;rec=[];$('fin').hidden=true;}running=!running;$('play').textContent=running?'Pausa':'Pedala';if(running)avStart();wakeSync();});
+function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));segReset(!keep);if(!keep&&dist<1&&window.THREE)avFront=true;hs=null;if(typeof lzT!=='undefined')lzT=0;holdSince=0;$('fin').hidden=true;if(!keep){time=0;wsum=0;npReset();v=0;rideDist=0;hrSum=0;hrT=0;recT0=null;rec=[];AS.wh=AS.cap;AS.used=0;AS.km=0;AS.warn=0;AS.usedB=false;AS.usedE=false;}}
 $('reset').addEventListener('click',()=>{seekTo(0);running=false;$('play').textContent='Pedala';});
 // Spostarsi sul percorso solo a bici ferma (prima di partire o in pausa): il salto diventa un punto solo
 // nella registrazione e su Strava compare come una linea dritta. Mentre si pedala avvisa e non sposta.
