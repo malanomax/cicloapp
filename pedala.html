@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1900';
+var CICLOAPP_BUILD='2026-12-18-1910';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -90,7 +90,8 @@ button.go:hover,.strava-btn:hover{animation:none}
 .sn .bat{font-size:.82em;opacity:.85;margin-left:2px}.sn .bat.low{background:#d6232b;color:#fff;opacity:1;border-radius:6px;padding:0 4px}
 #w3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none}
 #nav{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;z-index:1;background:linear-gradient(#9fb6c9,#cfd9df 38%,#3b4a35 39%);transition:opacity .25s}
-#navIn{position:absolute;left:-110%;top:-150%;width:320%;height:320%;transform-origin:50% 50%;will-change:transform} /* 18/12: più grande, il centro scende sotto le ruote dell'avatar */
+#navIn{position:absolute;left:calc(50% - 140vmax);top:calc(50% - 140vmax);width:280vmax;height:280vmax;transform-origin:50% 50%;will-change:transform} /* 18/12: quadrata e grande: copre lo schermo in qualunque direzione di marcia */
+#navFog{position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;background:linear-gradient(#a9bccb 0%,#c3d0d8 55%,rgba(207,217,223,0) 100%)}
 #navIn .leaflet-container{background:#3b4a35}
 #navTag{position:absolute;left:50%;top:calc(var(--topH,58px) + 70px);transform:translateX(-50%);background:rgba(17,20,20,.78);color:#fff;font:700 13px Muli,sans-serif;padding:5px 12px;border-radius:14px}
 #view::after{content:"";position:absolute;inset:auto 0 0 0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:5;pointer-events:none}
@@ -108,7 +109,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #play{min-width:110px}
 </style>
 <main id="view">
-  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="w3d" aria-label="Mondo 3D"></canvas><canvas id="av" aria-label="Avatar ciclista"></canvas>
+  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navFog"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="w3d" aria-label="Mondo 3D"></canvas><canvas id="av" aria-label="Avatar ciclista"></canvas>
 
   <style>
   #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
@@ -979,7 +980,8 @@ function render(){
    if((nw>0.01||(LONG&&(photos.length||mode==='google')))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
      // 18/12/2026: il punto in cui pedali va sotto le ruote dell'avatar (prima restava a metà schermo)
      let tx=0,ty=0;if(AVGP&&now-AVGP.t<1000){const nr=nv.getBoundingClientRect(),ni=$('navIn');tx=AVGP.x-(nr.left+ni.offsetLeft+ni.offsetWidth/2);ty=AVGP.y-(nr.top+ni.offsetTop+ni.offsetHeight/2);}
-     $('navIn').style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
+     $('navIn').style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;
+     {const fy=(AVGP&&now-AVGP.t<1000?AVGP.y-nv.getBoundingClientRect().top:nv.clientHeight*0.5)-0.62*Math.min(nv.clientHeight,900);$('navFog').style.height=Math.max(0,fy).toFixed(0)+'px';}}} // foschia all'orizzonte: copre il bordo della mappa
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
