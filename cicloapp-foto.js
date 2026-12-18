@@ -8,7 +8,7 @@
    Usato da index.html (partenza: simbolo, percentuale, cancella) e pedala.html (usa e salva le foto). */
 (function(){
   'use strict';
-  var DB = 'cicloapp-foto', LIMITE = 3e9;
+  var DB = 'cicloapp-foto', LIMITE = 20e9; // 18/12: 20 GB (Max: spazio non è un problema)
   var dbP = null;
   function db(){
     if (dbP) return dbP;
