@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1710';
+var CICLOAPP_BUILD='2026-12-18-1720';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -295,6 +295,7 @@ button:not(:disabled):not(.item):not(.sg):active{transform:scale(.95)!important;
 /* righe dei segmenti ⭐: ferme (niente salto né ingrandimento), solo il bordo giallo */
 #segBox .sg,#segBox .sg:hover,#segBox .sg:active{transform:none!important;box-shadow:none!important;animation:none!important;transition:border-color .15s,opacity .15s}
 #segBox .sg:hover{border-color:#ffc400!important}
+#det,#det *{overflow-anchor:none}
 #list.rows .itemw .del:active{transform:translateY(-50%) scale(.9)!important}
 /* Bottoni principali: alone che pulsa e riflesso che passa */
 button.go,.strava-btn{overflow:hidden}
@@ -842,20 +843,22 @@ async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('de
 
 // ---------- Segmenti preferiti (⭐) di Strava nel percorso ----------
 const fmtT=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):m+':'+String(s).padStart(2,'0');};
-async function loadSegs(x,force){SEGS=[];const box=$('segBox');box.hidden=false;
+async function loadSegs(x,force){SEGS=[];const box=$('segBox');box.hidden=false;box._mh=0;box.style.minHeight='';
   if(!CicloStrava.stato()){box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Collegati a Strava per vedere i tuoi segmenti preferiti in questo percorso.</span></div>';return;}
   box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note"><span class="spin"></span> Cerco i tuoi segmenti preferiti…</span></div>';
   let list;try{list=await CicloStrava.stellati(force);}catch(e){if(sel!==x)return;box.innerHTML=`<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Non riesco a leggerli: ${esc(e.message)}</span><button type="button" class="rf" id="segRf">↻ Riprova</button></div>`;$('segRf').onclick=()=>loadSegs(x,true);return;}
   if(sel!==x||!T)return;SEGS=CicloStrava.nelPercorso(T,list);SEGON=new Set(SEGS.map((_,i)=>i));drawSegs();drawTratto();}
 function segsIn(a,b){return SEGS.filter((s,i)=>SEGON.has(i)&&s.da>=a-5&&s.a<=b+5);}
 // segmento con la spunta che parte prima e lo contiene (in pedalata conta solo il primo che parte, come Garmin)
+function segDentro(i){const s=SEGS[i];for(let j=0;j<SEGS.length;j++){if(j===i)continue;const q=SEGS[j];if(q.da<=s.da&&q.a>s.da&&(q.da<s.da||j<i))return q;}return null;}
 function segSopra(i){const s=SEGS[i];for(let j=0;j<SEGS.length;j++){if(j===i||!SEGON.has(j))continue;const q=SEGS[j];if(q.da<=s.da&&q.a>s.da&&(q.da<s.da||j<i))return q;}return null;}
 function drawSegs(){const box=$('segBox');if(!SEGS.length){box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Nessun segmento preferito in questo percorso. Su Strava metti la ⭐ ai segmenti che vuoi cronometrare.</span><button type="button" class="rf" id="segRf" title="Rileggi i segmenti da Strava">↻</button></div>';$('segRf').onclick=()=>loadSegs(sel,true);return;}
   const[a,b]=tratto(),n=segsIn(a,b).length;
-  box.innerHTML=`<div class="h"><b class="d">⭐ ${SEGS.length} segment${SEGS.length>1?'i':'o'} preferit${SEGS.length>1?'i':'o'}</b><span class="note">${n?`<b>${n}</b> in pedalata con cronometro e confronto col PR. Togli la spunta a quelli che non vuoi.`:'Nessun segmento in pedalata: metti la spunta a quelli che vuoi.'}</span><button type="button" class="rf" id="segRf" title="Rileggi i segmenti da Strava">↻</button>${SEGS.length>1?'<span class="tn"><button type="button" id="segAll">✓ Tutti</button><button type="button" id="segNone">Nessuno</button></span>':''}</div>`+
-   SEGS.map((s,i)=>{const on=SEGON.has(i),dentro=s.da>=a-5&&s.a<=b+5,ov=on&&dentro?segSopra(i):null;return`<button type="button" class="sg${on?'':' off'}" data-i="${i}" role="checkbox" aria-checked="${on}"><i class="ck">✓</i><b>${esc(s.nome)}</b><span>dal km ${it(s.da/1000)} · ${s.len<1000?Math.round(s.len)+' m':it(s.len/1000,2)+' km'} · ${it(s.avg||0)}%${s.max?' (max '+it(s.max)+'%)':''}${s.pr?' · PR '+fmtT(s.pr):''}</span>${ov?`<small class="ov">⚠ è dentro «${esc(ov.nome)}»: in pedalata parte solo quello. Togli la spunta a «${esc(ov.nome)}» per cronometrare questo.</small>`:''}<em class="${on&&dentro?'':'out'}">${!dentro?'fuori dal tratto':on?'in pedalata':'escluso'}</em></button>`;}).join('');
+  box.innerHTML=`<div class="h"><b class="d">⭐ ${SEGS.length} segment${SEGS.length>1?'i':'o'} preferit${SEGS.length>1?'i':'o'}</b><span class="note"><b>${n}</b> di ${SEGS.length} in pedalata con cronometro e confronto col PR. Tocca un segmento per togliere o rimettere la spunta.</span><button type="button" class="rf" id="segRf" title="Rileggi i segmenti da Strava">↻</button>${SEGS.length>1?'<span class="tn"><button type="button" id="segAll">✓ Tutti</button><button type="button" id="segNone">Nessuno</button></span>':''}</div>`+
+   SEGS.map((s,i)=>{const on=SEGON.has(i),dentro=s.da>=a-5&&s.a<=b+5,ov=segDentro(i),ovOn=ov&&SEGON.has(SEGS.indexOf(ov));return`<button type="button" class="sg${on?'':' off'}" data-i="${i}" role="checkbox" aria-checked="${on}"><i class="ck">✓</i><b>${esc(s.nome)}</b><span>dal km ${it(s.da/1000)} · ${s.len<1000?Math.round(s.len)+' m':it(s.len/1000,2)+' km'} · ${it(s.avg||0)}%${s.max?' (max '+it(s.max)+'%)':''}${s.pr?' · PR '+fmtT(s.pr):''}</span>${ov?`<small class="ov"${ovOn&&on?'':' style="color:var(--mut)"'}>${ovOn&&on?`⚠ è dentro «${esc(ov.nome)}»: in pedalata parte solo quello. Togli la spunta a «${esc(ov.nome)}» per cronometrare questo.`:`ℹ è dentro «${esc(ov.nome)}»: con «${esc(ov.nome)}» spuntato in pedalata parte solo quello, senza viene cronometrato questo.`}</small>`:''}<em class="${on&&dentro?'':'out'}">${!dentro?'fuori dal tratto':on?'in pedalata':'escluso'}</em></button>`;}).join('');
   $('segRf').onclick=()=>loadSegs(sel,true);
   box.querySelectorAll('.sg').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;if(SEGON.has(i))SEGON.delete(i);else SEGON.add(i);drawTratto();});
+  box.style.minHeight='';const hh=Math.max(box._mh||0,box.offsetHeight);box._mh=hh;box.style.minHeight=hh+'px';
   if($('segAll'))$('segAll').onclick=()=>{SEGON=new Set(SEGS.map((_,i)=>i));drawTratto();};
   if($('segNone'))$('segNone').onclick=()=>{SEGON=new Set();drawTratto();};}
 // sceglie il tratto in modo da comprendere il segmento, con 200 m prima per prendere il ritmo
