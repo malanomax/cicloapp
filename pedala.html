@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1630';
+var CICLOAPP_BUILD='2026-12-18-1700';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -214,6 +214,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #climbC .bar i{background:var(--primario)}
   #race svg{width:100%;height:60px;display:block;margin-top:6px}
   #segC.res{border-left-color:#5fe08a}
+  #segC .aiu{display:inline-block;margin:2px 0 4px;padding:1px 8px;border-radius:10px;background:rgba(255,196,0,.18);color:#ffc400;font-size:13px;font-weight:700}
   /* 17/12/2026: se le schede segmento/salita arrivano sui watt si stringono da sole (classi f1, f2, f3) */
   #race.f1{gap:6px}#race.f1>div{padding:7px 12px}#race.f1 .big{font-size:34px}#race.f1 .dl{font-size:19px}#race.f1 .m{font-size:13px}#race.f1 svg{height:34px;margin-top:4px}
   #race.f2 svg{display:none}#race.f2 .bar{margin-top:4px}
@@ -775,6 +776,9 @@ function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const L=EBL[AS.lv];retu
 function potenza(){return watt+AS.ast;} // quella che muove la bici (il Boost ora agisce sulla pendenza)
 function bstGr(g){return g>0&&AS.b?g*(1-AS.bp/100):g;} // pendenza con il Boost (solo in salita)
 function aiuto(){return AS.b||(AS.eb&&AS.wh>0);}
+// etichette degli aiuti accesi adesso (per i segmenti: il confronto col PR si mostra sempre, con l'etichetta)
+function aiutoEt(){const o=[];if(AS.b)o.push('⚡ Boost '+AS.bp+'%');if(AS.eb&&AS.wh>0)o.push('🔋 E-bike '+EBL[AS.lv].n);return o;}
+function segAiu(set){return set&&set.size?`<small class="aiu">${[...set].join(' · ')}</small>`:'';}
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
 function trainerGrade(){const gr=bstGr(gradeAt(dist));if(gr<=0||!(AS.eb&&AS.wh>0))return gr;const P=Math.max(1,AS.ast+watt);return gr*watt/P;}
 let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a '+VPROVA+' km/h':'velocità libera';};
@@ -1049,7 +1053,7 @@ function asTxt(html){const a=[];
 // non partner di aggiungere foto, quindi a fine uscita si scaricano e si trascinano nell'attività (anche dal telefono). ----------
 function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
-  $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}</span></div>`).join('')}</div>`:''}
+  $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}${r.aiu&&r.aiu.size?` <small style="color:#ffc400">${[...r.aiu].join(' · ')}</small>`:''}</span></div>`).join('')}</div>`:''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02">Salva su Strava</button>':''}<button id="finHome">Elenco percorsi</button></div>
   <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
   $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});
@@ -1670,9 +1674,9 @@ let segAct=null,segLast=null,prevDist=0,raceT=0;const segRes=[];
 function beep(f=880,ms=160){try{const A=beep.a||(beep.a=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.value=0.08;o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+ms/1000);}catch(e){}}
 function segTick(){
   if(segAct){const q=segAct.s;if(dist>=q.a){const t=time-(dist-q.a)/Math.max(v,1)-segAct.t0,w=(wsum-segAct.w0)/Math.max(1,time-segAct.t0);
-      const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,pr:q.pr||null,delta:q.pr&&!ai?t-q.pr:null,aiuto:ai};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
+      aiutoEt().forEach(x=>segAct.aiu.add(x));const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,pr:q.pr||null,delta:q.pr?t-q.pr:null,aiuto:ai,aiu:new Set(segAct.aiu)};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
       log('⭐ '+q.nome+': '+fmtS(t)+' · '+Math.round(w)+' W'+(r.delta!=null?' · '+fmtDelta(r.delta)+' sul PR':''));beep(r.delta!=null&&r.delta<0?1320:988,260);}}
-  else for(const q of SEGS)if(prevDist<=q.da&&dist>q.da){segAct={s:q,t0:time-(dist-q.da)/Math.max(v,1),w0:wsum,aiuto:aiuto()};segLast=null;beep(660,180);log('⭐ Inizio segmento: '+q.nome);break;}
+  else for(const q of SEGS)if(prevDist<=q.da&&dist>q.da){segAct={s:q,t0:time-(dist-q.da)/Math.max(v,1),w0:wsum,aiuto:aiuto(),aiu:new Set(aiutoEt())};segLast=null;beep(660,180);log('⭐ Inizio segmento: '+q.nome);break;}
   prevDist=dist;}
 function segReset(all){segAct=null;prevDist=dist;if(all){segRes.length=0;segLast=null;}}
 function climbSvg(c){const W=300,H=60,a=c.a,b=c.b;let lo=1e9,hi=-1e9;for(let d=a;d<=b;d+=5){lo=Math.min(lo,sm[d]);hi=Math.max(hi,sm[d]);}hi=Math.max(hi,lo+5);
@@ -1684,11 +1688,11 @@ function raceUi(){const now=performance.now();if(now-raceT<200)return;raceT=now;
   // segmento
   const sc=$('segC');let h='';sc.classList.remove('res');
   if(segAct){const q=segAct.s,el=time-segAct.t0,done=Math.max(0,dist-q.da),fr=Math.min(1,done/(q.a-q.da)),w=(wsum-segAct.w0)/Math.max(1,el);
-    if(aiuto())segAct.aiuto=true;const dl=q.pr&&done>30&&!segAct.aiuto?el-q.pr*fr:null;
-    h=`<div class="k">⭐ Segmento in corso</div><div class="n">${esc(q.nome)}</div><div class="row2"><span class="big">${fmtS(el)}</span>${dl!=null?`<span class="dl ${dl>0?'up':'dn'}">${fmtDelta(dl)}<small style="font-size:13px"> sul PR</small></span>`:''}</div>
+    if(aiuto())segAct.aiuto=true;aiutoEt().forEach(x=>segAct.aiu.add(x));const dl=q.pr&&done>30?el-q.pr*fr:null;
+    h=`<div class="k">⭐ Segmento in corso</div><div class="n">${esc(q.nome)}</div><div class="row2"><span class="big">${fmtS(el)}</span>${dl!=null?`<span class="dl ${dl>0?'up':'dn'}">${fmtDelta(dl)}<small style="font-size:13px"> sul PR</small></span>`:''}</div>${segAiu(segAct.aiu)}
      <div class="m">mancano <b>${fmtD(Math.max(0,q.a-dist))}</b> · media <b>${Math.round(w)} W</b> · <b>${it(w/M,2)}</b> W/kg${q.pr?' · PR '+fmtS(q.pr):''}</div><div class="bar"><i style="width:${(fr*100).toFixed(1)}%"></i></div>`;}
   else if(segLast&&now<segLast.until){const r=segLast.r;sc.classList.add('res');
-    h=`<div class="k" style="color:#5fe08a">⭐ Segmento finito</div><div class="n">${esc(r.nome)}</div><div class="row2"><span class="big">${fmtS(r.t)}</span>${r.delta!=null?`<span class="dl ${r.delta>0?'up':'dn'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}<small style="font-size:13px"> sul PR</small></span>`:''}</div><div class="m"><b>${Math.round(r.w)} W</b> · <b>${it(r.wkg,2)}</b> W/kg${r.pr?' · PR '+fmtS(r.pr):''}</div>`;}
+    h=`<div class="k" style="color:#5fe08a">⭐ Segmento finito</div><div class="n">${esc(r.nome)}</div><div class="row2"><span class="big">${fmtS(r.t)}</span>${r.delta!=null?`<span class="dl ${r.delta>0?'up':'dn'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}<small style="font-size:13px"> sul PR</small></span>`:''}</div>${segAiu(r.aiu)}<div class="m"><b>${Math.round(r.w)} W</b> · <b>${it(r.wkg,2)}</b> W/kg${r.pr?' · PR '+fmtS(r.pr):''}</div>`;}
   else{const q=SEGS.find(q=>q.da>=dist-1&&q.da-dist<=1000);
     if(q)h=`<div class="k">⭐ Segmento tra ${fmtD(Math.max(0,q.da-dist))}</div><div class="n">${esc(q.nome)}</div><div class="m"><b>${q.len<1000?Math.round(q.len)+' m':it(q.len/1000,2)+' km'}</b> · <b>${it(q.avg||0)}%</b>${q.max?' (max '+it(q.max)+'%)':''}${q.pr?' · PR <b>'+fmtS(q.pr)+'</b>':''}</div>`;}
   sc.hidden=!h;if(h&&sc._h!==h){sc.innerHTML=h;sc._h=h;}
