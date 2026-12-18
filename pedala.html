@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2030';
+var CICLOAPP_BUILD='2026-12-18-2100';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -718,7 +718,7 @@ let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPov
 // 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
 function gSet(ix,id){gReady[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
 // panorama Google «fermo»: la bici è andata oltre di 30 m (o ~2,5 s di strada) e il prossimo non arriva → si mostra la mappa/3D
-function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>Math.max(30,v*2.5)&&!(gBk>gIdx&&gReady[1-gFront]);}
+function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>(v>11?Math.max(30,v*2.5):Math.max(80,v*6))&&!(gBk>gIdx&&gReady[1-gFront]);} // 18/12 sera: stretto solo sopra ~40 km/h (discese), in pianura/salita si aspetta di più
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
 let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
 var covSrc=null,gEst=null;
@@ -1034,9 +1034,9 @@ function render(){
   const inGap=gapW[Math.round(dist)]>0.5;
   // 18/12/2026: mai schermo nero. Se non ho disegnato niente, o la foto è rimasta indietro di oltre 80 m (discese veloci),
   // compare la mappa/satellite o il 3D (scelta «Dove mancano le foto»); entra in fretta e se ne va piano, così non lampeggia
-  {const miss=!inGap&&((!a.ready&&dist>=a.s)||!drew||(LONG&&!b&&dist-a.s>Math.max(40,v*4)));if(miss)FD.nero++;
+  {const miss=!inGap&&((!a.ready&&dist>=a.s)||!drew||(LONG&&!b&&dist-a.s>(v>11?Math.max(40,v*4):Math.min(120,Math.max(40,v*10)))));if(miss)FD.nero++;
    const nowM=performance.now(),dtm=phT?Math.min(0.2,(nowM-phT)/1000):0;phT=nowM;
-   PHMISS=miss?Math.min(1,PHMISS+dtm*5):Math.max(0,PHMISS-dtm*1.2);}
+   PHMISS=miss?Math.min(1,PHMISS+dtm*(v>11?5:1.4)):Math.max(0,PHMISS-dtm*1.2);} // 18/12 sera: in pianura la mappa entra in ~0,7 s, così un ritardo breve non la fa comparire
   // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
 }
