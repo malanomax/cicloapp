@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1335';
+var CICLOAPP_BUILD='2026-12-18-1350';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -865,7 +865,7 @@ function corsiaShift(i){const g=gList[i];if(!g)return 0;const key=CORSIA.rev*1e6
 window.cicloPanoDbg=()=>({osm:{tratti:Array.from(CORSIA.st),vie:CORSIA.vie,errori:CORSIA.err},n:gList.length,
   opposti:gList.filter(corsiaOpp).length,spostati:gList.filter((g,i)=>corsiaShift(i)>0).length,
   lista:gList.map((g,i)=>[Math.round(g.s),corsiaOpp(g)?1:0,g.cw?g.cw.w.hw+'/'+g.cw.w.k:(g.cw===null?'-':'?'),g.cw?+g.cw.o.toFixed(1):null,+corsiaShift(i).toFixed(2),g.id])});
-let hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0,AVLAT=0,AVOPP=false; // AVLAT: metri a destra per l'avatar (panorami Google contromano)
+let phT=0,hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0,AVLAT=0,AVOPP=false; // AVLAT: metri a destra per l'avatar (panorami Google contromano)
 window.cicloCorsia=()=>({spostamento_m:+AVLAT.toFixed(2),contromano:AVOPP,panorama:gIdx+1,panorami:gList.length,osm_tratti:Array.from(CORSIA.st).join('')});
 // // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
 function render(){
@@ -873,14 +873,15 @@ function render(){
   if(LONG){lazyImgs();if(gDone)gMore();}
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
-   if(mode!=='google'&&(LONG||!photoBusy)){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?1-gOk[dd]:0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
+   const gFr=mode==='hybrid'&&gPano&&gReady[gFront]; // 18/12: Google nei buchi conta solo se il panorama davanti è pronto (prima: nero mentre caricava)
+   if(mode!=='google'&&(LONG||!photoBusy||PHMISS>0)){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?(gFr?1-gOk[dd]:1):0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
    const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
-   if(nw>0.01&&!G3D){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
+   if((nw>0.01||(LONG&&photos.length))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
      $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
-    const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1);
+    const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1)*(gReady[gFront]?1:0);
     $('gsv').style.opacity=gw;
     if(gw>0.001){
     let i=lastLE(gList,dist);
@@ -916,14 +917,19 @@ function render(){
   // 18/12/2026: se la foto di qui non è ancora arrivata (discese veloci) uso l'ultima pronta e la prossima pronta: niente schermo nero
   if(!photos[i].ready){let j=i;while(j>0&&!photos[j].ready&&photos[i].s-photos[j].s<120)j--;if(photos[j].ready){i=j;FD.ripiego++;}}
   const a=photos[i];let b=null;for(let j=i+1;j<photos.length&&photos[j].s-a.s<40;j++)if(photos[j].ready){b=photos[j];break;}
-  FD.fot++;if(!a.ready&&dist>=a.s&&!(gapW[Math.round(dist)]>0.5)){FD.nero++;PHMISS=Math.min(1,PHMISS+0.08);}else PHMISS=Math.max(0,PHMISS-0.08);
-  if(dist<a.s){drawPhoto(a,1,1,head);}
+  FD.fot++;
+  let drew=true;if(dist<a.s){drew=drawPhoto(a,1,1,head);}
   else if(b){
     const gap=b.s-a.s,k=kOf(gap),p=(dist-a.s)/gap,z=1+p*k;
-    drawPhoto(a,z,1,head);                                  // avanzo dentro la foto attuale
+    drew=drawPhoto(a,z,1,head);                             // avanzo dentro la foto attuale
     if(b.ready)drawPhoto(b,z/(1+k),sstep(0.15,0.95,p),head); // la successiva parte "più lontana" e arriva a scala 1: nessuno scatto
-  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*(LONG?0.3:0.5),1,head);if(p>=1&&!LONG){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
+  }else{const p=Math.min(1,(dist-a.s)/15);drew=drawPhoto(a,1+p*(LONG?0.3:0.5),1,head);if(p>=1&&!LONG){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
   const inGap=gapW[Math.round(dist)]>0.5;
+  // 18/12/2026: mai schermo nero. Se non ho disegnato niente, o la foto è rimasta indietro di oltre 80 m (discese veloci),
+  // compare la mappa/satellite o il 3D (scelta «Dove mancano le foto»); entra in fretta e se ne va piano, così non lampeggia
+  {const miss=!inGap&&((!a.ready&&dist>=a.s)||!drew||(LONG&&!b&&dist-a.s>80));if(miss)FD.nero++;
+   const nowM=performance.now(),dtm=phT?Math.min(0.2,(nowM-phT)/1000):0;phT=nowM;
+   PHMISS=miss?Math.min(1,PHMISS+dtm*5):Math.max(0,PHMISS-dtm*1.2);}
   // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
 }
