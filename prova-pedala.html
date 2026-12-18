@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0730-prova';
+var CICLOAPP_BUILD='2026-12-18-0835-prova';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -563,7 +563,7 @@ async function search_(){
 const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
-let lzT=0,lzBusy=0,dragging=false;
+let lzT=0,lzBusy=0,dragging=false,LZB=false;
 const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
 function lzLoad(p,small){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);img.src=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
   img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)p.fail=true;}).finally(()=>{lzBusy--;lzT=0;});} // l'esito vale solo per l'immagine ancora in uso
@@ -572,12 +572,14 @@ function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+ahead+700)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
   if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
   // 18/12/2026 (discese veloci): sopra i ~15 km/h non servono tutte le foto: ne tengo una ogni «sp» metri (circa mezzo secondo di strada)
-  const sp=v>4?Math.min(14,v*0.45):0,a=lzIdx(dist-40),b=lzIdx(dist+ahead),want=[];let lastS=-1e9;
-  for(let k=a;k<b;k++){const q=photos[k];if(q.img&&!q.fail){lastS=q.s;continue;}if(q.s-lastS>=sp){want.push(q);lastS=q.s;}}
+  const sp=v>4?Math.min(LZB?22:14,v*(LZB?0.8:0.45)):0,a=lzIdx(dist-40),b=lzIdx(dist+ahead),want=[];let lastS=-1e9;
+  for(let k=a;k<b;k++){const q=photos[k];if(q.img&&!q.fail){q.skip=false;lastS=q.s;continue;}if(q.s-lastS>=sp){q.skip=false;want.push(q);lastS=q.s;}else q.skip=true;}
   const pr=q=>q.s<dist?(dist-q.s)*0.5:q.s-dist; // prima la foto attuale e quelle subito davanti
   want.sort((x,y)=>pr(x)-pr(y));
   const near=want.filter(q=>q.s>dist-20&&q.s<dist+Math.max(60,v*6)).length; // foto che mi servono nei prossimi ~6 secondi e non ho
   const small=v>8.5||near>4; // sopra ~30 km/h, o se sono indietro: foto a 1024 px (un quarto del peso)
+  LZB=near>4; // indietro: la prossima volta salto più foto
+  if(LZB)for(const q of photos)if(q.img&&!q.ready&&q.s>dist+Math.max(150,v*12)){q.img.src='';q.img=null;} // libero la linea per le foto che servono subito
   while(lzBusy<8&&want.length)lzLoad(want.shift(),small);
 }
 async function searchLong(){
@@ -799,7 +801,7 @@ function render(){
     let i=lastLE(gList,dist);
     // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
     // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
-    const gNext=()=>{let n=lastLE(gList,dist+Math.max(12,v*1.2));if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);};
+    const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
     if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
@@ -832,7 +834,7 @@ function render(){
     const gap=b.s-a.s,k=kOf(gap),p=(dist-a.s)/gap,z=1+p*k;
     drawPhoto(a,z,1,head);                                  // avanzo dentro la foto attuale
     if(b.ready)drawPhoto(b,z/(1+k),sstep(0.15,0.95,p),head); // la successiva parte "più lontana" e arriva a scala 1: nessuno scatto
-  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*0.5,1,head);if(p>=1){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
+  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*(LONG?0.3:0.5),1,head);if(p>=1&&!LONG){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
   const inGap=gapW[Math.round(dist)]>0.5;
   // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
@@ -1183,12 +1185,14 @@ function needWait(){waitTxt='';
   if(LONG&&gDone){const b0=Math.floor(dist/100),b1=Math.floor(Math.min(LEN-1,dist+250)/100);for(let b=b0;b<=b1;b++)if(!gDone[b]&&gapIn(b*100,b*100+100))return true;}
   if(!photos.length)return false;
   let tot=0,ok=0;
-  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
+  if(LONG&&v>6&&dist>30){for(let k=lzIdx(dist-80);k<photos.length&&photos[k].s<dist+20;k++)if(photos[k].ready)return false;} // in velocità: se ho una foto pronta qui vicino non fermo la bici
+  const wa=LONG?Math.max(40,Math.min(250,v*2.5)):250; // 18/12/2026: in velocità aspetto solo i prossimi ~5 secondi, e solo le foto che scarico davvero
+  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+wa;k++){const p=photos[k];if(p.skip)continue;tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
   waitTxt=tot?` ${ok}/${tot}`:'';return ok<tot;}
 function holdTick(){const w=needWait(),now=performance.now();
   if(!w){if(holdSince){holdSince=0;$('buf').hidden=true;}return false;}
   if(!holdSince){holdSince=now;}
-  if(now-holdSince>25000){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito
+  if(now-holdSince>(LONG&&v>6?2500:25000)){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito (in velocità al massimo 2,5 s: c'è l'ultima foto pronta)
   if(now-holdSince>250){$('buf').hidden=false;$('buf').innerHTML='<span class="spin"></span> Carico le immagini del percorso…'+waitTxt;}
   return true;}
 // ---------- Cuore: zone da Strava e fascia cardio Bluetooth ----------
