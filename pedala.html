@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1920';
+var CICLOAPP_BUILD='2026-12-18-1930';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -980,8 +980,9 @@ function render(){
    if((nw>0.01||(LONG&&(photos.length||mode==='google')))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
      // 18/12/2026: il punto in cui pedali va sotto le ruote dell'avatar (prima restava a metà schermo)
      let tx=0,ty=0;if(AVGP&&now-AVGP.t<1000){const nr=nv.getBoundingClientRect(),ni=$('navIn');tx=AVGP.x-(nr.left+ni.offsetLeft+ni.offsetWidth/2);ty=AVGP.y-(nr.top+ni.offsetTop+ni.offsetHeight/2);}
-     $('navIn').style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;
-     {const fy=(AVGP&&now-AVGP.t<1000?AVGP.y-nv.getBoundingClientRect().top:nv.clientHeight*0.5)-0.62*Math.min(nv.clientHeight,900);$('navFog').style.height=Math.max(0,fy).toFixed(0)+'px';}}} // foschia all'orizzonte: copre il bordo della mappa
+     // 18/12: inclinazione 47° e prospettiva 1400 px: il bordo lontano della mappa sale sopra lo schermo senza ingrandire la mappa (che sfarfallava)
+     const NP=1400,NA=47*Math.PI/180;$('navIn').style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) perspective(${NP}px) rotateX(47deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;
+     {const hd=$('navIn').offsetWidth/2,hz=hd*Math.cos(NA)*NP/(NP+hd*Math.sin(NA)),fy=(AVGP&&now-AVGP.t<1000?AVGP.y-nv.getBoundingClientRect().top:nv.clientHeight*0.5)-hz+70;$('navFog').style.height=Math.max(0,fy).toFixed(0)+'px';}}} // foschia all'orizzonte: copre il bordo della mappa
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
