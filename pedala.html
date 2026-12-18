@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2330';
+var CICLOAPP_BUILD='2026-12-18-2345';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -30,6 +30,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visibl
 #ctl>button.erg[aria-pressed=true]{background:#1fae5b;border-color:#1fae5b;box-shadow:0 0 16px rgba(31,174,91,.6)}
 body.wkon #elev,body.wkon #eInfo,body.wkon #hint{display:none!important}
 #wkBox[hidden]{display:none}
+body.wkon #ws{display:none}#wv small{display:block;font-size:11px;letter-spacing:1px;opacity:.8;margin-top:1px}body.erg #wv{line-height:1;min-width:0;white-space:nowrap}
 #wkHead{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#e6ecec;margin-bottom:3px;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}#wkHead b{color:#fff}
 #wkSvg{width:100%;height:110px;display:block;border-radius:8px;background:rgba(17,20,20,.72);box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #wkInfo{display:flex;justify-content:center;align-items:baseline;gap:22px;margin-top:2px;font-size:20px;white-space:nowrap}
@@ -1816,8 +1817,8 @@ function pmCorr(){const now=performance.now();if(!(typeof PM!=='undefined'&&fres
 function ergUi(){const b=$('ergBtn');if(!b)return;const on=RL.mode==='erg';b.setAttribute('aria-pressed',on);b.textContent='ERG';
   b.title=on?'ERG acceso: il rullo tiene '+RL.target+' W'+(WK&&!WK.fine?' (allenamento «'+WK.nome+'»)':'')+'. Clicca per spegnerlo':'ERG spento: si pedala sull’altimetria. Clicca per accenderlo';
   document.body.classList.toggle('wkon',wkOn());$('wkBox').hidden=!wkOn();
-  if(RL.mode==='erg'){const ws=$('ws');if(WK&&!WK.fine){ws.min=50;ws.max=150;ws.step=5;ws.value=WK.pct;ws.disabled=false;ws.title='Intensità dell’allenamento';$('wv').textContent=RL.target+' W · '+WK.pct+'%';}
-    else{ws.min=50;ws.max=600;ws.step=5;ws.value=RL.target;ws.disabled=false;ws.title='Watt da tenere (ERG)';$('wv').textContent='ERG '+RL.target+' W';}}}
+  if(RL.mode==='erg'){const ws=$('ws');if(WK&&!WK.fine){ws.min=50;ws.max=150;ws.step=5;ws.value=WK.pct;ws.disabled=false;ws.title='Intensità dell’allenamento';$('wv').innerHTML=RL.target+' W<small>intensità '+WK.pct+'%</small>';}
+    else{ws.min=50;ws.max=600;ws.step=5;ws.value=RL.target;ws.disabled=false;ws.title='Watt da tenere (ERG)';$('wv').innerHTML=RL.target+' W<small>watt fissi</small>';}}document.body.classList.toggle('erg',RL.mode==='erg');}
 const _rlUi=rlUi;rlUi=function(){_rlUi();ergUi();};
 $('ergBtn').addEventListener('click',()=>{RL.mode=RL.mode==='erg'?'sim':'erg';if(RL.mode==='erg'&&WK&&WK.fine){WK.fine=false;WK.t=0;WK.i=-1;WK.trace=[];}
   if(RL.mode==='erg'){const g=wkOn()&&wkTgt();if(g)RL.target=g.w;}
@@ -1842,7 +1843,7 @@ function wkUi(){if(!wkOn())return;const now=performance.now();if(now-wkDT<250)re
   const W=svg._W,H=svg._H,x=t=>t/WK.dur*W,y=w=>H-(w/svg._mx)*(H-4);const X=x(WK.t);
   $('wkDoneR').setAttribute('width',X.toFixed(1));$('wkCur').setAttribute('x1',X.toFixed(1));$('wkCur').setAttribute('x2',X.toFixed(1));
   $('wkTr').setAttribute('points',WK.trace.map(([t,w])=>x(t).toFixed(1)+','+y(Math.min(w,svg._mx)).toFixed(1)).join(' '));
-  const g=wkTgt();if(!g)return;const b=g.b,rest=b.t0+b.d-WK.t,nx=WK.b[g.i+1];$('wv').textContent=g.w+' W · '+WK.pct+'%';
+  const g=wkTgt();if(!g)return;const b=g.b,rest=b.t0+b.d-WK.t,nx=WK.b[g.i+1];$('wv').innerHTML=g.w+' W<small>intensità '+WK.pct+'%</small>';
   $('wkHead').innerHTML=`<span>🏋 <b>${esc(WK.nome)}</b></span><span>blocco <b>${g.i+1}</b>/${WK.b.length}${b.rep?' · ripetuta '+b.rep:''} · manca <b>${fmtMS(WK.dur-WK.t)}</b></span>`;
   $('wkInfo').innerHTML=`<div><span>ora </span><span class="tg">${g.w}<small> W</small></span></div><div><b>${fmtMS(rest)}</b> <span>nel blocco</span></div>${b.c?`<div><b>${esc(b.c)}</b></div>`:''}<div>${nx?`<span>poi </span><b>${nx.w0==null?'libero':Math.round(nx.w0*WK.pct/100)+(nx.w1!==nx.w0?'→'+Math.round(nx.w1*WK.pct/100):'')+' W'}</b> <span>· ${fmtMS(nx.d)}</span>`:'<span>ultimo blocco</span>'}</div>${WK.pct!==100?`<div class="pc">${WK.pct}%</div>`:''}${PMC&&typeof PM!=='undefined'&&fresh(PM)?`<div><span>pedali ${PMC>0?'+':''}${PMC} W</span></div>`:''}`;}
 if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtMS(WK.dur)+', FTP '+WK.ftp+' W) · ERG acceso');setTimeout(()=>{const g=wkTgt();if(g)RL.target=g.w;rlUi();wkDraw();wkMsg('🏋 Allenamento «'+esc(WK.nome)+'» · ERG acceso (tasto in alto per spegnerlo)',5000);},300);}
