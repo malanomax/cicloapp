@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1740';
+var CICLOAPP_BUILD='2026-12-18-1800';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -255,10 +255,17 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 #ath .vals div b{display:block;font:italic 800 26px/1 var(--display)}#ath .vals div span{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
 #ath .hz{font-size:12px;color:var(--mut);margin-top:6px}
 #iMsg{font-size:14px;color:var(--mut);min-height:20px}
-#intro .foot{position:absolute;left:6vw;bottom:3vh;font-size:11px;color:#8b9593;letter-spacing:1px}
+#intro .foot{position:absolute;left:6vw;right:6vw;bottom:2.4vh;display:grid;gap:3px;font-size:12px;color:#aab3b1;letter-spacing:.5px;pointer-events:none}
+#intro .foot b{color:#fff;font-weight:800;letter-spacing:1px}#intro .foot .f2 b span{color:var(--primario);margin:0 1px}#intro .foot .f3{font-size:10px;color:#7d8785}
+#intro .modi{display:flex;gap:10px;flex-wrap:wrap}
+#intro .modi>div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:8px 14px 8px 10px;border-radius:12px;background:rgba(10,12,12,.62);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--primario);backdrop-filter:blur(4px)}
+#intro .modi .ic{grid-row:1/3;font-size:26px;line-height:1}
+#intro .modi b{font:italic 800 18px/1 var(--display);text-transform:uppercase;letter-spacing:1px}
+#intro .modi small{font-size:12px;color:#c9d1cf}
 #top img{cursor:pointer}
 @media(max-height:800px){#intro .quote{display:none}}
-@media(max-height:720px){#intro .foot{display:none}}
+@media(max-height:720px){#intro .foot .f3{display:none}#intro .in{padding-bottom:84px}}
+@media(max-height:560px){#intro .foot{display:none}#intro .modi small{display:none}}
 @media(max-height:520px){#intro .claim,#ath .hz{display:none}#ath img{width:44px;height:44px}#ath{padding:8px 12px}#ath .nm{font-size:22px}#ath .vals div b{font-size:20px}#intro .acts{margin-top:4px!important}}
 @media(max-width:700px){#intro .in{padding:4vh 6vw 7vh;gap:14px}#intro .brand img{width:64px;height:64px}#intro .claim{font-size:16px}#intro .quote{display:none}#intro .acts button{min-height:52px;font-size:19px;padding:8px 18px}#ath{padding:10px 12px}#ath .nm{font-size:24px}#ath .vals div b{font-size:22px}#intro .foot{display:none}#intro .sh1{background:linear-gradient(0deg,rgba(7,8,8,.95) 0%,rgba(7,8,8,.8) 55%,rgba(7,8,8,.2))}#intro .in{justify-content:safe flex-end}}
 </style>
@@ -327,12 +334,17 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div class="in">
     <div class="brand"><img src="immagini/logo_malanomax.png" alt="MALANOMAX"><div><small>Coach · Bikefitting</small><span class="d" style="font-size:20px;letter-spacing:2px">MALANOMAX.IT</span></div></div>
     <h1 class="d">MALANOMAX<b>CicloAPP</b></h1>
-    <p class="claim">Le tue strade, sui rulli. Scegli un’uscita o un percorso da Strava, pedala tra le foto vere della strada e salva l’allenamento.</p>
+    <p class="claim">Le tue strade, sui rulli. Scegli un’uscita o un percorso da Strava, pedala come preferisci e salva l’allenamento.</p>
+    <div class="modi">
+      <div><span class="ic">📷</span><b>Foto</b><small>le foto vere della strada</small></div>
+      <div><span class="ic">🛰️</span><b>Satellite</b><small>dall’alto, sulla traccia</small></div>
+      <div><span class="ic">🏔️</span><b>3D</b><small>il mondo ricostruito</small></div>
+    </div>
     <p class="quote">«L’importante non è quello che trovi alla fine di una corsa, l’importante è quello che provi mentre corri…»</p>
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot">Foto stradali: Mapillary (CC BY-SA) · Google Street View</div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b>MALANOMAX<span>|</span>CICLOAPP</b> · versione 1.0.0 · 18 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <img src="immagini/logo_malanomax.png" alt="MALANOMAX" title="Torna alla schermata iniziale">
