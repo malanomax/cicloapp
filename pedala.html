@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1350';
+var CICLOAPP_BUILD='2026-12-18-1425';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -568,15 +568,19 @@ function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(p
 let lzT=0,lzBusy=0,dragging=false,LZB=false;
 const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
 function lzLoad(p,small){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);img.src=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
-  img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)p.fail=true;}).finally(()=>{lzBusy--;lzT=0;});} // l'esito vale solo per l'immagine ancora in uso
+  let fatto=false;const lib=()=>{if(!fatto){fatto=true;lzBusy--;lzT=0;}}; // il posto si libera una volta sola
+  const ko=()=>{p.fail=true;p.failT=performance.now();p.failN=(p.failN||0)+1;};
+  img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)ko();}).finally(lib);
+  setTimeout(()=>{if(!fatto){FD.bloccate=(FD.bloccate||0)+1;if(p.img===img&&!p.ready){ko();img.src='';}lib();}},12000);} // 18/12: un download bloccato non tiene occupato il posto per sempre // l'esito vale solo per l'immagine ancora in uso
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   const ahead=Math.max(800,v*50); // in velocità guardo più avanti (50 secondi di strada)
   for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+ahead+700)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
   if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
   // 18/12/2026 (discese veloci): sopra i ~15 km/h non servono tutte le foto: ne tengo una ogni «sp» metri (circa mezzo secondo di strada)
   const sp=v>4?Math.min(LZB?22:14,v*(LZB?0.8:0.45)):0,a=lzIdx(dist-40),b=lzIdx(dist+ahead),want=[];let lastS=-1e9;
-  for(let k=a;k<b;k++){const q=photos[k];if(q.img&&!q.fail){q.skip=false;lastS=q.s;continue;}if(q.s-lastS>=sp){q.skip=false;want.push(q);lastS=q.s;}else q.skip=true;}
-  const pr=q=>q.s<dist?(dist-q.s)*0.5:q.s-dist; // prima la foto attuale e quelle subito davanti
+  for(let k=a;k<b;k++){const q=photos[k];if(q.img&&!q.fail){q.skip=false;lastS=q.s;continue;}
+    if(q.fail&&(q.failN>=3||now-q.failT<(q.failN>=2?60000:15000))){q.skip=true;continue;} /* 18/12: una foto che non arriva non la richiedo subito (e dopo 3 volte la lascio perdere) */if(q.s-lastS>=sp){q.skip=false;want.push(q);lastS=q.s;}else q.skip=true;}
+  const pr=q=>(q.s<dist?(dist-q.s)*0.5:q.s-dist)+(q.failN?1e6:0); // prima la foto attuale e quelle subito davanti (quelle già fallite per ultime)
   want.sort((x,y)=>pr(x)-pr(y));
   const near=want.filter(q=>q.s>dist-20&&q.s<dist+Math.max(60,v*6)).length; // foto che mi servono nei prossimi ~6 secondi e non ho
   const small=FQ!=='big'&&(v>8.5||near>4||fotoLeggere()); // sopra ~30 km/h, se sono indietro o se il PC fatica: foto a 1024 px (un quarto del peso)
@@ -621,7 +625,11 @@ async function searchLong(){
 }
 
 // ---------- Google Street View (modalità con chiave) ----------
-let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null];
+let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null],gSetT=[0,0];
+// 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
+function gSet(ix,id){gReady[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
+// panorama Google «fermo»: la bici è andata oltre di 30 m (o ~2,5 s di strada) e il prossimo non arriva → si mostra la mappa/3D
+function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>Math.max(30,v*2.5)&&!(gBk>gIdx&&gReady[1-gFront]);}
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
 let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
 var covSrc=null,gEst=null;
@@ -873,31 +881,34 @@ function render(){
   if(LONG){lazyImgs();if(gDone)gMore();}
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
-   const gFr=mode==='hybrid'&&gPano&&gReady[gFront]; // 18/12: Google nei buchi conta solo se il panorama davanti è pronto (prima: nero mentre caricava)
-   if(mode!=='google'&&(LONG||!photoBusy||PHMISS>0)){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?(gFr?1-gOk[dd]:1):0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
+   const gSt=gStale(),gFr=mode==='hybrid'&&gPano&&gReady[gFront]&&!gSt; // 18/12: Google conta solo se il panorama davanti è pronto e non fermo
+   if(mode==='google')nw=gPano&&(gSt||!gReady[gFront])?1:0;
+   else if(LONG||!photoBusy||PHMISS>0){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?(gFr?1-gOk[dd]:1):0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
    const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
-   if((nw>0.01||(LONG&&photos.length))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
+   if((nw>0.01||(LONG&&(photos.length||mode==='google')))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
      $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
-    const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1)*(gReady[gFront]?1:0);
+    const gRaw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1),gw=gRaw*(gReady[gFront]&&!gStale()?1:0);
     $('gsv').style.opacity=gw;
-    if(gw>0.001){
+    if(gw>0.001||gRaw>0.001){ // la logica dei panorami gira anche quando sono nascosti, così si riprendono da soli
     let i=lastLE(gList,dist);
     // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
     // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
     const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
     if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
-      gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
-      gBk=Math.min(i+1,gList.length-1);if(gBk>i)gPano[bk].setPano(gList[gBk].id);
+      gSet(gFront,gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
+      gBk=Math.min(i+1,gList.length-1);if(gBk>i)gSet(bk,gList[gBk].id);
     }else if(i>gIdx&&gBk>gIdx&&gReady[1-gFront]){ // scambio: il pannello dietro (già caricato) diventa quello davanti
       gFront=1-gFront;gIdx=gBk;const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
-      const nb=gNext();if(nb>gIdx){gBk=nb;gReady[back]=false;gPano[back].setPano(gList[nb].id);}else gBk=gIdx;
-    }else if(i>gIdx&&!gReady[1-gFront])FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
+      const nb=gNext();if(nb>gIdx){gBk=nb;gSet(back,gList[nb].id);}else gBk=gIdx;
+    }else if(i>gIdx&&!gReady[1-gFront]){FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
+      // 18/12: se dopo 4 s non è ancora pronto (panorama che Google non dà), lo salto e provo il successivo
+      const back=1-gFront;if(gBk>gIdx&&performance.now()-gSetT[back]>4000&&gBk<gList.length-1){FD.gSalto=(FD.gSalto||0)+1;gBk=Math.max(gBk+1,Math.min(i,gList.length-1));if(gBk<=gIdx)gBk=gIdx+1;gSet(back,gList[gBk].id);}}
     const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(b&&!gReady[1-gFront]?1.3:1,(dist-a.s)/(gap||1)));
     const fi=gFront,bi=1-gFront;
     const gpit=LEVEL?Math.max(-8,Math.min(8,Math.round(Math.atan(gradeAt(dist)/100)*180/Math.PI*4)/4)):0; // vista inclinata come la strada
@@ -927,7 +938,7 @@ function render(){
   const inGap=gapW[Math.round(dist)]>0.5;
   // 18/12/2026: mai schermo nero. Se non ho disegnato niente, o la foto è rimasta indietro di oltre 80 m (discese veloci),
   // compare la mappa/satellite o il 3D (scelta «Dove mancano le foto»); entra in fretta e se ne va piano, così non lampeggia
-  {const miss=!inGap&&((!a.ready&&dist>=a.s)||!drew||(LONG&&!b&&dist-a.s>80));if(miss)FD.nero++;
+  {const miss=!inGap&&((!a.ready&&dist>=a.s)||!drew||(LONG&&!b&&dist-a.s>Math.max(40,v*4)));if(miss)FD.nero++;
    const nowM=performance.now(),dtm=phT?Math.min(0.2,(nowM-phT)/1000):0;phT=nowM;
    PHMISS=miss?Math.min(1,PHMISS+dtm*5):Math.max(0,PHMISS-dtm*1.2);}
   // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
@@ -1298,7 +1309,7 @@ function needWait(){waitTxt='';
   let tot=0,ok=0;
   if(LONG&&v>6&&dist>30){for(let k=lzIdx(dist-80);k<photos.length&&photos[k].s<dist+20;k++)if(photos[k].ready)return false;} // in velocità: se ho una foto pronta qui vicino non fermo la bici
   const wa=LONG?Math.max(40,Math.min(250,v*2.5)):250; // 18/12/2026: in velocità aspetto solo i prossimi ~5 secondi, e solo le foto che scarico davvero
-  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+wa;k++){const p=photos[k];if(p.skip)continue;tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
+  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+wa;k++){const p=photos[k];if(p.skip)continue;tot++;if(p.ready||p.fail||p.failN)ok++;} // compresa la foto attuale (dietro al ciclista)
   waitTxt=tot?` ${ok}/${tot}`:'';return ok<tot;}
 function holdTick(){const w=needWait(),now=performance.now();
   if(!w){if(holdSince){holdSince=0;$('buf').hidden=true;}return false;}
