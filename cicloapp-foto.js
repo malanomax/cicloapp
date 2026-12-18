@@ -81,17 +81,17 @@
   F.flush = function(){ if (timer) { clearTimeout(timer); timer = null; } return scarica(); };
 
   // foto scelte per il percorso (calcolate dalla pedalata dopo la ricerca): servono per la percentuale
-  F.setSel = function(key, ids, nome, km){
+  F.setSel = function(key, ids, nome, km, cov){
     if (!F.ok || !key) return Promise.resolve();
     return getP(key).then(function(p){
       p = p || nuovo(key); var s = {}; (p.sel || []).forEach(function(i){ s[i] = 1; }); ids.forEach(function(i){ s[String(i)] = 1; });
-      p.sel = Object.keys(s); if (nome) p.nome = nome; if (km) p.km = km; p.t = Date.now(); return setP(key, p);
+      p.sel = Object.keys(s); if (nome) p.nome = nome; if (km) p.km = km; if (cov != null) p.cov = cov; p.t = Date.now(); return setP(key, p);
     }).catch(function(){});
   };
   function info(p){
     if (!p) return null;
     var sel = p.sel || [], c = 0; for (var i = 0; i < sel.length; i++) if (p.have[sel[i]]) c++;
-    return { key: p.key, nome: p.nome, foto: p.n, bytes: p.bytes, scelte: sel.length, salvate: c, pct: sel.length ? Math.round(c / sel.length * 100) : null, t: p.t };
+    return { key: p.key, nome: p.nome, cov: p.cov != null ? p.cov : null, km: p.km || null, foto: p.n, bytes: p.bytes, scelte: sel.length, salvate: c, pct: sel.length ? Math.round(c / sel.length * 100) : null, t: p.t };
   }
   F.info = function(key){ if (!F.ok) return Promise.resolve(null); return getP(key).then(info).catch(function(){ return null; }); };
   F.mancanti = function(key, ids){ return getP(key).then(function(p){ var h = (p && p.have) || {}; return ids.filter(function(i){ return !h[String(i)]; }); }).catch(function(){ return ids; }); };
@@ -99,7 +99,7 @@
     if (!F.ok) return Promise.resolve({});
     return db().then(function(d){ return new Promise(function(ok){
       var out = {}, c = d.transaction('perc', 'readonly').objectStore('perc').openCursor();
-      c.onsuccess = function(){ var x = c.result; if (!x) return ok(out); var i = info(x.value); if (i && i.foto) out[x.key] = i; x.continue(); };
+      c.onsuccess = function(){ var x = c.result; if (!x) return ok(out); var i = info(x.value); if (i && (i.foto || i.cov != null)) out[x.key] = i; x.continue(); };
       c.onerror = function(){ ok(out); };
     }); }).catch(function(){ return {}; });
   };

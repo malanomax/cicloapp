@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1530';
+var CICLOAPP_BUILD='2026-12-18-1600';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -419,7 +419,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
-<script src="cicloapp-foto.js?v=2026-12-18-1530"></script>
+<script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -509,10 +509,11 @@ let FOTO={};const fKey=k=>/^[ar]/.test(k)?'s'+k:String(k);
 function fotoLoad(){if(!window.CicloFoto)return Promise.resolve();return CicloFoto.tutti().then(t=>{FOTO=t||{};render();if(sel)fotoBox();});}
 function fotoTxt(f){return '⬇ Sul PC'+(f.pct!=null?' '+f.pct+'%':'')+' · '+CicloFoto.mb(f.bytes);}
 function fotoBox(){const b=$('fotoBox');if(!b)return;if(!sel||sel.fonte==='demo'||!window.CicloFoto){b.hidden=true;return;}b.hidden=false;const f=FOTO[fKey(sel.key)];
-  const km=(ST&&ST.dist||sel.dist||0)/1000,stima=CicloFoto.mb(km*1000/7*185e3);
-  if(f){b.innerHTML=`<div class="h"><b class="d" style="color:#3ccf6b">📦 Foto salvate sul PC</b><span class="note">${f.pct!=null?f.pct+'% del percorso · ':''}${f.foto.toLocaleString('it-IT')} foto · ${CicloFoto.mb(f.bytes)}</span></div>`+
+  const km=(ST&&ST.dist||sel.dist||0)/1000,cv=f&&f.cov!=null?f.cov:null,stima=(cv!=null?'circa ':'fino a circa ')+CicloFoto.mb(km*1000/7*185e3*(cv!=null?cv/100:1));
+  const covTxt=cv!=null&&cv<90?`<div class="note" style="color:#ffc400;margin:-2px 0 8px">Mapillary ha foto solo sul ${cv}% del percorso: il resto è Google, che non si può salvare.</div>`:'';
+  if(f&&f.foto){b.innerHTML=`<div class="h"><b class="d" style="color:#3ccf6b">📦 Foto salvate sul PC</b><span class="note">${f.pct!=null?f.pct+'% delle foto Mapillary · ':''}${f.foto.toLocaleString('it-IT')} foto · ${CicloFoto.mb(f.bytes)}</span></div>`+covTxt+
     `<div class="bt">${f.pct==null||f.pct<100?`<button type="button" class="ghost" id="fScar">⬇ ${f.pct==null?'Scarica il percorso':'Completa il download'}</button>`:''}<button type="button" class="ghost warn" id="fDel">🗑 Cancella le foto salvate</button></div>`;}
-  else b.innerHTML=`<div class="h"><b class="d">📦 Foto sul PC</b><span class="note">non ancora salvate: si salvano da sole mentre pedali</span></div><div class="bt"><button type="button" class="ghost" id="fScar">⬇ Scarica il percorso prima di partire<br><small style="text-transform:none;font-weight:600">circa ${stima}</small></button></div>`;
+  else b.innerHTML=`<div class="h"><b class="d">📦 Foto sul PC</b><span class="note">non ancora salvate: si salvano da sole mentre pedali</span></div>`+covTxt+`<div class="bt"><button type="button" class="ghost" id="fScar">⬇ Scarica il percorso prima di partire<br><small style="text-transform:none;font-weight:600">${stima}</small></button></div>`;
   const sc=$('fScar');if(sc)sc.onclick=()=>{let prev=null;try{prev=localStorage.getItem('cicloapp.tratto');}catch(e){}const c=document.querySelector('#lens .chip[data-l="0"]');if(c)c.click();try{sessionStorage.setItem('cicloapp.scarica','1');}catch(e){}$('goBtn').click();try{if(prev!=null)localStorage.setItem('cicloapp.tratto',prev);}catch(e){}};
   const d=$('fDel');if(d)d.onclick=()=>{if(!d.dataset.ok){d.dataset.ok='1';d.textContent='🗑 Sicuro? Tocca ancora per cancellare';setTimeout(()=>{if(d.isConnected){delete d.dataset.ok;d.textContent='🗑 Cancella le foto salvate';}},5000);return;}
     d.disabled=true;d.textContent='Cancello…';CicloFoto.cancella(fKey(sel.key)).then(n=>{toast('Foto cancellate: liberati '+CicloFoto.mb(n||0)+'. Il percorso resta nell’archivio.');return fotoLoad();});};}
@@ -697,7 +698,7 @@ function preview(poly,badge){if(!poly||poly.length<2)return`<div class="pv"><spa
   const f=pts[0].split(','),l=pts[pts.length-1].split(',');
   return`<div class="pv">${im}<svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true"><rect width="${TW}" height="${TH}" fill="rgba(0,0,0,.2)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><polyline points="${pts.join(' ')}" fill="none" stroke="#f43316" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f[0]}" cy="${f[1]}" r="5" fill="#3ccf6b" stroke="#fff" stroke-width="2"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#111414" stroke="#fff" stroke-width="2"/></svg><span class="tag">${badge}</span></div>`;}
 function cardArc(x){const g=x.fonte==='gpx',t=g?'Elimina dall’archivio':'Togli dall’archivio (resta su Strava)';return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del${g?'':' rm'}" data-del="${esc(x.key)}" title="${t}" aria-label="${t}: ${esc(x.nome||'percorso')}">${g?'🗑':'✕'}</button></div>`;}
-function card(x){const fo=FOTO[fKey(x.key)];const badge=(x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>')+(fo?' <span class="badge f" title="Foto salvate sul PC">⬇ Sul PC</span>':'');
+function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const badge=(x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>')+(fo?' <span class="badge f" title="Foto salvate sul PC">⬇ Sul PC</span>':'');
   return`<button type="button" class="item" role="listitem" data-key="${esc(x.key)}" aria-current="${sel&&sel.key===x.key}">${preview(x.poly,badge)}<div class="b"><div class="t">${esc(x.nome||'Senza nome')}</div><div class="m">${esc(fmtData(x.data))}${x.virt?' · virtuale':''}</div>${fo?`<div class="off">${esc(fotoTxt(fo))}</div>`:''}${(()=>{const t=mieTxt(x.key);return t?`<div class="mie">${esc(t)}</div>`:'';})()}
   <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
 
@@ -950,7 +951,9 @@ function arcInfo(){const A=CicloArch,el=$('stTxt');let h;
 drawStrava();CicloArch.pronto.then(()=>load());fotoLoad();
 if(ls.get('cicloapp.profilo',null)&&CicloStrava.stato())$('atSrc').textContent='da Strava';
 drawIntro();if(CicloStrava.stato())leggiProfilo();
-if(/[?&]elenco=1/.test(location.search)){$('intro').style.transition='none';closeIntro();history.replaceState(null,'',location.pathname);}
+// 18/12: «torna all'elenco» vale anche se la pagina si ricarica da sola subito dopo (nuova versione online): lo ricordo 15 s
+{let el=/[?&]elenco=1/.test(location.search);try{const t=+sessionStorage.getItem('cicloapp.elenco')||0;if(el)sessionStorage.setItem('cicloapp.elenco',String(Date.now()));else if(t&&Date.now()-t<15000)el=true;}catch(e){}
+ if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
 </script>
 </body>
 </html>

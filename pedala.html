@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1530';
+var CICLOAPP_BUILD='2026-12-18-1600';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -387,7 +387,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
-<script src="cicloapp-foto.js?v=2026-12-18-1530"></script>
+<script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -641,8 +641,9 @@ async function searchLong(){
 // ---------- Foto salvate sul PC (18/12/2026): scelta delle foto e «Scarica il percorso» ----------
 // foto da tenere: una ogni 5 m in salita, 8 m in pianura, 12 m in discesa
 function fotoScelte(){const out=[];let last=-1e9;for(const p of photos){if(!p.id)continue;const sp=CicloFoto.passo(gradeAt(Math.min(LEN,Math.max(0,p.s))));if(p.s-last>=sp){out.push(p);last=p.s;}}return out;}
-function fotoInfoSalva(){if(!AKEY||!window.CicloFoto||!photos.length)return;const sc=fotoScelte();
-  CicloFoto.setSel(AKEY,sc.map(p=>p.id),PERC.nome||NOME,LEN/1000).then(()=>CicloFoto.info(AKEY)).then(i=>{if(i&&i.salvate)log(`📦 Foto di questo percorso già sul PC: ${i.salvate} su ${i.scelte} (${i.pct}%, ${CicloFoto.mb(i.bytes)})`);});}
+const fotoCov=()=>Math.max(0,Math.min(100,Math.round((1-gaps.reduce((t,g)=>t+g[1]-g[0]+1,0)/(LEN+1))*100))); // % del percorso con foto Mapillary
+function fotoInfoSalva(){if(!AKEY||!window.CicloFoto)return;const sc=fotoScelte();
+  CicloFoto.setSel(AKEY,sc.map(p=>p.id),PERC.nome||NOME,LEN/1000,fotoCov()).then(()=>CicloFoto.info(AKEY)).then(i=>{if(i&&i.salvate)log(`📦 Foto di questo percorso già sul PC: ${i.salvate} su ${i.scelte} (${i.pct}%, ${CicloFoto.mb(i.bytes)})`);});}
 let SC=null;
 function scUi(h,fine){let b=$('scBox');if(!b){b=document.createElement('div');b.id='scBox';b.setAttribute('role','status');
   b.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;background:rgba(14,18,18,.95);border:2px solid #f43316;border-radius:14px;padding:16px 20px;min-width:min(460px,92vw);max-width:92vw;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:center';document.body.appendChild(b);}
@@ -656,14 +657,14 @@ async function scaricaPercorso(){
   if(!photos.length&&!photoBusy){if(V3D||VISTA==='sat'){scUi('Per scaricare le foto passa alla vista <b>Foto</b> (Menu), poi riprova.',true);SC.fine=true;return;}search().catch(()=>{});await new Promise(r=>setTimeout(r,300));}
   while(photoBusy&&!SC.stop)await new Promise(r=>setTimeout(r,400));
   if(SC.stop)return;
-  const sel=fotoScelte();if(!sel.length){scUi('Su questo percorso Mapillary non ha foto da salvare (le immagini di Google non si possono salvare).',true);SC.fine=true;return;}
-  await CicloFoto.setSel(AKEY,sel.map(p=>p.id),PERC.nome||NOME,LEN/1000);
+  const sel=fotoScelte(),cov=fotoCov();await CicloFoto.setSel(AKEY,sel.map(p=>p.id),PERC.nome||NOME,LEN/1000,cov);
+  if(!sel.length){scUi('Su questo percorso Mapillary non ha foto da salvare: le immagini sono tutte di Google, che non si possono salvare.',true);SC.fine=true;return;}
   const man=new Set(await CicloFoto.mancanti(AKEY,sel.map(p=>p.id))),todo=sel.filter(p=>man.has(p.id));
   let fatte=0,err=0,bytes=0,k=0;const N=todo.length,gia=sel.length-N;
   const stima=()=>{const sec=(performance.now()-t0)/1000,vel=fatte?fatte/sec:0,rest=vel?Math.round((N-fatte)/vel):null;
     const mb=fatte?bytes/fatte*N:N*180e3;
     return `<b style="font-size:20px">⬇ Scarico il percorso sul PC</b><div style="height:14px;border-radius:7px;background:#2a3030;margin:12px 0 8px;overflow:hidden"><div style="height:100%;width:${N?Math.round(fatte/N*100):100}%;background:#3ccf6b"></div></div>`+
-      `<div>${(gia+fatte).toLocaleString('it-IT')} su ${sel.length.toLocaleString('it-IT')} foto · ${CicloFoto.mb(bytes)} di circa ${CicloFoto.mb(mb)}</div>`+
+      `<div>${(gia+fatte).toLocaleString('it-IT')} su ${sel.length.toLocaleString('it-IT')} foto · ${CicloFoto.mb(bytes)} di circa ${CicloFoto.mb(mb)}</div>`+(cov<90?`<div style="color:#ffc400;font-size:15px">Mapillary copre il ${cov}% del percorso: salvo quelle (Google non si può salvare)</div>`:'')+
       `<div style="color:#b9c2c0;font-size:15px">${gia?gia.toLocaleString('it-IT')+' erano già salvate · ':''}${rest!=null?'mancano circa '+(rest>=90?Math.round(rest/60)+' min':rest+' s'):'parto…'} · puoi già pedalare</div>`;};
   const one=async p=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),20000);
     try{const r=await fetch(p.url1||p.url,{signal:c.signal});if(!r.ok)throw 0;const b=await r.blob();CicloFoto.put(p.id,b,!p.url1,AKEY);bytes+=b.size;}catch(e){err++;}finally{clearTimeout(to);fatte++;}};
@@ -674,7 +675,8 @@ async function scaricaPercorso(){
   if(SC.stop){log(`⬇ Download interrotto: ${fatte} foto salvate`);return;}
   log(`⬇ Percorso sul PC: ${i?i.salvate:'?'} foto su ${sel.length}, ${i?CicloFoto.mb(i.bytes):''}`+(err?` · ${err} non scaricate`:''));
   scUi(`<b style="font-size:20px">✅ Percorso salvato sul PC</b><div style="margin-top:8px">${i?i.salvate.toLocaleString('it-IT'):'?'} foto su ${sel.length.toLocaleString('it-IT')} (${i&&i.pct!=null?i.pct:'?'}%) · ${i?CicloFoto.mb(i.bytes):''}</div>`+
-    `<div style="color:#b9c2c0;font-size:15px;margin-top:4px">${err?err+' foto non sono arrivate: si scaricano mentre pedali. ':''}La prossima volta le foto partono subito dal PC.<br>Le immagini Google nei buchi arrivano sempre da internet.</div>`,true);}
+    `${cov<90?`<div style="margin-top:8px;color:#ffc400">Mapillary ha foto solo sul ${cov}% del percorso: il resto è Google, che arriva sempre da internet (non si può salvare).</div>`:''}`+
+    `<div style="color:#b9c2c0;font-size:15px;margin-top:4px">${err?err+' foto non sono arrivate: si scaricano mentre pedali. ':''}La prossima volta le foto Mapillary partono subito dal PC.</div>`,true);}
 
 // ---------- Google Street View (modalità con chiave) ----------
 let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null],gSetT=[0,0];
