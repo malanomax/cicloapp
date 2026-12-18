@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1720';
+var CICLOAPP_BUILD='2026-12-18-1740';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -45,6 +45,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,.item:focus-visibl
 #who .wn{font:italic 800 22px/1 var(--display);text-transform:uppercase}#who .wv{font-size:14px;color:var(--mut)}#who .wv b{color:#fff}
 #athPop{position:fixed;top:66px;right:18px;z-index:1000;width:min(380px,calc(100vw - 36px));border-radius:12px;border-top:4px solid var(--primario);padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #athPop[hidden]{display:none}
+#athPop h2{padding-right:130px}
+#athPop .esci{position:absolute;top:12px;right:12px;display:flex;flex-direction:row;align-items:center;gap:0;background:none;border:0;padding:0;min-height:auto;cursor:pointer;color:#fff;text-transform:none;letter-spacing:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+#athPop .esci .x{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;border:0;background:#f43316;box-shadow:0 0 0 3px #fff;color:#fff;display:flex;align-items:center;justify-content:center;font:900 20px/1 system-ui,sans-serif;transition:background-color .2s,color .2s,box-shadow .2s,transform .3s var(--molla,ease)}
+#athPop .esci .t{order:-1;margin-right:-14px;padding:7px 22px 7px 14px;background:#111414;border:2px solid #f43316;border-radius:20px 0 0 20px;transform:skewX(-12deg);font:italic 800 15px/1 var(--display);letter-spacing:1px;text-transform:uppercase;color:#fff;transition:background-color .2s}
+#athPop .esci:hover .x{transform:rotate(90deg);background:#fff;color:#f43316;box-shadow:0 0 0 3px #f43316,0 0 20px rgba(244,51,22,.7)}
+#athPop .esci:hover .t{background:#f43316}
+#athPop .esci:active .x{transform:rotate(90deg) scale(.92)}
 #athPop{width:min(520px,calc(100vw - 36px));max-height:calc(100vh - 90px);overflow:auto}
 #zoneBox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){#zoneBox{grid-template-columns:1fr}}
@@ -265,7 +272,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 :root{--molla:cubic-bezier(.2,.9,.3,1.5)}
 button,.fbtn{transition:transform .25s var(--molla),box-shadow .25s,background-color .2s,border-color .2s,color .2s,opacity .2s}
 @media (hover:hover){
- button:not(:disabled):not(.tab):not(.item):not(.link):not(.del):not(.rf):not(.sg):hover,.fbtn:hover{transform:translateY(-3px) scale(1.04);border-color:#f43316;box-shadow:0 0 0 2px #f43316,0 10px 18px rgba(0,0,0,.45)}
+ button:not(:disabled):not(.tab):not(.item):not(.link):not(.del):not(.rf):not(.sg):not(.esci):hover,.fbtn:hover{transform:translateY(-3px) scale(1.04);border-color:#f43316;box-shadow:0 0 0 2px #f43316,0 10px 18px rgba(0,0,0,.45)}
  button.ghost:not(:disabled):hover,.fbtn:hover{background:#000}
  button.go:not(:disabled):hover{transform:translateY(-5px) scale(1.07);background:#f43316;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
  #goBtn:not(:disabled):hover{transform:translateY(-4px) scale(1.02);box-shadow:0 -14px 22px 6px rgba(17,20,20,.92),0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
@@ -335,12 +342,12 @@ button.go:hover,.strava-btn:hover{animation:none}
 </header>
 
 <div id="athPop" class="carbon" hidden>
+  <button type="button" id="toHome" class="esci" title="Esci e torna alla schermata iniziale" aria-label="Esci e torna alla schermata iniziale"><span class="x" aria-hidden="true">✕</span><span class="t">Esci</span></button>
   <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
   <div class="row"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
   <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
   <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
   <div id="stBox" style="display:grid;gap:10px"></div>
-  <button type="button" class="ghost" id="toHome">Esci (schermata iniziale)</button>
 </div>
 
 <div id="grid">
