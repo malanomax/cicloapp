@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1800';
+var CICLOAPP_BUILD='2026-12-18-1830';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -126,12 +126,19 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="sp"></div>
     <div id="ctl">
       <div class="w"><button id="wm" aria-label="Meno watt">−</button><input id="ws" type="range" min="50" max="600" step="5" value="200" aria-label="Potenza in watt"><button id="wp" aria-label="Più watt">+</button><span class="d" id="wv">200 W</span></div>
-      <button class="go" id="play">Pedala</button><button id="endBtn" title="Termina l’uscita e vedi il riepilogo (Esc)">Termina</button><button id="reset">Da capo</button>
-      <button id="homeBtn" title="Esci e torna all’elenco dei percorsi">Esci</button><button id="setBtn" aria-expanded="false" aria-controls="drawer">Menu</button>
+      <button class="go" id="play">Pedala</button><button id="endBtn" class="b2" title="Termina la pedalata e vedi il riepilogo (Esc)">Termina<small>la pedalata</small></button><button id="reset" class="b2" title="Ripeti la pedalata dall’inizio del percorso">Ripeti<small>la pedalata</small></button>
+      <button id="homeBtn" title="Esci e torna all’elenco dei percorsi">Esci</button><button id="setBtn" aria-expanded="false" aria-controls="drawer" title="Apri il menu">Menu<span class="car" aria-hidden="true">▾</span></button>
     </div>
   </header>
 
   <style>
+  #ctl .b2{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;white-space:nowrap}
+  #ctl .b2 small{display:block;font-size:10px;letter-spacing:1px;opacity:.75;margin-top:2px}
+  #ctl>button{height:46px;min-height:46px;box-sizing:border-box;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}
+  #ctl>button.b2{flex-direction:column}
+  #setBtn .car{display:inline-block;margin-left:6px;font-style:normal;font-size:16px;transition:transform .25s}
+  #setBtn[aria-expanded=true] .car{transform:rotate(180deg)}
+  @media(max-width:1100px){#ctl>button{height:40px;min-height:40px}}
   #drawer{right:16px;top:calc(var(--topH,58px) + 12px);z-index:40;width:min(420px,calc(100vw - 32px));padding:16px;display:grid;gap:10px;max-height:calc(100dvh - 90px);overflow:auto;border-radius:12px;border-top:4px solid var(--primario)}
   #drawer[hidden]{display:none}#drawer h2{margin:0;font-size:24px}#drawer .row{display:flex;flex-wrap:wrap;gap:8px}#drawer input{flex:1 1 150px}
   #drawer label.s{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px;flex:1 1 90px}
@@ -1826,7 +1833,7 @@ let BUCHI='sat';try{BUCHI=localStorage.getItem('rulli.buchi')==='3d'?'3d':'sat';
 G3D=VISTA==='foto'&&BUCHI==='3d';
 // ---------- Cambio di vista o di figura (18/12/2026): si ricarica la pagina ma si riparte da dove eri ----------
 const RIPK='cicloapp.riprendi';
-function ricarica(){try{const o={href:location.href,t:Date.now(),dist};
+function ricarica(){try{const o={href:location.href,t:Date.now(),dist,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
     if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
       AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
       arch:!!(archT0&&recT0&&archT0===recT0)});
@@ -1837,7 +1844,8 @@ function ricarica(){try{const o={href:location.href,t:Date.now(),dist};
   if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
     [npB,npBt,npR,npS,np4,npN]=o.np;Object.assign(AS,o.AS);segRes.length=0;(o.segRes||[]).forEach(r=>segRes.push(Object.assign(r,{aiu:new Set(r.aiu||[])})));
     if(o.arch)archT0=recT0;}
-  segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');})();
+  segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');
+  if(o.menu){const d=$('drawer');d.hidden=false;$('setBtn').setAttribute('aria-expanded',true);const sc=+o.mScroll||0;d.scrollTop=sc;requestAnimationFrame(()=>{d.scrollTop=sc;});setTimeout(()=>{d.scrollTop=sc;},300);}})();
 // menu: pulsanti a scelta per vista, buchi, qualità foto e figura dell'avatar
 function mNote(t){const n=$('mNote');n.textContent=t;n.hidden=!t;clearTimeout(mNote.t);if(t)mNote.t=setTimeout(()=>n.hidden=true,4000);}
 function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)));}
