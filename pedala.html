@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1600';
+var CICLOAPP_BUILD='2026-12-18-1630';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -645,38 +645,33 @@ const fotoCov=()=>Math.max(0,Math.min(100,Math.round((1-gaps.reduce((t,g)=>t+g[1
 function fotoInfoSalva(){if(!AKEY||!window.CicloFoto)return;const sc=fotoScelte();
   CicloFoto.setSel(AKEY,sc.map(p=>p.id),PERC.nome||NOME,LEN/1000,fotoCov()).then(()=>CicloFoto.info(AKEY)).then(i=>{if(i&&i.salvate)log(`📦 Foto di questo percorso già sul PC: ${i.salvate} su ${i.scelte} (${i.pct}%, ${CicloFoto.mb(i.bytes)})`);});}
 let SC=null;
-function scUi(h,fine){let b=$('scBox');if(!b){b=document.createElement('div');b.id='scBox';b.setAttribute('role','status');
-  b.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;background:rgba(14,18,18,.95);border:2px solid #f43316;border-radius:14px;padding:16px 20px;min-width:min(460px,92vw);max-width:92vw;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:center';document.body.appendChild(b);}
-  b.hidden=false;b.innerHTML=h+`<div style="margin-top:12px;display:flex;gap:10px;justify-content:center"><button type="button" id="scX" style="min-height:44px;padding:6px 18px">${fine?'Chiudi':'Annulla'}</button></div>`;
-  $('scX').onclick=()=>{if(SC&&!fine)SC.stop=true;b.hidden=true;};}
+// 18/12: il download sta DENTRO il riquadro dei messaggi (copertura, «Premi Pedala») e non sopra; mentre pedali diventa una striscia piccola in alto
+function scUi(h,fine){let b=$('scBox');if(!b){b=document.createElement('div');b.id='scBox';b.setAttribute('role','status');}
+  const m=$('msg'),dentro=m&&!m.hidden;
+  if(dentro){if(b.parentNode!==m)m.appendChild(b);b.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);text-align:center;font-size:17px';}
+  else{if(b.parentNode!==document.body)document.body.appendChild(b);b.style.cssText='position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:60;background:#0e1212;border:1px solid #3a4444;border-radius:12px;padding:8px 16px;width:min(320px,80vw);color:#fff;font:600 14px/1.2 system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)';}
+  b.hidden=false;b.innerHTML=h+`<div style="margin-top:${dentro?10:6}px"><button type="button" id="scX" style="min-height:${dentro?40:30}px;padding:4px 14px;font-size:${dentro?15:13}px">${fine?'Chiudi':'Annulla'}</button></div>`;
+  $('scX').onclick=e=>{e.stopPropagation();if(SC){SC.chiuso=true;if(!fine)SC.stop=true;}b.hidden=true;};}
+// 18/12 (Max: «troppe informazioni»): solo titolo e barra che arriva al 100% di quello che si può salvare
+const scBar=(pc,tit)=>`<b>${tit} · ${pc}%</b><div style="height:10px;border-radius:5px;background:#2a3030;margin:8px auto 0;max-width:360px;overflow:hidden"><div style="height:100%;width:${pc}%;background:#3ccf6b;transition:width .6s"></div></div>`;
 async function scaricaPercorso(){
-  if(SC&&!SC.fine)return;if(!AKEY||!window.CicloFoto){scUi('Per salvare le foto apri il percorso dalla schermata di partenza.',true);return;}
-  if(!LONG){scUi('Questo percorso è corto: le foto si caricano già tutte all’inizio.',true);return;}
-  SC={stop:false};const t0=performance.now();
-  scUi('<b style="font-size:20px">⬇ Scarico il percorso sul PC</b><div style="margin-top:6px"><span class="spin"></span> Cerco le foto lungo il percorso…</div>');
-  if(!photos.length&&!photoBusy){if(V3D||VISTA==='sat'){scUi('Per scaricare le foto passa alla vista <b>Foto</b> (Menu), poi riprova.',true);SC.fine=true;return;}search().catch(()=>{});await new Promise(r=>setTimeout(r,300));}
+  if(SC&&!SC.fine)return;if(!AKEY||!window.CicloFoto||!LONG)return;
+  if(!photos.length&&!photoBusy&&(V3D||VISTA==='sat')){scUi('Per scaricare le foto passa alla vista <b>Foto</b> nel Menu.',true);return;}
+  SC={stop:false};scUi(scBar(0,'⬇ Scarico il percorso'));
+  if(!photos.length&&!photoBusy){search().catch(()=>{});await new Promise(r=>setTimeout(r,300));}
   while(photoBusy&&!SC.stop)await new Promise(r=>setTimeout(r,400));
   if(SC.stop)return;
   const sel=fotoScelte(),cov=fotoCov();await CicloFoto.setSel(AKEY,sel.map(p=>p.id),PERC.nome||NOME,LEN/1000,cov);
-  if(!sel.length){scUi('Su questo percorso Mapillary non ha foto da salvare: le immagini sono tutte di Google, che non si possono salvare.',true);SC.fine=true;return;}
   const man=new Set(await CicloFoto.mancanti(AKEY,sel.map(p=>p.id))),todo=sel.filter(p=>man.has(p.id));
-  let fatte=0,err=0,bytes=0,k=0;const N=todo.length,gia=sel.length-N;
-  const stima=()=>{const sec=(performance.now()-t0)/1000,vel=fatte?fatte/sec:0,rest=vel?Math.round((N-fatte)/vel):null;
-    const mb=fatte?bytes/fatte*N:N*180e3;
-    return `<b style="font-size:20px">⬇ Scarico il percorso sul PC</b><div style="height:14px;border-radius:7px;background:#2a3030;margin:12px 0 8px;overflow:hidden"><div style="height:100%;width:${N?Math.round(fatte/N*100):100}%;background:#3ccf6b"></div></div>`+
-      `<div>${(gia+fatte).toLocaleString('it-IT')} su ${sel.length.toLocaleString('it-IT')} foto · ${CicloFoto.mb(bytes)} di circa ${CicloFoto.mb(mb)}</div>`+(cov<90?`<div style="color:#ffc400;font-size:15px">Mapillary copre il ${cov}% del percorso: salvo quelle (Google non si può salvare)</div>`:'')+
-      `<div style="color:#b9c2c0;font-size:15px">${gia?gia.toLocaleString('it-IT')+' erano già salvate · ':''}${rest!=null?'mancano circa '+(rest>=90?Math.round(rest/60)+' min':rest+' s'):'parto…'} · puoi già pedalare</div>`;};
+  let fatte=0,err=0,bytes=0,k=0;const N=todo.length,gia=sel.length-N,pc=()=>sel.length?Math.floor((gia+fatte)/sel.length*100):100;
   const one=async p=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),20000);
     try{const r=await fetch(p.url1||p.url,{signal:c.signal});if(!r.ok)throw 0;const b=await r.blob();CicloFoto.put(p.id,b,!p.url1,AKEY);bytes+=b.size;}catch(e){err++;}finally{clearTimeout(to);fatte++;}};
   const work=async()=>{while(!SC.stop&&k<N)await one(todo[k++]);};
-  const tick=setInterval(()=>{if(!SC.stop&&$('scBox')&&!$('scBox').hidden)scUi(stima());},700);
+  const tick=setInterval(()=>{if(!SC.stop&&!SC.chiuso)scUi(scBar(pc(),'⬇ Scarico il percorso'));},700); // ridisegno sempre: il riquadro dei messaggi può essere riscritto
   await Promise.all([work(),work(),work(),work(),work(),work()]);clearInterval(tick);await CicloFoto.flush();
-  const i=await CicloFoto.info(AKEY);SC.fine=true;
-  if(SC.stop){log(`⬇ Download interrotto: ${fatte} foto salvate`);return;}
-  log(`⬇ Percorso sul PC: ${i?i.salvate:'?'} foto su ${sel.length}, ${i?CicloFoto.mb(i.bytes):''}`+(err?` · ${err} non scaricate`:''));
-  scUi(`<b style="font-size:20px">✅ Percorso salvato sul PC</b><div style="margin-top:8px">${i?i.salvate.toLocaleString('it-IT'):'?'} foto su ${sel.length.toLocaleString('it-IT')} (${i&&i.pct!=null?i.pct:'?'}%) · ${i?CicloFoto.mb(i.bytes):''}</div>`+
-    `${cov<90?`<div style="margin-top:8px;color:#ffc400">Mapillary ha foto solo sul ${cov}% del percorso: il resto è Google, che arriva sempre da internet (non si può salvare).</div>`:''}`+
-    `<div style="color:#b9c2c0;font-size:15px;margin-top:4px">${err?err+' foto non sono arrivate: si scaricano mentre pedali. ':''}La prossima volta le foto Mapillary partono subito dal PC.</div>`,true);}
+  SC.fine=true;if(SC.stop){log(`⬇ Download interrotto: ${fatte} foto salvate`);return;}
+  log(`⬇ Percorso sul PC: ${gia+fatte-err} foto su ${sel.length} (${CicloFoto.mb(bytes)} nuovi), Mapillary sul ${cov}% del percorso`+(err?` · ${err} non scaricate`:''));
+  if(!SC.chiuso){scUi(scBar(100,'✅ Percorso pronto'),true);setTimeout(()=>{const b=$('scBox');if(b&&SC&&SC.fine)b.hidden=true;},2500);}}
 
 // ---------- Google Street View (modalità con chiave) ----------
 let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null],gSetT=[0,0];

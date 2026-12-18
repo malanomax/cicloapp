@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1600';
+var CICLOAPP_BUILD='2026-12-18-1620';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -75,7 +75,7 @@ label.s input,label.s select{width:100%;font-size:17px}
 .chip{font-size:18px;min-height:46px;padding:4px 16px;border-radius:23px;background:#1b1f1f}
 .chip[aria-pressed=true]{background:var(--primario);border-color:var(--primario)}
 #more{flex:none;border-radius:12px;padding:12px 14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-#more[hidden]{display:none}#more label.s{flex:0 1 200px}
+#more[hidden]{display:none}#tratto .h[hidden],#lens[hidden],#trDaBox[hidden]{display:none!important}#more label.s{flex:0 1 200px}
 .pair{display:flex;gap:6px}.pair input{flex:1;width:0}
 #calNav{display:inline-flex;align-items:center;gap:6px;margin-left:6px}
 #calNav .nv{min-height:46px;min-width:46px;padding:0 10px;font-size:16px;border-radius:23px;background:#1b1f1f}
@@ -394,8 +394,8 @@ button.go:hover,.strava-btn:hover{animation:none}
       <svg id="prof" aria-label="Altimetria del percorso"></svg>
       <div id="segBox" hidden></div>
       <div id="tratto">
-        <div class="h"><b class="d">Quanto pedali?</b> <span class="note" id="trTot"></span></div>
-        <div class="lens" id="lens">
+        <div class="h" hidden><b class="d">Quanto pedali?</b> <span class="note" id="trTot"></span></div>
+        <div class="lens" id="lens" hidden> <!-- 18/12: si pedala sempre tutto il percorso; per saltare si usa l'altimetria nella pedalata -->
           <button type="button" class="chip" data-l="1">1 km</button><button type="button" class="chip" data-l="2">2 km</button><button type="button" class="chip" data-l="5">5 km</button><button type="button" class="chip" data-l="10">10 km</button><button type="button" class="chip" data-l="0">Tutto</button>
         </div>
         <select id="trLen" hidden><option value="0.3">300 m</option><option value="1" selected>1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="0">Tutto</option></select>
@@ -507,13 +507,13 @@ let tab='att',cache={att:null,per:null},sel=null,center=null;
 // 18/12/2026: foto dei percorsi salvate sul PC (cicloapp-foto.js): simbolo nelle schede, Scarica e Cancella nel dettaglio
 let FOTO={};const fKey=k=>/^[ar]/.test(k)?'s'+k:String(k);
 function fotoLoad(){if(!window.CicloFoto)return Promise.resolve();return CicloFoto.tutti().then(t=>{FOTO=t||{};render();if(sel)fotoBox();});}
-function fotoTxt(f){return '⬇ Sul PC'+(f.pct!=null?' '+f.pct+'%':'')+' · '+CicloFoto.mb(f.bytes);}
+function fotoTxt(f){return '⬇ Sul PC'+(f.pct!=null?' '+f.pct+'%':'');}
 function fotoBox(){const b=$('fotoBox');if(!b)return;if(!sel||sel.fonte==='demo'||!window.CicloFoto){b.hidden=true;return;}b.hidden=false;const f=FOTO[fKey(sel.key)];
   const km=(ST&&ST.dist||sel.dist||0)/1000,cv=f&&f.cov!=null?f.cov:null,stima=(cv!=null?'circa ':'fino a circa ')+CicloFoto.mb(km*1000/7*185e3*(cv!=null?cv/100:1));
   const covTxt=cv!=null&&cv<90?`<div class="note" style="color:#ffc400;margin:-2px 0 8px">Mapillary ha foto solo sul ${cv}% del percorso: il resto è Google, che non si può salvare.</div>`:'';
-  if(f&&f.foto){b.innerHTML=`<div class="h"><b class="d" style="color:#3ccf6b">📦 Foto salvate sul PC</b><span class="note">${f.pct!=null?f.pct+'% delle foto Mapillary · ':''}${f.foto.toLocaleString('it-IT')} foto · ${CicloFoto.mb(f.bytes)}</span></div>`+covTxt+
+  if(f&&f.foto){b.innerHTML=`<div class="h"><b class="d" style="color:#3ccf6b">📦 Foto salvate sul PC</b><span class="note">${f.pct!=null?f.pct+'% · ':''}${CicloFoto.mb(f.bytes)}</span></div>`+
     `<div class="bt">${f.pct==null||f.pct<100?`<button type="button" class="ghost" id="fScar">⬇ ${f.pct==null?'Scarica il percorso':'Completa il download'}</button>`:''}<button type="button" class="ghost warn" id="fDel">🗑 Cancella le foto salvate</button></div>`;}
-  else b.innerHTML=`<div class="h"><b class="d">📦 Foto sul PC</b><span class="note">non ancora salvate: si salvano da sole mentre pedali</span></div>`+covTxt+`<div class="bt"><button type="button" class="ghost" id="fScar">⬇ Scarica il percorso prima di partire<br><small style="text-transform:none;font-weight:600">${stima}</small></button></div>`;
+  else b.innerHTML=`<div class="h"><b class="d">📦 Foto sul PC</b><span class="note">non ancora salvate</span></div><div class="bt"><button type="button" class="ghost" id="fScar">⬇ Scarica il percorso prima di partire</button></div>`;
   const sc=$('fScar');if(sc)sc.onclick=()=>{let prev=null;try{prev=localStorage.getItem('cicloapp.tratto');}catch(e){}const c=document.querySelector('#lens .chip[data-l="0"]');if(c)c.click();try{sessionStorage.setItem('cicloapp.scarica','1');}catch(e){}$('goBtn').click();try{if(prev!=null)localStorage.setItem('cicloapp.tratto',prev);}catch(e){}};
   const d=$('fDel');if(d)d.onclick=()=>{if(!d.dataset.ok){d.dataset.ok='1';d.textContent='🗑 Sicuro? Tocca ancora per cancellare';setTimeout(()=>{if(d.isConnected){delete d.dataset.ok;d.textContent='🗑 Cancella le foto salvate';}},5000);return;}
     d.disabled=true;d.textContent='Cancello…';CicloFoto.cancella(fKey(sel.key)).then(n=>{toast('Foto cancellate: liberati '+CicloFoto.mb(n||0)+'. Il percorso resta nell’archivio.');return fotoLoad();});};}
@@ -828,7 +828,7 @@ async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('de
   $('dDist').textContent=it(ST.dist/1000);if(!x.gain)$('dGain').textContent=Math.round(ST.gain);$('dMax').textContent=it(ST.maxGr)+'%';
   const tot=ST.dist/1000;$('trTot').textContent='percorso di '+it(tot)+' km';
   $('trDa').max=Math.max(0,Math.floor((tot-0.05)*10)/10);$('trDa').value=0;
-  $('trLen').value=tot<=1.2?'0':(()=>{try{const v=localStorage.getItem('cicloapp.tratto');return v!=null&&['0.3','1','2','5','10','0'].includes(v)?v:'1';}catch(e){return '1';}})();syncLens();
+  $('trLen').value='0';syncLens(); // 18/12: sempre tutto il percorso
   drawTratto();$('goBtn').disabled=false;fotoBox();loadSegs(x);}
 
 // ---------- Segmenti preferiti (⭐) di Strava nel percorso ----------
@@ -895,7 +895,7 @@ $('det').addEventListener('transitionend',()=>{if(map&&document.body.classList.c
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('det'))document.body.classList.remove('det');});
 $('moreBtn').addEventListener('click',()=>{const m=$('more');m.hidden=!m.hidden;$('moreBtn').setAttribute('aria-expanded',!m.hidden);$('moreBtn').textContent=m.hidden?'Altri filtri ▾':'Meno filtri ▴';});
 // lunghezza del tratto con pulsanti grandi
-function syncLens(){const v=$('trLen').value;document.querySelectorAll('#lens .chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.l===+v)));$('trDaBox').hidden=+v===0;}
+function syncLens(){const v=$('trLen').value;document.querySelectorAll('#lens .chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.l===+v)));$('trDaBox').hidden=true;}
 document.querySelectorAll('#lens .chip').forEach(c=>c.addEventListener('click',()=>{$('trLen').value=c.dataset.l==='1'?'1':c.dataset.l;try{localStorage.setItem('cicloapp.tratto',$('trLen').value)}catch(e){}syncLens();drawTratto();}));
 
 // ---------- schermata iniziale ----------
