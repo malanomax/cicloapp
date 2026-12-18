@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0700-prova';
+var CICLOAPP_BUILD='2026-12-18-0730-prova';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -564,7 +564,7 @@ const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
 let lzT=0,lzBusy=0,dragging=false;
-const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
+const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
 function lzLoad(p,small){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);img.src=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
   img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)p.fail=true;}).finally(()=>{lzBusy--;lzT=0;});} // l'esito vale solo per l'immagine ancora in uso
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
@@ -617,7 +617,7 @@ async function searchLong(){
 }
 
 // ---------- Google Street View (modalità con chiave) ----------
-let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gReady=[false,false],gPovH=[null,null];
+let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null];
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
 let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
 var covSrc=null,gEst=null;
@@ -688,7 +688,7 @@ function gShow(hybrid){
   const opt=id=>({pano:id,pov:{heading:headAt(0),pitch:0},zoom:1,disableDefaultUI:true,linksControl:false,clickToGo:false,showRoadLabels:false,motionTracking:false});
   const ds=box.querySelectorAll('.gp');
   gPano=[new google.maps.StreetViewPanorama(ds[0],opt(gList[0].id)),new google.maps.StreetViewPanorama(ds[1],opt((gList[1]||gList[0]).id))];
-  gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
+  gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gBk=gList[1]?1:0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
   gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()==='OK')setTimeout(()=>{gReady[ix]=true;},450);}));
   if(!hybrid)$('srcChip').innerHTML='Fonte: <b>Google Street View</b>';
 }
@@ -797,23 +797,26 @@ function render(){
     $('gsv').style.opacity=gw;
     if(gw>0.001){
     let i=lastLE(gList,dist);
-    if(i!==gIdx&&i!==gIdx+1){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
+    // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
+    // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
+    const gNext=()=>{let n=lastLE(gList,dist+Math.max(12,v*1.2));if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);};
+    if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
-      if(gList[i+1])gPano[bk].setPano(gList[i+1].id);
-    }else if(i!==gIdx){ // scambio: il pannello dietro (già caricato) diventa quello davanti
-      gFront=1-gFront;gIdx=i;const back=1-gFront;
+      gBk=Math.min(i+1,gList.length-1);if(gBk>i)gPano[bk].setPano(gList[gBk].id);
+    }else if(i>gIdx&&gBk>gIdx&&gReady[1-gFront]){ // scambio: il pannello dietro (già caricato) diventa quello davanti
+      gFront=1-gFront;gIdx=gBk;const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
-      const nxt=gList[i+1];if(nxt){gReady[back]=false;gPano[back].setPano(nxt.id);}
-    }
-    const a=gList[i],b=gList[i+1],gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(1,(dist-a.s)/(gap||1)));
+      const nb=gNext();if(nb>gIdx){gBk=nb;gReady[back]=false;gPano[back].setPano(gList[nb].id);}else gBk=gIdx;
+    }else if(i>gIdx&&!gReady[1-gFront])FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
+    const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(b&&!gReady[1-gFront]?1.3:1,(dist-a.s)/(gap||1)));
     const fi=gFront,bi=1-gFront;
     const gpit=LEVEL?Math.max(-8,Math.min(8,Math.round(Math.atan(gradeAt(dist)/100)*180/Math.PI*4)/4)):0; // vista inclinata come la strada
     const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12||gPovP[ix]!==gpit){gPano[ix].setPov({heading:head,pitch:gpit});gPovH[ix]=head;gPovP[ix]=gpit;}};
     pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
     if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gReady[bi]?sstep(0.3,0.95,p):0;}
-    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${i+1}/${gList.length}</b>`;
+    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`;
     }
     if(mode==='google')return;
   }
