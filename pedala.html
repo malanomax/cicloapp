@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0840';
+var CICLOAPP_BUILD='2026-12-18-0925';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -681,7 +681,7 @@ async function gQuery(ranges,o){
   if(o.cap&&dq.length>o.cap){dq.length=o.cap;log(`Google: per non esagerare con le richieste cerco i panorami fino a ${fmtD(dq[dq.length-1])}`);}
   gReq+=dq.length;
   const one=async d=>{const p=at(d);
-    try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;gList.push({id,s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){}};
+    try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;const ch=r.data.tiles&&r.data.tiles.centerHeading;gList.push({id,la:ll.lat(),lo:ll.lng(),ch:(typeof ch==='number'&&/google/i.test(r.data.copyright||'Google')?ch:null),s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){}};
   for(let k=0;k<dq.length;k+=par)await Promise.all(dq.slice(k,k+par).map(one));
   gList.sort((a,b)=>a.s-b.s);
 }
@@ -785,7 +785,87 @@ function drawPhoto(p,zoom,alpha,head){
 }
 const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
 const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
-let hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0; // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
+// ---------- Corsia dell'avatar sui panorami Google (18/12/2026) ----------
+// La macchina di Google guida a destra: se ha scattato nel senso opposto al nostro, la fotocamera era nella corsia di sinistra.
+// Si sposta l'avatar SOLO sulle strade larghe a due corsie (OpenStreetMap); sulle strette e nel dubbio resta al centro.
+const CORSIA={LARGA:1.6,CH:10000,cell:50,grid:new Map(),ids:new Set(),st:new Uint8Array(Math.floor(LEN/10000)+1),tr:new Uint16Array(Math.floor(LEN/10000)+1),busy:false,t:0,rev:0,vie:0,err:0};
+const CKX=R*Math.PI/180*Math.cos(rad(RAW[0][1])),CKY=R*Math.PI/180; // gradi -> metri (piano locale)
+const CORSIA_SRV=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+function corsiaTipo(t){ // 'L' due corsie, 'N' stretta, 'U' incerta (decide la misura), 'O' senso unico
+  const hw=t.highway||'',ln=parseFloat(t.lanes),wd=parseFloat(String(t.width||'').replace(',','.'));
+  if(t.oneway==='yes'||t.oneway==='-1'||t.junction==='roundabout'||/_link$/.test(hw))return{k:'O',sh:0};
+  if(wd>0)return wd>=5.5?{k:'L',sh:Math.max(1.8,Math.min(2.6,0.4*wd-0.3))}:{k:'N',sh:0};
+  if(t.lane_markings==='no')return{k:'N',sh:0};
+  if(ln>=2)return{k:'L',sh:CORSIA.LARGA};
+  if(ln===1)return{k:'N',sh:0};
+  if(/^(motorway|trunk|primary|secondary)$/.test(hw))return{k:'L',sh:CORSIA.LARGA};
+  if(hw==='tertiary')return{k:'U',sh:0};
+  return{k:'N',sh:0};
+}
+function corsiaAdd(el){
+  if(CORSIA.ids.has(el.id)||!el.g||el.g.length<2)return;CORSIA.ids.add(el.id);CORSIA.vie++;
+  const w=Object.assign({id:el.id,hw:el.t.highway},corsiaTipo(el.t));
+  for(let i=0;i<el.g.length-1;i++){const ax=el.g[i][1]*CKX,ay=el.g[i][0]*CKY,bx=el.g[i+1][1]*CKX,by=el.g[i+1][0]*CKY,L=Math.hypot(bx-ax,by-ay);if(!L)continue;
+    const sg={ax,ay,bx,by,w},n=Math.max(1,Math.ceil(L/(CORSIA.cell/2)));let last=null;
+    for(let k=0;k<=n;k++){const key=Math.floor((ax+(bx-ax)*k/n)/CORSIA.cell)+','+Math.floor((ay+(by-ay)*k/n)/CORSIA.cell);if(key===last)continue;last=key;let c=CORSIA.grid.get(key);if(!c)CORSIA.grid.set(key,c=[]);c.push(sg);}}
+}
+async function corsiaFetch(q){
+  let cache=null;try{cache=await caches.open('cicloapp-osm');}catch(e){}
+  const key='https://cicloapp.osm/corsia/'+encodeURIComponent(q);
+  if(cache){try{const h=await cache.match(key);if(h)return await h.json();}catch(e){}}
+  for(const url of CORSIA_SRV){
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),70000);
+      const r=await fetch(url,{signal:ac.signal,method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      const t=r.ok?await r.text():'';clearTimeout(tm);if(t[0]!=='{')continue;const j=JSON.parse(t);if(j.remark&&/error/i.test(j.remark)&&!(j.elements||[]).length)continue;
+      // tengo solo quello che serve (tipo di strada, corsie, larghezza, geometria)
+      const out=(j.elements||[]).filter(e=>e.type==='way'&&e.geometry&&e.tags).map(e=>({id:e.id,t:{highway:e.tags.highway,lanes:e.tags.lanes,width:e.tags.width,oneway:e.tags.oneway,junction:e.tags.junction,lane_markings:e.tags.lane_markings},g:e.geometry.map(g=>[+g.lat.toFixed(6),+g.lon.toFixed(6)])}));
+      if(cache){try{await cache.put(key,new Response(JSON.stringify(out),{headers:{'Content-Type':'application/json'}}));}catch(e){}}
+      return out;}catch(e){}}
+  return null;
+}
+// carica le strade di OpenStreetMap a tratti di 10 km, partendo da dove sei (in sottofondo, con cache nel browser)
+async function corsiaLoad(){
+  if(CORSIA.busy)return;const n=CORSIA.st.length,c0=Math.min(n-1,Math.floor(dist/CORSIA.CH));let c=-1;
+  for(let k=0;k<n;k++){const j=(c0+k)%n;if(CORSIA.st[j]===0){c=j;break;}}
+  if(c<0)return;CORSIA.busy=true;
+  try{const a=Math.max(0,c*CORSIA.CH-60),b=Math.min(LEN,(c+1)*CORSIA.CH+60),pts=[];
+    for(let d=a;d<=b;d+=40){const q=at(d);pts.push(q.lat.toFixed(5)+','+q.lon.toFixed(5));}
+    const els=await corsiaFetch(`[out:json][timeout:60];way["highway"]["highway"!~"^(footway|path|cycleway|steps|pedestrian|platform|construction|proposed|corridor|elevator|bridleway)$"](around:25,${pts.join(',')});out geom;`);
+    if(els){els.forEach(corsiaAdd);CORSIA.st[c]=1;CORSIA.rev++;CORSIA.t=0;}
+    else{CORSIA.err++;CORSIA.tr[c]++;CORSIA.t=performance.now()+Math.min(120000,15000*CORSIA.tr[c]);} // OpenStreetMap non risponde: riprovo piu' tardi (intanto l'avatar resta al centro)
+  }finally{CORSIA.busy=false;}
+}
+// strada OSM piu' vicina al panorama e parallela al percorso; o = metri a destra (+) o a sinistra (-) del suo asse, nel nostro senso di marcia
+function corsiaVia(g){
+  if(g.cw!==undefined)return g.cw;
+  const st=CORSIA.st[Math.min(CORSIA.st.length-1,Math.floor(g.s/CORSIA.CH))];if(st===0)return null; // non ancora arrivato
+  const h=headAt(g.s),x=g.lo*CKX,y=g.la*CKY,cx=Math.floor(x/CORSIA.cell),cy=Math.floor(y/CORSIA.cell);let best=null;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=CORSIA.grid.get((cx+i)+','+(cy+j));if(!c)continue;
+    for(const s of c){let dx=s.bx-s.ax,dy=s.by-s.ay;const L2=dx*dx+dy*dy;let t=((x-s.ax)*dx+(y-s.ay)*dy)/L2;t=Math.max(0,Math.min(1,t));
+      const ex=x-(s.ax+t*dx),ey=y-(s.ay+t*dy),dd=Math.hypot(ex,ey);if(dd>15||(best&&dd>=best.dd))continue;
+      let al=Math.abs(angDiff(deg(Math.atan2(dx,dy)),h));if(al>90){al=180-al;dx=-dx;dy=-dy;}if(al>35)continue;
+      best={dd,o:(dx*ey-dy*ex<0?1:-1)*dd,w:s.w};}}
+  return g.cw=best; // null definitivo se qui OSM non ha una strada (o non ha risposto)
+}
+const corsiaOpp=g=>{if(g.op===undefined)g.op=g.ch!=null&&Math.abs(angDiff(g.ch,headAt(g.s)))>100;return g.op;};
+function corsiaRaw(i){const g=gList[i];if(!g||!corsiaOpp(g))return 0;
+  const v=corsiaVia(g);if(!v||v.w.k==='N'||v.w.k==='O')return 0;
+  // controllo con la posizione vera dei panorami vicini (stessa strada, stesso senso) rispetto all'asse OSM
+  const o=[];for(let j=Math.max(0,i-6);j<=Math.min(gList.length-1,i+6);j++){const q=gList[j];if(!corsiaOpp(q))continue;const u=corsiaVia(q);if(u&&u.w.id===v.w.id)o.push(u.o);}
+  o.sort((a,b)=>a-b);const med=o.length?o[o.length>>1]:v.o;
+  if(v.w.k==='L')return med>1?0:v.w.sh; // fotocamera gia' a destra dell'asse: non tocco
+  return o.length>=5&&med<=-2?CORSIA.LARGA:0; // tertiary senza corsie: solo se e' chiaramente nella corsia di sinistra
+}
+// spostamento (metri di scena, verso destra) per il panorama i: mediana con i due prima e i due dopo
+function corsiaShift(i){const g=gList[i];if(!g)return 0;const key=CORSIA.rev*1e6+gList.length;if(g.cv===key)return g.cs;
+  const a=[];for(let j=Math.max(0,i-2);j<=Math.min(gList.length-1,i+2);j++)if(Math.abs(gList[j].s-g.s)<80)a.push(corsiaRaw(j));
+  a.sort((x,y)=>x-y);g.cv=key;return g.cs=a[(a.length-1)>>1];}
+window.cicloPanoDbg=()=>({osm:{tratti:Array.from(CORSIA.st),vie:CORSIA.vie,errori:CORSIA.err},n:gList.length,
+  opposti:gList.filter(corsiaOpp).length,spostati:gList.filter((g,i)=>corsiaShift(i)>0).length,
+  lista:gList.map((g,i)=>[Math.round(g.s),corsiaOpp(g)?1:0,g.cw?g.cw.w.hw+'/'+g.cw.w.k:(g.cw===null?'-':'?'),g.cw?+g.cw.o.toFixed(1):null,+corsiaShift(i).toFixed(2),g.id])});
+let hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0,AVLAT=0,AVOPP=false; // AVLAT: metri a destra per l'avatar (panorami Google contromano)
+window.cicloCorsia=()=>({spostamento_m:+AVLAT.toFixed(2),contromano:AVOPP,panorama:gIdx+1,panorami:gList.length,osm_tratti:Array.from(CORSIA.st).join('')});
+// // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
 function render(){
   const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
   if(LONG){lazyImgs();if(gDone)gMore();}
@@ -796,6 +876,7 @@ function render(){
    if(nw>0.01&&!G3D){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
      $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
+  AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
     const gw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1);
     $('gsv').style.opacity=gw;
@@ -820,7 +901,10 @@ function render(){
     const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12||gPovP[ix]!==gpit){gPano[ix].setPov({heading:head,pitch:gpit});gPovH[ix]=head;gPovP[ix]=gpit;}};
     pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
     if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gReady[bi]?sstep(0.3,0.95,p):0;}
-    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`;
+    {if(!CORSIA.busy&&now>CORSIA.t){CORSIA.t=now+1500;corsiaLoad();}
+     const sa=corsiaShift(gIdx),sb=b?corsiaShift(gBk):sa,bl=b&&gReady[bi]?sstep(0.3,0.95,p):0;
+     AVOPP=corsiaOpp(a);AVLAT=(sa+(sb-sa)*bl)*Math.min(1,gw*1.5);}
+    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`+(AVLAT>0.05?' · <span title="Panorama scattato nel senso opposto: avatar spostato nella corsia giusta">↔</span>':'');
     }
     if(mode==='google')return;
   }
@@ -1153,7 +1237,7 @@ if(window.THREE){
     avIntro=running&&avP>0?1:0;
     let st=0;
     if(avP<=0.8)yaw=Math.PI/2*ease(avP/0.8);else{yaw=Math.PI/2;st=ease((avP-0.8)/0.7);}
-    root.rotation.y=yaw;
+    root.rotation.y=yaw;{const tx=V3D?0:AVLAT,dx=(tx-root.position.x)*Math.min(1,dt*2.5),mx=1.5*dt;root.position.x+=Math.max(-mx,Math.min(mx,dx));}
     const moving=avP<=0&&running;
     const cad=moving&&v>0.5?(realLive()?cadNow():Math.max(65,Math.min(105,72+watt/12))):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
     spR.rotation.x=-wa;spF.rotation.x=-wa;
