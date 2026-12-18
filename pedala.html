@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0715';
+var CICLOAPP_BUILD='2026-12-18-0815';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -382,6 +382,8 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cicloapp-3d.js?v=2026-12-17-1745"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script type="text/plain" id="mainJS">
@@ -1116,6 +1118,15 @@ if(window.THREE){
   const legs=[0,1].map(()=>({th:tube(0.088,mShort,0.058),quad:muscle(0.07,0.17,mShort),kn:ball(0.055,mSkin),sn:tube(0.052,mSkin,0.035),calf:muscle(0.055,0.12,mSkin),
     ft:new T.Mesh(new T.BoxGeometry(0.088,0.06,0.25),mShoe),sole:new T.Mesh(new T.BoxGeometry(0.09,0.015,0.26),mSole)}));
   legs.forEach(l=>{lean.add(l.ft);lean.add(l.sole);});
+  // ---- 18/12/2026: corpo vero (MakeHuman CC0, misure del bike fit) al posto dei pezzi; se non si carica resta quello di prima ----
+  let RID=null,AVNEW=true;try{AVNEW=localStorage.getItem('rulli.avcorpo')!=='0';}catch(e){}
+  const OLD=[pelvis,torso,chest,...delt,neck,face,...arms.flatMap(a=>[a.ua,a.fa,a.el,a.hn]),...legs.flatMap(l=>[l.th,l.quad,l.kn,l.sn,l.calf])];
+  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0815',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0815',g=>{
+    try{RID=CicloAvatar(T,g,cg);lean.add(RID.obj);
+      if(!PAPA){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
+      OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});if(RID.caschi)helm.visible=false;log('Avatar: corpo nuovo ('+(PAPA?'Angelo':'Max')+')');}catch(e){RID=null;log('Avatar nuovo non usato: '+e.message);}},
+    undefined,e=>log('Avatar nuovo non caricato: '+((e&&e.message)||e))),undefined,e=>log('Casco non caricato: '+((e&&e.message)||e)));}
+  window.cicloAvatarCorpo=()=>({nuovo:!!RID,lunghezze:RID&&RID.lens});window.__avDbg=()=>{if(!RID)return null;const o={},w=new T.Vector3();RID.obj.updateMatrixWorld(true);const li=new T.Matrix4().copy(lean.matrixWorld).invert();RID.obj.traverse(b=>{if(b.isBone){b.getWorldPosition(w);w.applyMatrix4(li);o[b.name]=[+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3)];}});const P=RID.obj.userData.P;return{ossa:o,mani:P.hands.map(h=>[+h.x.toFixed(3),+h.y.toFixed(3),+h.z.toFixed(3)]),anca:[P.hip.x,P.hip.y,P.hip.z].map(x=>+x.toFixed(3)),spalle:[P.sho.x,P.sho.y,P.sho.z].map(x=>+x.toFixed(3))};};
   const crankArms=[tube(0.013,mRim),tube(0.013,mRim)];
   const ring=new T.Mesh(new T.TorusGeometry(0.11,0.012,10,40),mRim);ring.rotation.y=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
   // ombra finta (macchia sfumata): costa zero
@@ -1146,7 +1157,7 @@ if(window.THREE){
     idle+=dt;bob=moving?Math.sin(crank*2)*0.005*Math.min(1,watt/250):Math.sin(idle*1.6)*0.006; // fermo: respira
     lean.rotation.z=roll+(moving?Math.sin(crank)*0.01*Math.min(1.5,watt/250):0)+st*0.07; // fermo: bici un po' inclinata sul piede a terra
     const H0=FIT.hip.clone().lerp(FIT.stH,st).add(V(0,bob,0)),S0=FIT.sho.clone().lerp(FIT.stS,st).add(V(0,bob*0.6,0));
-    pelvis.position.copy(H0);setT(torso,H0,S0);chest.position.copy(S0).add(V(0,-0.05,0.08));
+    const HH=[null,null],FF=[null,null];pelvis.position.copy(H0);setT(torso,H0,S0);chest.position.copy(S0).add(V(0,-0.05,0.08));
     const hd=FIT.head.clone().lerp(FIT.stHd,st).add(V(0,bob*0.5,0));setT(neck,S0.clone().add(V(0,0.04,-0.04)),hd.clone().add(V(0,-0.06,0.05)));
     helm.position.copy(hd);helm.rotation.x=-0.12+st*0.1;helm.rotation.y=moving?0:Math.sin(idle*0.7)*0.12; // fermo: si guarda un po' intorno
     face.position.copy(hd).add(V(0,-0.055,-0.06));
@@ -1155,11 +1166,14 @@ if(window.THREE){
     if(patch){const d=new T.Vector3().subVectors(S0,H0),L=d.length();d.normalize();const n=V(0,-d.z,d.y);if(n.y<0)n.negate();
       patch.position.copy(H0).addScaledVector(d,L*0.66).addScaledVector(n,0.152);patch.quaternion.setFromUnitVectors(up,n);}
     arms.forEach((a,i)=>{const sx=i?0.17:-0.17,hx=i?FIT.hx:-FIT.hx;const S=V(sx,S0.y,S0.z),Hh=V(hx,FIT.hand.y,FIT.hand.z).lerp(V(i?FIT.stHn.x||0.2:-(FIT.stHn.x||0.2),FIT.stHn.y,FIT.stHn.z),st),E=V(i?FIT.ex:-FIT.ex,FIT.elb.y,FIT.elb.z).lerp(S.clone().lerp(Hh,0.5).add(V(i?0.04:-0.04,0,0.07)),st);
-      setT(a.ua,S,E);setT(a.fa,E,Hh);a.el.position.copy(E);a.hn.position.copy(Hh);delt[i].position.copy(S);});
+      setT(a.ua,S,E);setT(a.fa,E,Hh);a.el.position.copy(E);a.hn.position.copy(Hh);delt[i].position.copy(S);HH[i]=Hh;});
     legs.forEach((l,i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const Pd=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const F=i?Pd:Pd.clone().lerp(V(-0.24,AX.f.y-RW+0.05,0.0),st);const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);
       setT(l.th,Hp,K);setM(l.quad,Hp,K,0.55);l.kn.position.copy(K);
       const Fa=F.clone().add(V(0,0.04,0.05));setT(l.sn,K,Fa);setM(l.calf,K,Fa,0.3);
-      l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,Pd.y,Pd.z));});
+      FF[i]=F;l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,Pd.y,Pd.z));});
+    if(RID){const r=RID.pose({hip:H0.clone().add(V(0,-0.03,0.02)),sho:S0,head:hd,hands:HH,elbowBend:PAPA?V(0,-0.6,1):V(0,-1,0.2),
+        ankles:FF.map(f=>f.clone().add(V(0,0.07,0.07))),toes:FF.map(f=>f.clone().add(V(0,0.0,-0.15))),look:PAPA?0:0.35*(1-st),fermo:st});
+}
     rd.render(sc,cam);
     const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,-100%)`;
