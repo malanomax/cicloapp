@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1425';
+var CICLOAPP_BUILD='2026-12-18-1500';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -162,6 +162,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
     <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn" hidden>Buchi: satellite</button><button id="fqBtn" hidden title="Foto grandi (2048 px) o leggere (1024 px). Automatico: leggere quando vai forte o se il PC fatica">Foto: automatiche</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
+    <div class="row"><button id="scBtn" style="flex:1" title="Salva sul PC le foto di tutto il percorso: la prossima volta partono subito">⬇ Scarica il percorso sul PC</button></div>
     <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
   </div>
@@ -386,6 +387,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
+<script src="cicloapp-foto.js?v=2026-12-18-1500"></script>
 <script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -394,6 +396,8 @@ const DEMO=[[0,44.910659,7.672185,237.0],[36.5,44.910897,7.672138,236.6],[71.8,4
 const PERC=(()=>{if(!/[?&]percorso=1/.test(location.search))return null;const p=window.__PERC;if(p&&p.raw&&p.raw.length>1)return p;return null;})();
 const RAW=PERC?PERC.raw:DEMO;
 const NOME=PERC?(PERC.info||PERC.nome):'Carignano gravel · primi 288 m';
+// 18/12/2026: chiave del percorso come nell'archivio (le foto salvate sul PC sono legate a questa)
+const AKEY=PERC&&PERC.key?(/^[ar]/.test(PERC.key)?'s'+PERC.key:String(PERC.key)):'';if(window.CicloFoto)CicloFoto.inUso=AKEY;
 const PARTENZA=location.protocol==='file:'?'MALANOMAX CICLOAPP PARTENZA.html':'./';
 const ELENCO=PARTENZA+'?elenco=1'; // torna direttamente all'elenco dei percorsi, senza la schermata iniziale
 const LEN=Math.max(2,Math.floor(RAW[RAW.length-1][0]));
@@ -505,7 +509,7 @@ async function fromMapillary(tok,box){
   const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${(box||bb).join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence,computed_rotation,camera_parameters,thumb_1024_url&limit=500`;
   const r=await fetch(u);if(!r.ok)throw new Error('Mapillary HTTP '+r.status);
   const j=await r.json();
-  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,url1:x.thumb_1024_url||null,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary',...camTilt(x)};}).filter(p=>p.url);
+  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{id:String(x.id),lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,url1:x.thumb_1024_url||null,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary',...camTilt(x)};}).filter(p=>p.url);
 }
 let rejected=[];
 function fitToTrack(list,da,a){
@@ -567,14 +571,23 @@ function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
 let lzT=0,lzBusy=0,dragging=false,LZB=false;
 const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
-function lzLoad(p,small){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);img.src=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
+function lzLoad(p,small){if(p.ou){URL.revokeObjectURL(p.ou);p.ou=null;}const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);
   let fatto=false;const lib=()=>{if(!fatto){fatto=true;lzBusy--;lzT=0;}}; // il posto si libera una volta sola
   const ko=()=>{p.fail=true;p.failT=performance.now();p.failN=(p.failN||0)+1;};
-  img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)ko();}).finally(lib);
-  setTimeout(()=>{if(!fatto){FD.bloccate=(FD.bloccate||0)+1;if(p.img===img&&!p.ready){ko();img.src='';}lib();}},12000);} // 18/12: un download bloccato non tiene occupato il posto per sempre // l'esito vale solo per l'immagine ancora in uso
+  const mostra=(src,loc)=>{if(p.img!==img)return lib();img.src=src;img.decode().then(()=>{if(p.img===img){p.ready=true;if(loc)FD.dalPC=(FD.dalPC||0)+1;}}).catch(()=>{if(p.img===img)ko();}).finally(lib);};
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  setTimeout(()=>{if(!fatto){FD.bloccate=(FD.bloccate||0)+1;if(ctl)ctl.abort();if(p.img===img&&!p.ready){ko();img.src='';}lib();}},12000); // 18/12: un download bloccato non tiene occupato il posto per sempre
+  // 18/12/2026: prima guardo se la foto è già salvata sul PC; se no la scarico e la salvo per la volta dopo
+  const rete=()=>{if(fatto)return;const u=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
+    if(!AKEY||!window.CicloFoto||!p.id||!window.fetch){mostra(u);return;}
+    fetch(u,{signal:ctl?ctl.signal:undefined}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.blob();})
+      .then(b=>{if(fatto||p.img!==img)return;CicloFoto.put(p.id,b,!p.small,AKEY);FD.salvate=(FD.salvate||0)+1;p.ou=URL.createObjectURL(b);mostra(p.ou);})
+      .catch(()=>{if(!fatto&&p.img===img)mostra(u);});}; // se il download diretto non va, come prima
+  if(AKEY&&window.CicloFoto&&p.id)CicloFoto.get(p.id).then(o=>{if(fatto||p.img!==img)return;if(o&&o.b){p.small=!o.big;p.ou=URL.createObjectURL(o.b);mostra(p.ou,true);}else rete();}).catch(rete);
+  else rete();}
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   const ahead=Math.max(800,v*50); // in velocità guardo più avanti (50 secondi di strada)
-  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+ahead+700)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
+  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+ahead+700)){p.img.src='';p.img=null;p.ready=false;p.fail=false;if(p.ou){URL.revokeObjectURL(p.ou);p.ou=null;}} // libero le foto lontane (e i download vecchi)
   if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
   // 18/12/2026 (discese veloci): sopra i ~15 km/h non servono tutte le foto: ne tengo una ogni «sp» metri (circa mezzo secondo di strada)
   const sp=v>4?Math.min(LZB?22:14,v*(LZB?0.8:0.45)):0,a=lzIdx(dist-40),b=lzIdx(dist+ahead),want=[];let lastS=-1e9;
@@ -585,7 +598,7 @@ function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   const near=want.filter(q=>q.s>dist-20&&q.s<dist+Math.max(60,v*6)).length; // foto che mi servono nei prossimi ~6 secondi e non ho
   const small=FQ!=='big'&&(v>8.5||near>4||fotoLeggere()); // sopra ~30 km/h, se sono indietro o se il PC fatica: foto a 1024 px (un quarto del peso)
   LZB=near>4; // indietro: la prossima volta salto più foto
-  if(LZB)for(const q of photos)if(q.img&&!q.ready&&q.s>dist+Math.max(150,v*12)){q.img.src='';q.img=null;} // libero la linea per le foto che servono subito
+  if(LZB)for(const q of photos)if(q.img&&!q.ready&&q.s>dist+Math.max(150,v*12)){q.img.src='';q.img=null;if(q.ou){URL.revokeObjectURL(q.ou);q.ou=null;}} // libero la linea per le foto che servono subito
   while(lzBusy<8&&want.length)lzLoad(want.shift(),small);
 }
 async function searchLong(){
@@ -611,6 +624,7 @@ async function searchLong(){
     if(my!==longRun)return;
     merge();const gl=gaps.reduce((t,g)=>t+g[1]-g[0]+1,0);
     log(`Mapillary: ${photos.length} foto utili, copertura stimata ${Math.round((1-gl/(LEN+1))*100)}%`+(err?` · ${err} tratti con errore`:''));
+    fotoInfoSalva();
   }else if(!tok)log('Mapillary saltato: manca il token');
   if(key&&(want==='auto'||want==='google')){
     const hyb=photos.length>0&&want!=='google';
@@ -623,6 +637,44 @@ async function searchLong(){
   await covSummary();
   if(mode!=='google')$('srcChip').innerHTML='Fonte: <b>'+esc(source)+(mode==='hybrid'?' + Google nei buchi':'')+'</b>';
 }
+
+// ---------- Foto salvate sul PC (18/12/2026): scelta delle foto e «Scarica il percorso» ----------
+// foto da tenere: una ogni 5 m in salita, 8 m in pianura, 12 m in discesa
+function fotoScelte(){const out=[];let last=-1e9;for(const p of photos){if(!p.id)continue;const sp=CicloFoto.passo(gradeAt(Math.min(LEN,Math.max(0,p.s))));if(p.s-last>=sp){out.push(p);last=p.s;}}return out;}
+function fotoInfoSalva(){if(!AKEY||!window.CicloFoto||!photos.length)return;const sc=fotoScelte();
+  CicloFoto.setSel(AKEY,sc.map(p=>p.id),PERC.nome||NOME,LEN/1000).then(()=>CicloFoto.info(AKEY)).then(i=>{if(i&&i.salvate)log(`📦 Foto di questo percorso già sul PC: ${i.salvate} su ${i.scelte} (${i.pct}%, ${CicloFoto.mb(i.bytes)})`);});}
+let SC=null;
+function scUi(h,fine){let b=$('scBox');if(!b){b=document.createElement('div');b.id='scBox';b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;background:rgba(14,18,18,.95);border:2px solid #f43316;border-radius:14px;padding:16px 20px;min-width:min(460px,92vw);max-width:92vw;color:#fff;font:600 17px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:center';document.body.appendChild(b);}
+  b.hidden=false;b.innerHTML=h+`<div style="margin-top:12px;display:flex;gap:10px;justify-content:center"><button type="button" id="scX" style="min-height:44px;padding:6px 18px">${fine?'Chiudi':'Annulla'}</button></div>`;
+  $('scX').onclick=()=>{if(SC&&!fine)SC.stop=true;b.hidden=true;};}
+async function scaricaPercorso(){
+  if(SC&&!SC.fine)return;if(!AKEY||!window.CicloFoto){scUi('Per salvare le foto apri il percorso dalla schermata di partenza.',true);return;}
+  if(!LONG){scUi('Questo percorso è corto: le foto si caricano già tutte all’inizio.',true);return;}
+  SC={stop:false};const t0=performance.now();
+  scUi('<b style="font-size:20px">⬇ Scarico il percorso sul PC</b><div style="margin-top:6px"><span class="spin"></span> Cerco le foto lungo il percorso…</div>');
+  if(!photos.length&&!photoBusy){if(V3D||VISTA==='sat'){scUi('Per scaricare le foto passa alla vista <b>Foto</b> (Menu), poi riprova.',true);SC.fine=true;return;}search().catch(()=>{});await new Promise(r=>setTimeout(r,300));}
+  while(photoBusy&&!SC.stop)await new Promise(r=>setTimeout(r,400));
+  if(SC.stop)return;
+  const sel=fotoScelte();if(!sel.length){scUi('Su questo percorso Mapillary non ha foto da salvare (le immagini di Google non si possono salvare).',true);SC.fine=true;return;}
+  await CicloFoto.setSel(AKEY,sel.map(p=>p.id),PERC.nome||NOME,LEN/1000);
+  const man=new Set(await CicloFoto.mancanti(AKEY,sel.map(p=>p.id))),todo=sel.filter(p=>man.has(p.id));
+  let fatte=0,err=0,bytes=0,k=0;const N=todo.length,gia=sel.length-N;
+  const stima=()=>{const sec=(performance.now()-t0)/1000,vel=fatte?fatte/sec:0,rest=vel?Math.round((N-fatte)/vel):null;
+    const mb=fatte?bytes/fatte*N:N*180e3;
+    return `<b style="font-size:20px">⬇ Scarico il percorso sul PC</b><div style="height:14px;border-radius:7px;background:#2a3030;margin:12px 0 8px;overflow:hidden"><div style="height:100%;width:${N?Math.round(fatte/N*100):100}%;background:#3ccf6b"></div></div>`+
+      `<div>${(gia+fatte).toLocaleString('it-IT')} su ${sel.length.toLocaleString('it-IT')} foto · ${CicloFoto.mb(bytes)} di circa ${CicloFoto.mb(mb)}</div>`+
+      `<div style="color:#b9c2c0;font-size:15px">${gia?gia.toLocaleString('it-IT')+' erano già salvate · ':''}${rest!=null?'mancano circa '+(rest>=90?Math.round(rest/60)+' min':rest+' s'):'parto…'} · puoi già pedalare</div>`;};
+  const one=async p=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),20000);
+    try{const r=await fetch(p.url1||p.url,{signal:c.signal});if(!r.ok)throw 0;const b=await r.blob();CicloFoto.put(p.id,b,!p.url1,AKEY);bytes+=b.size;}catch(e){err++;}finally{clearTimeout(to);fatte++;}};
+  const work=async()=>{while(!SC.stop&&k<N)await one(todo[k++]);};
+  const tick=setInterval(()=>{if(!SC.stop&&$('scBox')&&!$('scBox').hidden)scUi(stima());},700);
+  await Promise.all([work(),work(),work(),work(),work(),work()]);clearInterval(tick);await CicloFoto.flush();
+  const i=await CicloFoto.info(AKEY);SC.fine=true;
+  if(SC.stop){log(`⬇ Download interrotto: ${fatte} foto salvate`);return;}
+  log(`⬇ Percorso sul PC: ${i?i.salvate:'?'} foto su ${sel.length}, ${i?CicloFoto.mb(i.bytes):''}`+(err?` · ${err} non scaricate`:''));
+  scUi(`<b style="font-size:20px">✅ Percorso salvato sul PC</b><div style="margin-top:8px">${i?i.salvate.toLocaleString('it-IT'):'?'} foto su ${sel.length.toLocaleString('it-IT')} (${i&&i.pct!=null?i.pct:'?'}%) · ${i?CicloFoto.mb(i.bytes):''}</div>`+
+    `<div style="color:#b9c2c0;font-size:15px;margin-top:4px">${err?err+' foto non sono arrivate: si scaricano mentre pedali. ':''}La prossima volta le foto partono subito dal PC.<br>Le immagini Google nei buchi arrivano sempre da internet.</div>`,true);}
 
 // ---------- Google Street View (modalità con chiave) ----------
 let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null],gSetT=[0,0];
@@ -1686,6 +1738,8 @@ setInterval(()=>document.body.classList.toggle('run',!canSeek()),300);
 $('keyFile').addEventListener('change',async e=>{const fl=e.target.files[0];if(!fl)return;const tx=await fl.text();let n=0;
   for(const ln of tx.split(/\r?\n/)){const m=ln.match(/^\s*(MAPILLARY|GOOGLE)\s*=\s*(\S+)\s*$/i);if(!m||/incolla/i.test(m[2]))continue;if(m[1].toUpperCase()==='MAPILLARY')$('mlyTok').value=m[2];else $('gKey').value=m[2];n++;}
   saveKeys();log(n?`Chiavi caricate da ${fl.name}: ${n}`:'Nessuna chiave trovata in '+fl.name);e.target.value='';if(n)autoSearch();});
+$('scBtn').addEventListener('click',()=>{scaricaPercorso();});
+try{if(sessionStorage.getItem('cicloapp.scarica')==='1'){sessionStorage.removeItem('cicloapp.scarica');setTimeout(scaricaPercorso,500);}}catch(e){}
 $('load').addEventListener('click',()=>{search().catch(e=>{log('Errore: '+e.message);$('msg').hidden=false;$('msg').textContent='Errore: '+e.message;});});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowUp')adj(1);if(e.key==='ArrowDown')adj(-1);if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='Escape'&&$('fin').hidden)endRide();});
 $('rideInfo').textContent=NOME;document.title='MALANOMAX CICLOAPP · '+NOME;
