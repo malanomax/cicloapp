@@ -46,36 +46,59 @@
     }
     const rel = {}; // posizioni a riposo relative al centro anche, per i pezzi rigidi del busto
     for (const k of ['pelvis', 'spine', 'chest', 'neck', 'uarm.L', 'uarm.R', 'thigh.L', 'thigh.R']) rel[k] = R[k].h.clone().sub(hipsC);
-    const torsoDir0 = shoC.clone().sub(hipsC).normalize();
-    const qT0i = new T.Quaternion().setFromRotationMatrix(basis(torsoDir0)).invert();
+    // ---- busto articolato (18/12/2026, «schiena gobba»): bacino, lombare e torace non sono più un blocco rigido.
+    // Più il busto è inclinato, più il bacino resta indietro rispetto alla linea anca→spalle e la lombare si flette (via l'incavo dei reni),
+    // mentre il torace si raddrizza (via la gobba). Il busto si allunga di qualche % e le spalle avanzano di pochi cm verso il punto del bike fit.
+    const TUN = Object.assign({ ap: 26, as: -6, ac: 9, kmin: 0.98, kmax: 1.08, prot: 0.045, hz: 0.02, hl: 0.25, nk: 0.25, cy: 0.07, cz: 0.04, polso: 0.065, prot2: 0.03 }, window.CICLO_AVT || {});
+    const rotX = a => new T.Quaternion().setFromAxisAngle(LAT, a); // a>0: il busto va indietro; a<0: in avanti
+    const rSh = shoC.clone().sub(hipsC), D2R = Math.PI / 180;
+    function busto(P, dir, extra) {
+      const lean = Math.acos(Math.max(-1, Math.min(1, dir.y))), f = Math.min(1.15, lean / (65 * D2R));
+      const q0 = { pelvis: rotX(TUN.ap * f * D2R), spine: rotX(TUN.as * f * D2R), chest: rotX(TUN.ac * f * D2R) };
+      const forma = k => { const s1 = rel.spine.clone().applyQuaternion(q0.pelvis), c1 = s1.clone().add(rel.chest.clone().sub(rel.spine).multiplyScalar(k).applyQuaternion(q0.spine));
+        return { s1, c1, sh: c1.clone().add(rSh.clone().sub(rel.chest).multiplyScalar(k).applyQuaternion(q0.chest)) }; };
+      const k = Math.max(TUN.kmin, Math.min(TUN.kmax, P.sho.distanceTo(P.hip) / forma(1).sh.length())), F = forma(k);
+      const qB = new T.Quaternion().setFromRotationMatrix(basis(dir)).multiply(new T.Quaternion().setFromRotationMatrix(basis(F.sh.clone().normalize())).invert());
+      const q = {}; for (const n in q0) q[n] = qB.clone().multiply(q0[n]);
+      const W = v => P.hip.clone().add(v.applyQuaternion(qB));
+      const pos = { pelvis: P.hip.clone().add(rel.pelvis.clone().applyQuaternion(q.pelvis)), spine: W(F.s1.clone()), chest: W(F.c1.clone()) };
+      const inChest = r => { const d = r.clone().sub(rel.chest); d.y *= k; d.z *= k; return pos.chest.clone().add(d.applyQuaternion(q.chest)); };
+      const shC = W(F.sh.clone()), av = P.sho.clone().sub(shC); if (av.length() > TUN.prot) av.setLength(TUN.prot); // spalle in avanti (scapole)
+      if (extra) av.add(P.hands[0].clone().add(P.hands[1]).multiplyScalar(0.5).sub(shC).setLength(extra)); // …e ancora un po' verso le mani se non ci arrivano
+      return { q, pos, k, neck: inChest(rel.neck).addScaledVector(av, 0.35), sh: [inChest(rel['uarm.L']).add(av), inChest(rel['uarm.R']).add(av)] };
+    }
     function pose(P) {
       obj.userData.P = P;
-      // 1) busto rigido: anche sulla sella, inclinato verso le spalle; se le mani non si raggiungono, il busto si abbassa un po' in avanti
+      // 1) busto: anche sulla sella, inclinato verso le spalle; se le mani non si raggiungono, il busto si abbassa un po' in avanti
       let dir = P.sho.clone().sub(P.hip).normalize();
-      const reach = (Lua + Lfa) * 0.985;
-      let qT, sh;
-      for (let k = 0; k < 12; k++) {
-        qT = new T.Quaternion().setFromRotationMatrix(basis(dir)).multiply(qT0i);
-        sh = [0, 1].map(i => P.hip.clone().add(rel[i ? 'uarm.R' : 'uarm.L'].clone().applyQuaternion(qT)));
+      const reach = (Lua + Lfa) * 0.985 + TUN.polso; // il punto delle mani è il centro della presa: il polso sta un po' prima
+      let Bq, sh, extra = 0;
+      for (let k = 0; k < 18; k++) {
+        Bq = busto(P, dir, extra); sh = Bq.sh;
         const far = Math.max(sh[0].distanceTo(P.hands[0]), sh[1].distanceTo(P.hands[1]));
         if (far <= reach) break;
-        dir.applyAxisAngle(LAT, -0.035).normalize(); // giro il busto in avanti/giù di 2°
+        if (extra < TUN.prot2 - 1e-6) extra += 0.01;      // prima allungo le spalle verso le mani…
+        else dir.applyAxisAngle(LAT, -0.035).normalize(); // …poi giro il busto in avanti/giù di 2°
       }
-      for (const k of ['pelvis', 'spine', 'chest']) {
-        const h = P.hip.clone().add(rel[k].clone().applyQuaternion(qT));
-        put(k, h, R[k].t.clone().sub(R[k].h).applyQuaternion(qT));
-      }
-      // 2) collo e testa: il collo parte dal busto, la testa guarda avanti (P.head è il centro della testa voluto)
-      const nk = P.hip.clone().add(rel.neck.clone().applyQuaternion(qT));
-      const hdDir = P.head.clone().sub(nk); if (hdDir.lengthSq() < 1e-6) hdDir.set(0, 1, 0);
+      for (const k of ['pelvis', 'spine', 'chest']) put(k, Bq.pos[k], R[k].t.clone().sub(R[k].h).applyQuaternion(Bq.q[k]));
+      const qT = Bq.q.pelvis;
+      // 2) collo e testa: il collo parte dal busto verso il punto della testa (un po' meno steso), la testa guarda avanti
+      const nk = Bq.neck;
+      const hDir = V(0, 1, -TUN.hz - TUN.hl * (P.look || 0)).normalize(); // osso della testa: viso in avanti; «look» = quanto abbassa il mento
+      const qH = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), hDir);
+      const base = P.head.clone().sub(V(0, TUN.cy, -TUN.cz).applyQuaternion(qH)); // P.head è il centro della testa: la base del cranio sta sotto e dietro
+      const hdDir = base.sub(nk); if (hdDir.lengthSq() < 1e-6) hdDir.set(0, 1, 0);
+      hdDir.normalize().lerp(V(0, 1, 0), TUN.nk).normalize(); // il collo non si stende mai del tutto in orizzontale
       put('neck', nk, hdDir);
-      const nEnd = nk.clone().addScaledVector(hdDir.clone().normalize(), len('neck'));
-      put('head', nEnd, V(0, 1, -0.22 - (P.look || 0)).normalize()); // viso in avanti, un po' alzato
+      const nEnd = nk.clone().addScaledVector(hdDir, len('neck'));
+      put('head', nEnd, hDir);
       // 3) braccia
       const hips = [0, 1].map(i => P.hip.clone().add(rel[i ? 'thigh.R' : 'thigh.L'].clone().applyQuaternion(qT)));
       for (let i = 0; i < 2; i++) {
-        const s = i ? 'R' : 'L', S = sh[i], Hd = P.hands[i];
-        const r = ik(S, Hd, Lua, Lfa, P.elbowBend || V(0, -1, 0.35));
+        const s = i ? 'R' : 'L', S = sh[i], bend = P.elbowBend || V(0, -1, 0.35);
+        let r = ik(S, P.hands[i], Lua, Lfa, bend);
+        for (let n = 0; n < 2; n++) { // polso arretrato lungo l'avambraccio: sul manubrio ci sta il palmo, non il polso
+          const fa = r.end.clone().sub(r.mid).normalize(); r = ik(S, P.hands[i].clone().addScaledVector(fa, -TUN.polso), Lua, Lfa, bend); }
         put('uarm.' + s, S, r.mid.clone().sub(S)); put('farm.' + s, r.mid, r.end.clone().sub(r.mid));
         const hDir = (P.handDir || r.end.clone().sub(r.mid)).clone().normalize();
         const qh = put('hand.' + s, r.end, hDir);
