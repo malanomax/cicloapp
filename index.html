@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-1800';
+var CICLOAPP_BUILD='2026-12-18-2330';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -268,6 +268,22 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 @media(max-height:560px){#intro .foot{display:none}#intro .modi small{display:none}}
 @media(max-height:520px){#intro .claim,#ath .hz{display:none}#ath img{width:44px;height:44px}#ath{padding:8px 12px}#ath .nm{font-size:22px}#ath .vals div b{font-size:20px}#intro .acts{margin-top:4px!important}}
 @media(max-width:700px){#intro .in{padding:4vh 6vw 7vh;gap:14px}#intro .brand img{width:64px;height:64px}#intro .claim{font-size:16px}#intro .quote{display:none}#intro .acts button{min-height:52px;font-size:19px;padding:8px 18px}#ath{padding:10px 12px}#ath .nm{font-size:24px}#ath .vals div b{font-size:22px}#intro .foot{display:none}#intro .sh1{background:linear-gradient(0deg,rgba(7,8,8,.95) 0%,rgba(7,8,8,.8) 55%,rgba(7,8,8,.2))}#intro .in{justify-content:safe flex-end}}
+/* 18/12/2026: Intervals.icu nel menu Atleta e allenamento di oggi */
+#icuBox{display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px 12px;margin-top:4px}
+#icuBox .icuH{display:flex;align-items:center;gap:10px}#icuBox .icuL{font:800 italic 18px var(--display);letter-spacing:1px;color:#fff}
+#icuBox .icuOk{margin-left:auto;color:#2fd36f;font-weight:800;font-size:13px}#icuBox .icuNo{margin-left:auto;color:var(--mut);font-size:13px}
+#icuBox p{margin:0}#icuBox .row{display:flex;gap:8px;flex-wrap:wrap}
+.icuBtn{background:#1fae5b;border-color:#1fae5b;color:#fff}
+#wkBox{border:1px solid rgba(31,174,91,.55);border-left:4px solid #1fae5b;border-radius:10px;padding:10px 12px;background:rgba(31,174,91,.07);display:grid;gap:8px}
+#wkBox .h b{font-size:20px;color:#5fe08a}
+#wkBox label.wk{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;cursor:pointer;border:1px solid #323838;border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.25)}
+#wkBox label.wk.on{border-color:#1fae5b;box-shadow:0 0 0 1px #1fae5b inset}
+#wkBox input[type=checkbox]{width:22px;height:22px;accent-color:#1fae5b;margin:0}
+#wkBox .wkT b{display:block;font-size:16px;color:#fff;line-height:1.2}#wkBox .wkT small{font-size:13px;color:var(--mut)}
+#wkBox svg{grid-column:1/-1;width:100%;height:46px;display:block;background:rgba(255,255,255,.04);border-radius:6px}
+#wkBox .wkN{grid-column:1/-1;font-size:12px;color:#cfd6d6;line-height:1.35}
+#wkBox .wkF{grid-column:1/-1;font-size:13px;font-weight:700;color:#5fe08a}
+#wkBox label.wk:not(.on) .wkF{color:var(--mut)}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
@@ -360,6 +376,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
   <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
   <div id="stBox" style="display:grid;gap:10px"></div>
+  <div id="icuBox"></div>
 </div>
 
 <div id="grid">
@@ -436,6 +453,7 @@ button.go:hover,.strava-btn:hover{animation:none}
         <div id="buchiRow"><span class="note">Dove mancano le foto:</span><div class="lens" id="buchi" role="group" aria-label="Dove mancano le foto"><button type="button" class="chip" data-b="sat">🛰️ Satellite</button><button type="button" class="chip" data-b="3d">🎮 3D</button></div></div>
       </div>
       <div id="fotoBox" hidden></div>
+      <div id="wkBox" hidden></div>
       <button class="go" id="goBtn">▶ Pedala questo percorso<small id="goSub"></small></button>
       <button type="button" class="ghost" id="delBtn" hidden>🗑 Elimina dall’archivio</button>
     </div>
@@ -448,6 +466,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-strava.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -502,9 +521,16 @@ const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 1
 // Zone di potenza (stesse soglie della pedalata) e di frequenza cardiaca (da Strava, oppure stimate dalla FC max)
 const PZ=[['Z1','Recupero',0,0.55,'#9aa3a8'],['Z2','Resistenza',0.55,0.75,'#3f8cff'],['Z3','Medio',0.75,0.9,'#3ccf6b'],['Z4','Soglia',0.9,1.05,'#ffd23f'],['Z5','VO2max',1.05,1.2,'#ff8a3d'],['Z6','Anaerobico',1.2,0,'#ff4d4d']];
 const HZ=[['Z1','Recupero','#9aa3a8'],['Z2','Aerobico','#3f8cff'],['Z3','Medio','#3ccf6b'],['Z4','Soglia','#ff8a3d'],['Z5','Massimale','#ff3b3b']];
-function drawZones(){const ftp=+$('ftp').value||250,kg=+$('kg').value||80,pf=ls.get('cicloapp.profilo',null),on=!!CicloStrava.stato();
+// 18/12/2026 (Max): FTP in ordine Intervals → Strava; si scrive a mano nel menu Atleta solo se nessuno dei due è collegato (o non lo dà)
+function ftpSrc(){const c=window.CicloICU&&CicloICU.conn();if(c&&c.ftp)return{v:c.ftp,src:'Intervals'};
+  const pf=ls.get('cicloapp.profilo',null);if(window.CicloStrava&&CicloStrava.stato()&&pf&&pf.ftp)return{v:Math.round(pf.ftp),src:'Strava'};return null;}
+function applyFtp(){const s=ftpSrc(),f=$('ftp');if(!f)return null;
+  if(s){if(+f.value!==s.v){f.value=s.v;try{localStorage.setItem('rulli.ftp',s.v)}catch(e){}}f.readOnly=true;f.title='FTP da '+s.src+' (per cambiarlo modificalo su '+s.src+')';f.style.opacity='.75';}
+  else{f.readOnly=false;f.title='FTP: nessun servizio collegato lo dà, scrivilo qui';f.style.opacity='';}
+  return s;}
+function drawZones(){const fs=applyFtp();const ftp=+$('ftp').value||250,kg=+$('kg').value||80,pf=ls.get('cicloapp.profilo',null),on=!!CicloStrava.stato();
   const pw=PZ.map(([z,n,a,b,c])=>`<tr><td><span class="dot" style="background:${c}"></span></td><td><b>${z}</b> ${n}</td><td class="v">${b?(a?Math.round(ftp*a)+1:0)+'–'+Math.round(ftp*b):'> '+Math.round(ftp*a)} W</td></tr>`).join('');
-  $('zPow').innerHTML=`<h3 class="d" style="color:#ffd23f">⚡ Potenza <span class="big d">${ftp} W</span></h3><div class="src">FTP ${pf&&pf.ftp&&on?'da Strava':'impostato qui'} · ${it(ftp/kg,2)} W/kg · zone su FTP</div><table>${pw}</table>`;
+  $('zPow').innerHTML=`<h3 class="d" style="color:#ffd23f">⚡ Potenza <span class="big d">${ftp} W</span></h3><div class="src">FTP ${fs?'da '+fs.src:'impostato qui'} · ${it(ftp/kg,2)} W/kg · zone su FTP</div><table>${pw}</table>`;
   let rows='',src='',sub='';
   const hz=pf&&pf.hr&&pf.hr.length>=4?pf.hr:null;
   if(hz){rows=hz.map((q,i)=>{const h=HZ[i]||['Z'+(i+1),'',  '#fff'];return`<tr><td><span class="dot" style="background:${h[2]}"></span></td><td><b>${h[0]}</b> ${h[1]}</td><td class="v">${q.max>0?q.min+'–'+q.max:'> '+q.min} bpm</td></tr>`;}).join('');src='zone FC da Strava';}
@@ -530,6 +556,36 @@ async function connetti(){drawStrava(true);render();try{await CicloStrava.colleg
 $('who').addEventListener('click',()=>{const p=$('athPop');p.hidden=!p.hidden;$('who').setAttribute('aria-expanded',!p.hidden);});
 document.addEventListener('click',e=>{const p=$('athPop');if(!p.hidden&&!p.contains(e.target)&&!$('who').contains(e.target)){p.hidden=true;$('who').setAttribute('aria-expanded','false');}});
 ['rname','ftp','kg'].forEach(id=>$(id).addEventListener('change',drawChip));$('rname').addEventListener('input',drawChip);
+
+
+// ---------- Intervals.icu (18/12/2026): collegamento nel menu Atleta e allenamento bici di oggi ----------
+let WKS=null,WKERR='';
+const durTxt=s=>{s=Math.round(s/60);return s>=60?Math.floor(s/60)+'h'+String(s%60).padStart(2,'0'):s+'′';};
+function drawIcu(busy){const b=$('icuBox');if(!b||!window.CicloICU)return;const c=CicloICU.conn();if(!busy)setTimeout(drawChip,0);
+  if(c){b.innerHTML=`<div class="icuH"><span class="icuL">Intervals.icu</span><span class="icuOk">● collegato</span></div><p>Atleta: <b style="color:#fff">${esc(c.nome)}</b>${c.ftp?` · FTP <b style="color:#fff">${c.ftp} W</b> <span class="note">(per i watt degli allenamenti)</span>`:''}</p><div class="row"><button type="button" id="icuRe" class="ghost" style="flex:1">Aggiorna</button><button type="button" id="icuOff" class="ghost">Scollega Intervals</button></div>`;
+    $('icuOff').onclick=e=>{e.stopPropagation();CicloICU.scollega();WKS=null;drawIcu();wkDraw();toast('Intervals scollegato da questo browser.');};
+    $('icuRe').onclick=async e=>{e.stopPropagation();try{await CicloICU.aggiornaFtp();WKS=null;drawIcu();await wkLoad();toast('Intervals aggiornato ✔');}catch(e){toast('Intervals: '+esc(e.message));}};}
+  else{b.innerHTML=`<div class="icuH"><span class="icuL">Intervals.icu</span><span class="icuNo">non collegato</span></div><p class="note">Per fare gli allenamenti in ERG: su intervals.icu → Settings → Developer Settings copia la <b>API Key</b> e l’ID atleta (quello che inizia con «i»). Restano solo in questo browser.</p><div class="row"><label class="s" style="flex:2 1 160px">API Key<input id="icuKey" type="password" autocomplete="off" spellcheck="false"></label><label class="s">ID atleta<input id="icuId" placeholder="i123456" autocomplete="off" spellcheck="false"></label></div><button type="button" id="icuOn" class="icuBtn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> Collego…':'Collega Intervals'}</button><p id="icuMsg" class="note"></p>`;
+    $('icuOn').onclick=async e=>{e.stopPropagation();const k=$('icuKey').value,i=$('icuId').value;drawIcu(true);
+      try{const c=await CicloICU.collega(k,i);toast('Intervals collegato ✔ '+esc(c.nome));WKS=null;drawIcu();wkLoad();}
+      catch(e){drawIcu();$('icuKey').value=k;$('icuId').value=i;$('icuMsg').textContent='Non riuscito: '+e.message;}};}}
+async function wkLoad(){if(!window.CicloICU||!CicloICU.conn()){WKS=[];WKERR='';wkDraw();return;}
+  try{WKS=await CicloICU.allenamentiOggi(+$('ftp').value||250);WKERR='';}catch(e){WKS=[];WKERR=e.message;}
+  const s=CicloICU.scelto(),no=ls.get('cicloapp.wkNo',null)===CicloICU.oggi();
+  if(s&&!WKS.some(w=>w.id===s.id))CicloICU.scegli(null); // non c'è più (o già fatto)
+  else if(s)CicloICU.scegli(WKS.find(w=>w.id===s.id)); // aggiornato (FTP, blocchi)
+  if(WKS.length&&!no&&!CicloICU.scelto())CicloICU.scegli(WKS[0]); // di partenza spuntato il primo
+  wkDraw();}
+function wkDraw(){const b=$('wkBox');if(!b)return;
+  if(!window.CicloICU||!CicloICU.conn()||!WKS||(!WKS.length&&!WKERR)){b.hidden=true;return;}b.hidden=false;
+  if(WKERR){b.innerHTML=`<div class="h"><b class="d">🏋 Allenamento di oggi</b></div><p class="note">Intervals: ${esc(WKERR)}</p>`;return;}
+  const s=CicloICU.scelto();
+  b.innerHTML=`<div class="h"><b class="d">🏋 Allenamento di oggi</b> <span class="note">da Intervals.icu</span></div>`+WKS.map(w=>{const on=!!(s&&s.id===w.id);
+    return `<label class="wk${on?' on':''}"><input type="checkbox" data-id="${w.id}" ${on?'checked':''}><span class="wkT"><b>${esc(w.nome)}</b><small>${durTxt(w.dur)}${w.tss?' · TSS '+w.tss:''} · FTP ${w.ftp} W</small></span><svg viewBox="0 0 300 46" preserveAspectRatio="none">${CicloICU.svg(w,300,46)}</svg>${w.note?`<span class="wkN">${esc(w.note)}</span>`:''}<span class="wkF">${on?'✔ Lo fai in questa pedalata: parte con l’ERG acceso (in alto lo spegni e lo riaccendi)':'Fallo in questa pedalata'}</span></label>`;}).join('');
+  b.querySelectorAll('input[data-id]').forEach(i=>i.onchange=()=>{const w=WKS.find(x=>String(x.id)===i.dataset.id);
+    if(i.checked){CicloICU.scegli(w);try{localStorage.removeItem('cicloapp.wkNo');}catch(e){}}
+    else{CicloICU.scegli(null);ls.set('cicloapp.wkNo',CicloICU.oggi());}wkDraw();});}
+drawIcu();wkLoad();
 
 // ---------- elenchi ----------
 let tab='att',cache={att:null,per:null},sel=null,center=null;
@@ -858,7 +914,7 @@ async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('de
   const tot=ST.dist/1000;$('trTot').textContent='percorso di '+it(tot)+' km';
   $('trDa').max=Math.max(0,Math.floor((tot-0.05)*10)/10);$('trDa').value=0;
   $('trLen').value='0';syncLens(); // 18/12: sempre tutto il percorso
-  drawTratto();$('goBtn').disabled=false;fotoBox();loadSegs(x);}
+  drawTratto();$('goBtn').disabled=false;fotoBox();loadSegs(x);wkDraw();}
 
 // ---------- Segmenti preferiti (⭐) di Strava nel percorso ----------
 const fmtT=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):m+':'+String(s).padStart(2,'0');};
@@ -939,13 +995,13 @@ function hrLine(pf){if(!pf)return'';const t=hrTxt(pf.hr);const m=pf.hrMax?`FC ma
 function hrTxt(z){if(!z||!z.length)return'';const b=z.map(q=>q.min).filter(x=>x>0);return b.length?'Zone FC da Strava: '+z.map((q,i)=>'Z'+(i+1)+' '+(q.max>0?q.min+'–'+q.max:'>'+q.min)).join(' · '):'';}
 function applyProfilo(pf){
   if(pf.peso){const k=Math.round(pf.peso*10)/10;$('kg').value=k;try{localStorage.setItem('rulli.kg',k)}catch(e){}}
-  if(pf.ftp){$('ftp').value=pf.ftp;try{localStorage.setItem('rulli.ftp',pf.ftp)}catch(e){}}
+  if(pf.ftp&&!(window.CicloICU&&CicloICU.conn()&&CicloICU.conn().ftp)){$('ftp').value=pf.ftp;try{localStorage.setItem('rulli.ftp',pf.ftp)}catch(e){}} // 18/12: Intervals vince su Strava
   if(pf.nome){const n=pf.nome.toUpperCase().slice(0,14);$('rname').value=n;try{localStorage.setItem('rulli.name',n)}catch(e){}}
   ls.set('cicloapp.profilo',Object.assign({},pf,{letto:new Date().toISOString()}));
   $('atSrc').textContent='da Strava';}
 async function leggiProfilo(){
   const m=$('iMsg');m.innerHTML='<span class="spin"></span> Leggo peso, FTP e zone da Strava…';
-  try{const pf=await CicloStrava.profilo();applyProfilo(pf);m.textContent=pf.ftp?'':'Su Strava non c’è l’FTP: uso '+$('ftp').value+' W (lo puoi cambiare dopo).';}
+  try{const pf=await CicloStrava.profilo();applyProfilo(pf);m.textContent=pf.ftp||ftpSrc()?'':'Su Strava non c’è l’FTP: uso '+$('ftp').value+' W (lo puoi cambiare dopo).';}
   catch(e){m.textContent=/accesso non valido/.test(e.message)?'Ricollega Strava per leggere peso, FTP e zone (serve un permesso in più).':'Dati di Strava non letti: '+e.message;}
   drawIntro();drawStrava();}
 function drawIntro(busy){

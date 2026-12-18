@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2300';
+var CICLOAPP_BUILD='2026-12-18-2330';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -25,6 +25,20 @@ button.go{background:var(--primario);border-color:var(--primario)}
 button:focus-visible,select:focus-visible,input:focus-visible,#elev:focus-visible{outline:2px solid var(--primario);outline-offset:2px}
 .carbon{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.86),rgba(23,26,26,.8) 60%,rgba(38,43,43,.78))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 18/12/2026: ERG e allenamento di Intervals */
+#ctl>button.erg{min-width:74px;font:800 italic 20px var(--display);letter-spacing:1px;background:#d6232b;border-color:#d6232b;color:#fff}
+#ctl>button.erg[aria-pressed=true]{background:#1fae5b;border-color:#1fae5b;box-shadow:0 0 16px rgba(31,174,91,.6)}
+body.wkon #elev,body.wkon #eInfo,body.wkon #hint{display:none!important}
+#wkBox[hidden]{display:none}
+#wkHead{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#e6ecec;margin-bottom:3px;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}#wkHead b{color:#fff}
+#wkSvg{width:100%;height:110px;display:block;border-radius:8px;background:rgba(17,20,20,.72);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#wkInfo{display:flex;justify-content:center;align-items:baseline;gap:22px;margin-top:2px;font-size:20px;white-space:nowrap}
+#wkInfo .tg{font-size:40px;color:#fff}#wkInfo .tg small{font-size:20px}#wkInfo{text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.7)}#wkInfo span{color:#d5dcdc;font-size:15px}#wkInfo b{color:#fff}
+#wkInfo .pc{color:#ffc400}
+#wkT{z-index:26;left:50%;top:calc(var(--topH,58px) + 24px);transform:translateX(-50%);padding:12px 20px;border-radius:10px;border-left:5px solid #1fae5b;font-weight:800;font-size:18px}
+#wkT[hidden]{display:none}
+@media(max-width:1100px){#wkSvg{height:80px}#wkInfo{font-size:16px;gap:14px}#wkInfo .tg{font-size:30px}}
+@media(max-width:700px){#wkSvg{height:58px}#wkInfo{font-size:13px;gap:8px}#wkInfo .tg{font-size:22px}#wkHead{display:none}#ctl>button.erg{min-width:56px;font-size:16px}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
@@ -126,6 +140,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div><h1 class="d"><b>MALANOMAX</b> | CICLOAPP</h1><div class="r" id="rideInfo">Carignano gravel · primi 288 m</div></div>
     <div class="sp"></div>
     <div id="ctl">
+      <button id="ergBtn" class="erg" aria-pressed="false" title="ERG: il rullo tiene i watt. Con l’allenamento di Intervals, al posto dell’altimetria c’è il workout">ERG</button>
       <div class="w"><button id="wm" aria-label="Meno watt">−</button><input id="ws" type="range" min="50" max="600" step="5" value="200" aria-label="Potenza in watt"><button id="wp" aria-label="Più watt">+</button><span class="d" id="wv">200 W</span></div>
       <button class="go" id="play">Pedala</button><button id="endBtn" class="b2" title="Termina la pedalata e vedi il riepilogo (Esc)">Termina<small>la pedalata</small></button><button id="reset" class="b2" title="Ripeti la pedalata dall’inizio del percorso">Ripeti<small>la pedalata</small></button>
       <button id="homeBtn" title="Esci e torna all’elenco dei percorsi">Esci</button><button id="setBtn" aria-expanded="false" aria-controls="drawer" title="Apri il menu">Menu<span class="car" aria-hidden="true">▾</span></button>
@@ -285,6 +300,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div id="brk" class="ov" aria-hidden="true"><div class="t">FRENO <span>· curva</span><em id="brkL"></em></div><div class="bar"><i id="brkB"></i></div></div>
   <div id="msg" class="ov carbon">Premi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
   <div id="fin" class="ov carbon" hidden></div>
+  <div id="wkT" class="ov carbon" hidden role="status"></div>
   <div id="buf" class="ov carbon" hidden role="status"><span class="spin"></span> Carico le immagini del percorso…</div>
 
   <style>
@@ -412,6 +428,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="eInfo" class="d"><div><span id="dv2" style="font-size:22px"></span><span id="dvW"><span id="dv" style="color:#fff;font-size:22px">0,00 km</span> →| <span id="left" style="color:#fff;font-size:22px">288 m</span></span></div><div><span id="gup" style="color:#fff;font-size:22px">0 m</span> <span>↗ <span id="gtot">0 m</span></span></div></div>
     <div id="hint">in pausa: trascina sull’altimetria per spostarti</div>
     <div id="seekNo">⏸ Metti in pausa per spostarti</div>
+    <div id="wkBox" hidden><div id="wkHead"></div><svg id="wkSvg" aria-label="Allenamento: blocchi di watt"></svg><div id="wkInfo" class="d"></div></div>
   </div>
   <div id="gr" class="ov sh">
     <svg id="gmini" aria-label="Pendenza dei prossimi metri"></svg>
@@ -428,6 +445,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -504,7 +522,7 @@ document.getElementById('mmOut').addEventListener('click',e=>{e.stopPropagation(
 let mmRot=0;
 function mmFit(){const c=document.getElementById('mapClip'),m=document.getElementById('map');const d=m.clientWidth||400,px=Math.max(10,(d-c.clientWidth)/2+12),py=Math.max(10,(d-c.clientHeight)/2+12);map.fitBounds(line.getBounds(),{paddingTopLeft:[px,py],paddingBottomRight:[px,py]});}
 function mmTurn(h){const r=mmFollow&&(running||dist>0)?-(h||0):0;if(Math.abs(r-mmRot)<0.2)return;mmRot=r;document.getElementById('map').style.transform=`rotate(${r.toFixed(1)}deg)`;document.getElementById('mmN').style.transform=`rotate(${r.toFixed(1)}deg)`;}
-map.on('click',()=>{const z=mmZ;mmFollow=!mmFollow;if(!mmFollow)mmFit();else{mmT=0;mmZ=z;}});
+// 18/12 sera (Max): la minimappa segue sempre, il tocco non cambia più modo (prima un tocco per sbaglio la fermava a nord)
 // Vista mappa nei tratti senza foto: mappa stradale inclinata, con la direzione di marcia in alto
 let navMap=null,navLn=null,navT=0,AVGP=null; // AVGP: punto dello schermo dove l'avatar tocca terra
 function navInit(){if(navMap)return;navMap=L.map('navIn',{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,fadeAnimation:false,zoomAnimation:false,inertia:false});
@@ -1172,7 +1190,7 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
   }catch(e){m.textContent='Non salvata: '+e.message;b.disabled=false;}}
 // Stessa uscita (stesso FIT) anche su Intervals.icu, tramite il ponte; solo per gli account ammessi (oggi Max)
 let savedI=null;
-async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT||!window.CicloStrava||!CicloStrava.intervals)return;
+async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT)return;if(window.CicloICU&&CicloICU.conn())return saveIcu(FIT,DESC,EXT);if(!window.CicloStrava||!CicloStrava.intervals)return;
   let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
   el.textContent='Carico su Intervals…';
   try{const j=await CicloStrava.intervals(FIT,{name:'CICLOAPP - '+NOME,description:DESC,external_id:EXT});
@@ -1515,7 +1533,7 @@ function rlGradeCmd(g){const MT=M+(AS.eb?15:MB);
   else if(RL.cmode==='wahoo')rlSend([0x46,...u16((g/100+1)*32768)],'pendenza');}
 function rlErgCmd(w){if(RL.cmode==='ftms')rlSend([0x05,...i16(w)],'erg');else if(RL.cmode==='wahoo')rlSend([0x42,...u16(w)],'erg');}
 function rlTick(){if(!RL.ctrl||!RL.ok)return;const now=performance.now();
-  if(RL.mode==='erg'){const w=running?RL.target:Math.min(RL.target,100);if(RL.sent!=='e'+w||now-RL.sentT>10000){RL.sent='e'+w;RL.sentT=now;rlErgCmd(w);}return;}
+  if(RL.mode==='erg'){const w=running?Math.max(0,Math.round(RL.target+pmCorr())):Math.min(RL.target,100);if(RL.sent!=='e'+w||now-RL.sentT>10000){RL.sent='e'+w;RL.sentT=now;rlErgCmd(w);}return;}
   const g=rlGradeOut();if(now-RL.sentT<1000&&RL.sent!==null)return; // al massimo una volta al secondo
   if(RL.sent!==g||now-RL.sentT>10000){RL.sent=g;RL.sentT=now;rlGradeCmd(g);}}
 async function rlInitCtrl(){RL.ok=false;
@@ -1772,8 +1790,69 @@ function fpsTick(dt){if(!dt||document.hidden)return;FPS.ema+=(1/Math.max(dt,0.00
   else{if(FPS.ema>45){if(!FPS.t)FPS.t=now;else if(now-FPS.t>20000){FPS.lento=false;FPS.t=0;log('🖥 Il PC va bene ('+Math.round(FPS.ema)+' fps): torno alle foto grandi');}}else FPS.t=0;}}
 const fotoLeggere=()=>FQ==='small'||(FQ==='auto'&&FPS.lento);
 window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere()});
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;fpsTick(dt);if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;fpsTick(dt);if(running&&!avIntro&&!holdTick()){step(dt);wkTick(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();wkUi();avTick(dt);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
+
+
+// ---------- ERG e allenamento di Intervals.icu (18/12/2026) ----------
+// WK = allenamento scelto nella partenza (solo di oggi). Il tempo del workout va avanti solo pedalando con l'ERG acceso;
+// se si spegne l'ERG il workout resta fermo e riparte da lì. − e + cambiano l'intensità del ±5%.
+let WK=window.CicloICU?CicloICU.scelto():null;
+if(WK){WK.t=0;WK.pct=100;WK.trace=[];WK.i=-1;WK.fine=false;RL.mode='erg';try{localStorage.setItem('rulli.rmode','erg');}catch(e){}}
+const wkOn=()=>!!(WK&&!WK.fine&&RL.mode==='erg');
+window.cicloWK=()=>WK; // in console: l'allenamento in corso
+function wkTgt(){if(!WK)return null;const b=CicloICU.bersaglio(WK,WK.t);if(!b)return null;return{...b,w:Math.round((b.w==null?WK.ftp*0.55:b.w)*WK.pct/100)};}
+function wkTick(dt){if(!wkOn())return;WK.t+=dt;
+  if(WK.t>=WK.dur){WK.fine=true;RL.mode='sim';rlSave();wkMsg('🏁 Allenamento finito ✔ · ERG spento: ora pedali sull’altimetria',7000);log('Allenamento «'+WK.nome+'» finito');return;}
+  const g=wkTgt();if(g){if(g.i!==WK.i){if(WK.i>=0){const n=g.b;wkMsg((n.w0==null?'Libero':(Math.round(n.w0*WK.pct/100)+(n.w1!==n.w0?'→'+Math.round(n.w1*WK.pct/100):'')+' W'))+' · '+fmtMS(n.d)+(n.c?' · '+n.c:''),3500);}WK.i=g.i;}RL.target=g.w;}
+  const k=Math.floor(WK.t/2);if(k!==WK.tk){WK.tk=k;WK.trace.push([WK.t,Math.round(watt)]);}}
+const fmtMS=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+let wkMsgT=0;function wkMsg(h,ms){const el=$('wkT');el.innerHTML=h;el.hidden=false;clearTimeout(wkMsgT);wkMsgT=setTimeout(()=>{el.hidden=true;},ms||3000);}
+// power match: con i pedali collegati il rullo si regola sui watt dei pedali (correzione lenta, al massimo ±60 W)
+let PMC=0,PME=null,PMT=0;
+function pmCorr(){const now=performance.now();if(!(typeof PM!=='undefined'&&fresh(PM)&&fresh(RL)&&running)){PME=null;return PMC;}
+  PME=PME==null?PM.w:PME*0.9+PM.w*0.1;if(now-PMT>3000){PMT=now;const e=RL.target-PME;if(Math.abs(e)>4)PMC=Math.max(-60,Math.min(60,PMC+Math.max(-8,Math.min(8,e*0.25))));PMC=Math.round(PMC/2)*2;}return PMC;}
+// pulsante ERG in alto (rosso spento, verde acceso)
+function ergUi(){const b=$('ergBtn');if(!b)return;const on=RL.mode==='erg';b.setAttribute('aria-pressed',on);b.textContent='ERG';
+  b.title=on?'ERG acceso: il rullo tiene '+RL.target+' W'+(WK&&!WK.fine?' (allenamento «'+WK.nome+'»)':'')+'. Clicca per spegnerlo':'ERG spento: si pedala sull’altimetria. Clicca per accenderlo';
+  document.body.classList.toggle('wkon',wkOn());$('wkBox').hidden=!wkOn();
+  if(RL.mode==='erg'){const ws=$('ws');if(WK&&!WK.fine){ws.min=50;ws.max=150;ws.step=5;ws.value=WK.pct;ws.disabled=false;ws.title='Intensità dell’allenamento';$('wv').textContent=RL.target+' W · '+WK.pct+'%';}
+    else{ws.min=50;ws.max=600;ws.step=5;ws.value=RL.target;ws.disabled=false;ws.title='Watt da tenere (ERG)';$('wv').textContent='ERG '+RL.target+' W';}}}
+const _rlUi=rlUi;rlUi=function(){_rlUi();ergUi();};
+$('ergBtn').addEventListener('click',()=>{RL.mode=RL.mode==='erg'?'sim':'erg';if(RL.mode==='erg'&&WK&&WK.fine){WK.fine=false;WK.t=0;WK.i=-1;WK.trace=[];}
+  if(RL.mode==='erg'){const g=wkOn()&&wkTgt();if(g)RL.target=g.w;}
+  log('🚴 ERG '+(RL.mode==='erg'?'acceso: '+RL.target+' W':'spento: pendenza del percorso'));rlSave();wkDraw();
+  wkMsg(RL.mode==='erg'?(WK&&!WK.fine?'ERG acceso · allenamento «'+esc(WK.nome)+'»':'ERG acceso · '+RL.target+' W (cambiali con − +)'):'ERG spento · pedali sull’altimetria'+(WK&&!WK.fine&&WK.t>0?' · allenamento in pausa':''),2500);});
+// − + e la barra: con l'allenamento cambiano l'intensità, con l'ERG senza allenamento i watt (anche senza rullo, per provare)
+const _adj=adj;adj=function(s){if(RL.mode==='erg'&&WK&&!WK.fine){WK.pct=Math.max(50,Math.min(150,WK.pct+5*s));const g=wkTgt();if(g)RL.target=g.w;rlSave();return;}
+  if(RL.mode==='erg'&&!realLive()){RL.target=Math.max(50,Math.min(600,RL.target+10*s));rlSave();return;}_adj(s);};
+const _wsIn=wsIn;wsIn=function(x){if(RL.mode==='erg'&&WK&&!WK.fine){WK.pct=x;const g=wkTgt();if(g)RL.target=g.w;rlSave();return;}if(RL.mode==='erg'&&!realLive()){RL.target=x;rlSave();return;}_wsIn(x);};
+// senza sensori, con l'ERG acceso i watt simulati sono quelli del bersaglio (per provare)
+setInterval(()=>{if(RL.mode==='erg'&&!realLive()){watt=RL.target;}},250);
+// «Ripeti la pedalata» riparte anche dall'inizio dell'allenamento
+const _seekTo=seekTo;seekTo=function(d,keep){_seekTo(d,keep);if(!keep&&WK){WK.t=0;WK.i=-1;WK.trace=[];WK.fine=false;}};
+// disegno del workout al posto dell'altimetria
+let wkDT=0,wkDW=0;
+function wkDraw(){if(!WK)return;const svg=$('wkSvg'),W=svg.clientWidth||800,H=svg.clientHeight||110;wkDW=W;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','none');
+  const P={...WK,b:WK.b.map(b=>({...b,w0:b.w0==null?null:b.w0*WK.pct/100,w1:b.w1==null?null:b.w1*WK.pct/100}))};
+  svg.innerHTML=`<g opacity=".38">${CicloICU.svg(P,W,H)}</g><defs><clipPath id="wkDone"><rect id="wkDoneR" x="0" y="0" width="0" height="${H}"/></clipPath></defs><g clip-path="url(#wkDone)">${CicloICU.svg(P,W,H)}</g><polyline id="wkTr" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" opacity=".9"/><line id="wkCur" y1="0" y2="${H}" stroke="#fff" stroke-width="2"/>`;
+  svg._mx=Math.max(P.ftp*1.3,...P.b.map(b=>Math.max(b.w0||0,b.w1||0)))*1.05;svg._W=W;svg._H=H;}
+new ResizeObserver(()=>{if(WK)wkDraw();}).observe(document.getElementById('wkSvg'));
+function wkUi(){if(!wkOn())return;const now=performance.now();if(now-wkDT<250)return;wkDT=now;const svg=$('wkSvg');if(!svg._W||svg._W!==(svg.clientWidth||800))wkDraw();
+  const W=svg._W,H=svg._H,x=t=>t/WK.dur*W,y=w=>H-(w/svg._mx)*(H-4);const X=x(WK.t);
+  $('wkDoneR').setAttribute('width',X.toFixed(1));$('wkCur').setAttribute('x1',X.toFixed(1));$('wkCur').setAttribute('x2',X.toFixed(1));
+  $('wkTr').setAttribute('points',WK.trace.map(([t,w])=>x(t).toFixed(1)+','+y(Math.min(w,svg._mx)).toFixed(1)).join(' '));
+  const g=wkTgt();if(!g)return;const b=g.b,rest=b.t0+b.d-WK.t,nx=WK.b[g.i+1];$('wv').textContent=g.w+' W · '+WK.pct+'%';
+  $('wkHead').innerHTML=`<span>🏋 <b>${esc(WK.nome)}</b></span><span>blocco <b>${g.i+1}</b>/${WK.b.length}${b.rep?' · ripetuta '+b.rep:''} · manca <b>${fmtMS(WK.dur-WK.t)}</b></span>`;
+  $('wkInfo').innerHTML=`<div><span>ora </span><span class="tg">${g.w}<small> W</small></span></div><div><b>${fmtMS(rest)}</b> <span>nel blocco</span></div>${b.c?`<div><b>${esc(b.c)}</b></div>`:''}<div>${nx?`<span>poi </span><b>${nx.w0==null?'libero':Math.round(nx.w0*WK.pct/100)+(nx.w1!==nx.w0?'→'+Math.round(nx.w1*WK.pct/100):'')+' W'}</b> <span>· ${fmtMS(nx.d)}</span>`:'<span>ultimo blocco</span>'}</div>${WK.pct!==100?`<div class="pc">${WK.pct}%</div>`:''}${PMC&&typeof PM!=='undefined'&&fresh(PM)?`<div><span>pedali ${PMC>0?'+':''}${PMC} W</span></div>`:''}`;}
+if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtMS(WK.dur)+', FTP '+WK.ftp+' W) · ERG acceso');setTimeout(()=>{const g=wkTgt();if(g)RL.target=g.w;rlUi();wkDraw();wkMsg('🏋 Allenamento «'+esc(WK.nome)+'» · ERG acceso (tasto in alto per spegnerlo)',5000);},300);}
+// uscita su Intervals con la chiave di questo browser, abbinata all'allenamento del calendario
+async function saveIcu(FIT,DESC,EXT){let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
+  el.textContent='Carico su Intervals…';
+  try{const j=await CicloICU.carica(FIT,{name:'CICLOAPP - '+NOME,description:DESC,external_id:EXT,paired_event_id:WK&&WK.t>120?WK.id:'',file:'CICLOAPP.fit'});
+    savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(WK&&WK.t>120?' (abbinata a «'+esc(WK.nome)+'»)':'')+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
+    log('Uscita salvata su Intervals: '+(j.id||''));}
+  catch(e){el.textContent='Intervals: non salvata ('+e.message+')';log('Intervals non salvata: '+e.message);}}
 
 // ---------- Comandi ----------
 $('ws').addEventListener('input',e=>wsIn(+e.target.value));
