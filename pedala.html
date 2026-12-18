@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-17-2030';
+var CICLOAPP_BUILD='2026-12-18-0715';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -160,7 +160,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="row"><input id="mlyTok" placeholder="Token Mapillary" aria-label="Token Mapillary"><input id="gKey" placeholder="Chiave Google" aria-label="Chiave Google"></div>
     <div class="row"><label class="s">Nome<input id="rname" maxlength="14"></label><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130"></label><label class="s">Bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
     <div class="row"><label class="s" style="flex:1">Batteria e-bike<select id="ebCap"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></label></div>
-    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn" hidden>Buchi: satellite</button></div>
+    <div class="row"><button class="go" id="load">Cerca foto</button><button id="avBtn" aria-pressed="true">Avatar: sì</button><button id="avWho">Figura: auto</button><button id="v3dBtn">Vista: foto</button><button id="buchiBtn" hidden>Buchi: satellite</button><button id="fqBtn" hidden title="Foto grandi (2048 px) o leggere (1024 px). Automatico: leggere quando vai forte o se il PC fatica">Foto: automatiche</button></div>
     <div class="row"><button id="frBtn" style="flex:1" aria-pressed="true">Frenata in curva: sì</button></div>
     <div class="row"><button id="autoBtn" style="flex:1" aria-pressed="true">Partenza e pausa automatiche: sì</button></div>
     <div><b>Registro</b><div id="logList"></div></div>
@@ -500,10 +500,10 @@ async function fromPanoramax(){
     return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],az:pr['view:azimuth']??0,pano:fov===360,url:(a.sd||a.hd||a.thumb||{}).href,date:pr.datetime||'',src:'Panoramax'};}).filter(p=>p.url);
 }
 async function fromMapillary(tok,box){
-  const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${(box||bb).join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence,computed_rotation,camera_parameters&limit=500`;
+  const u=`https://graph.mapillary.com/images?access_token=${encodeURIComponent(tok)}&bbox=${(box||bb).join(',')}&fields=id,computed_geometry,geometry,compass_angle,computed_compass_angle,thumb_2048_url,is_pano,captured_at,sequence,computed_rotation,camera_parameters,thumb_1024_url&limit=500`;
   const r=await fetch(u);if(!r.ok)throw new Error('Mapillary HTTP '+r.status);
   const j=await r.json();
-  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary',...camTilt(x)};}).filter(p=>p.url);
+  return (j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{lat:g[1],lon:g[0],az:x.computed_compass_angle??x.compass_angle??0,pano:!!x.is_pano,url:x.thumb_2048_url,url1:x.thumb_1024_url||null,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',seq:x.sequence,src:'Mapillary',...camTilt(x)};}).filter(p=>p.url);
 }
 let rejected=[];
 function fitToTrack(list,da,a){
@@ -563,17 +563,24 @@ async function search_(){
 const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
-let lzT=0,lzBusy=0,dragging=false;
-function lzLoad(p){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;img.src=p.url;
+let lzT=0,lzBusy=0,dragging=false,LZB=false;
+const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
+function lzLoad(p,small){const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);img.src=p.small?p.url1:p.url;FD[p.small?'piccole':'grandi']++;
   img.decode().then(()=>{if(p.img===img)p.ready=true;}).catch(()=>{if(p.img===img)p.fail=true;}).finally(()=>{lzBusy--;lzT=0;});} // l'esito vale solo per l'immagine ancora in uso
 function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
-  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+1500)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
+  const ahead=Math.max(800,v*50); // in velocità guardo più avanti (50 secondi di strada)
+  for(const p of photos)if(p.img&&(p.s<dist-200||p.s>dist+ahead+700)){p.img.src='';p.img=null;p.ready=false;p.fail=false;} // libero le foto lontane (e i download vecchi)
   if(dragging)return; // mentre trascini sull'altimetria non scarico: parto quando lasci
-  const a=lzIdx(dist-40),b=lzIdx(dist+800),want=[];
-  for(let k=a;k<b;k++)if(!photos[k].img)want.push(photos[k]);
+  // 18/12/2026 (discese veloci): sopra i ~15 km/h non servono tutte le foto: ne tengo una ogni «sp» metri (circa mezzo secondo di strada)
+  const sp=v>4?Math.min(LZB?22:14,v*(LZB?0.8:0.45)):0,a=lzIdx(dist-40),b=lzIdx(dist+ahead),want=[];let lastS=-1e9;
+  for(let k=a;k<b;k++){const q=photos[k];if(q.img&&!q.fail){q.skip=false;lastS=q.s;continue;}if(q.s-lastS>=sp){q.skip=false;want.push(q);lastS=q.s;}else q.skip=true;}
   const pr=q=>q.s<dist?(dist-q.s)*0.5:q.s-dist; // prima la foto attuale e quelle subito davanti
   want.sort((x,y)=>pr(x)-pr(y));
-  while(lzBusy<6&&want.length)lzLoad(want.shift());
+  const near=want.filter(q=>q.s>dist-20&&q.s<dist+Math.max(60,v*6)).length; // foto che mi servono nei prossimi ~6 secondi e non ho
+  const small=FQ!=='big'&&(v>8.5||near>4||fotoLeggere()); // sopra ~30 km/h, se sono indietro o se il PC fatica: foto a 1024 px (un quarto del peso)
+  LZB=near>4; // indietro: la prossima volta salto più foto
+  if(LZB)for(const q of photos)if(q.img&&!q.ready&&q.s>dist+Math.max(150,v*12)){q.img.src='';q.img=null;} // libero la linea per le foto che servono subito
+  while(lzBusy<8&&want.length)lzLoad(want.shift(),small);
 }
 async function searchLong(){
   const my=++longRun;
@@ -612,7 +619,7 @@ async function searchLong(){
 }
 
 // ---------- Google Street View (modalità con chiave) ----------
-let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gReady=[false,false],gPovH=[null,null];
+let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPovH=[null,null];
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
 let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
 var covSrc=null,gEst=null;
@@ -683,7 +690,7 @@ function gShow(hybrid){
   const opt=id=>({pano:id,pov:{heading:headAt(0),pitch:0},zoom:1,disableDefaultUI:true,linksControl:false,clickToGo:false,showRoadLabels:false,motionTracking:false});
   const ds=box.querySelectorAll('.gp');
   gPano=[new google.maps.StreetViewPanorama(ds[0],opt(gList[0].id)),new google.maps.StreetViewPanorama(ds[1],opt((gList[1]||gList[0]).id))];
-  gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
+  gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gBk=gList[1]?1:0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
   gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()==='OK')setTimeout(()=>{gReady[ix]=true;},450);}));
   if(!hybrid)$('srcChip').innerHTML='Fonte: <b>Google Street View</b>';
 }
@@ -709,12 +716,13 @@ function potenza(){return watt*(AS.b?1+AS.bp/100:1)+AS.ast;} // quella che muove
 function aiuto(){return AS.b||(AS.eb&&AS.wh>0);}
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
 function trainerGrade(){const gr=gradeAt(dist);if(gr<=0||!aiuto())return gr;const P=Math.max(1,AS.ast+watt*(AS.b?1+AS.bp/100:1));return gr*watt/P;}
+let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a '+VPROVA+' km/h':'velocità libera';};
 function step(dt){const gr=gradeAt(dist)/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
   AS.ast=assistW();if(AS.b)AS.usedB=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
   const MT=M+KIT+(AS.eb?15:MB); // atleta + vestiti/borracce + bici (e-bike: 15 kg)
   const F=potenza()*ETA/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
-  v=Math.max(0,v+F/(MT+2)*dt);
+  v=Math.max(0,v+F/(MT+2)*dt);if(VPROVA>0)v=VPROVA/3.6;
   let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
   const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
   dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
@@ -775,13 +783,13 @@ function drawPhoto(p,zoom,alpha,head){
 }
 const sstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
 const kOf=gap=>Math.max(0.15,Math.min(0.9,gap/(30-Math.min(gap,40)*0.5)));
-let hs=null,lastR=0,G3D=false,W3OP=0; // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
+let hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0; // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
 function render(){
   const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
   if(LONG){lazyImgs();if(gDone)gMore();}
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
-   if(mode!=='google'&&(LONG||!photoBusy)){if(!photos.length)nw=1;else nw=gapW[dd]*(mode==='hybrid'?(gOk?1-gOk[dd]:0):1);}
+   if(mode!=='google'&&(LONG||!photoBusy)){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?1-gOk[dd]:0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
    const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
    if(nw>0.01&&!G3D){navInit();const q=at(dist);if(now-navT>60){navT=now;navMap.setView([q.lat,q.lon],18,{animate:false});}
      $('navIn').style.transform=`perspective(1100px) rotateX(52deg) rotateZ(${(-hs||0).toFixed(2)}deg)`;}}
@@ -791,36 +799,42 @@ function render(){
     $('gsv').style.opacity=gw;
     if(gw>0.001){
     let i=lastLE(gList,dist);
-    if(i!==gIdx&&i!==gIdx+1){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
+    // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
+    // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
+    const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
+    if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gPano[gFront].setPano(gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
-      if(gList[i+1])gPano[bk].setPano(gList[i+1].id);
-    }else if(i!==gIdx){ // scambio: il pannello dietro (già caricato) diventa quello davanti
-      gFront=1-gFront;gIdx=i;const back=1-gFront;
+      gBk=Math.min(i+1,gList.length-1);if(gBk>i)gPano[bk].setPano(gList[gBk].id);
+    }else if(i>gIdx&&gBk>gIdx&&gReady[1-gFront]){ // scambio: il pannello dietro (già caricato) diventa quello davanti
+      gFront=1-gFront;gIdx=gBk;const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
-      const nxt=gList[i+1];if(nxt){gReady[back]=false;gPano[back].setPano(nxt.id);}
-    }
-    const a=gList[i],b=gList[i+1],gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(1,(dist-a.s)/(gap||1)));
+      const nb=gNext();if(nb>gIdx){gBk=nb;gReady[back]=false;gPano[back].setPano(gList[nb].id);}else gBk=gIdx;
+    }else if(i>gIdx&&!gReady[1-gFront])FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
+    const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(b&&!gReady[1-gFront]?1.3:1,(dist-a.s)/(gap||1)));
     const fi=gFront,bi=1-gFront;
     const gpit=LEVEL?Math.max(-8,Math.min(8,Math.round(Math.atan(gradeAt(dist)/100)*180/Math.PI*4)/4)):0; // vista inclinata come la strada
     const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12||gPovP[ix]!==gpit){gPano[ix].setPov({heading:head,pitch:gpit});gPovH[ix]=head;gPovP[ix]=gpit;}};
     pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
     if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gReady[bi]?sstep(0.3,0.95,p):0;}
-    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${i+1}/${gList.length}</b>`;
+    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`;
     }
     if(mode==='google')return;
   }
   const W=cv.width,H=cv.height;cx.fillStyle='#0b120f';cx.fillRect(0,0,W,H);
   if(!photos.length){$('photoChip').textContent='Foto: nessuna';return;}
   let i=lastLE(photos,dist);
-  const a=photos[i],b=photos[i+1];
+  // 18/12/2026: se la foto di qui non è ancora arrivata (discese veloci) uso l'ultima pronta e la prossima pronta: niente schermo nero
+  if(!photos[i].ready){let j=i;while(j>0&&!photos[j].ready&&photos[i].s-photos[j].s<120)j--;if(photos[j].ready){i=j;FD.ripiego++;}}
+  const a=photos[i];let b=null;for(let j=i+1;j<photos.length&&photos[j].s-a.s<40;j++)if(photos[j].ready){b=photos[j];break;}
+  FD.fot++;if(!a.ready&&dist>=a.s&&!(gapW[Math.round(dist)]>0.5)){FD.nero++;PHMISS=Math.min(1,PHMISS+0.08);}else PHMISS=Math.max(0,PHMISS-0.08);
   if(dist<a.s){drawPhoto(a,1,1,head);}
-  else if(b&&b.s-a.s<40){
+  else if(b){
     const gap=b.s-a.s,k=kOf(gap),p=(dist-a.s)/gap,z=1+p*k;
     drawPhoto(a,z,1,head);                                  // avanzo dentro la foto attuale
     if(b.ready)drawPhoto(b,z/(1+k),sstep(0.15,0.95,p),head); // la successiva parte "più lontana" e arriva a scala 1: nessuno scatto
-  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*0.5,1,head);if(p>=1){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
+  }else{const p=Math.min(1,(dist-a.s)/15);drawPhoto(a,1+p*(LONG?0.3:0.5),1,head);if(p>=1&&!LONG){cx.fillStyle='rgba(11,18,15,.55)';cx.fillRect(0,0,W,H);}}
   const inGap=gapW[Math.round(dist)]>0.5;
   // nei buchi senza foto si vede la mappa stradale (#nav) al posto dello schermo scuro
   if(!(inGap&&mode==='hybrid'))$('photoChip').innerHTML=`Foto <b>${i+1}/${photos.length}</b> · ${esc(a.date.slice(0,10))}`;
@@ -1171,12 +1185,14 @@ function needWait(){waitTxt='';
   if(LONG&&gDone){const b0=Math.floor(dist/100),b1=Math.floor(Math.min(LEN-1,dist+250)/100);for(let b=b0;b<=b1;b++)if(!gDone[b]&&gapIn(b*100,b*100+100))return true;}
   if(!photos.length)return false;
   let tot=0,ok=0;
-  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+250;k++){const p=photos[k];tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
+  if(LONG&&v>6&&dist>30){for(let k=lzIdx(dist-80);k<photos.length&&photos[k].s<dist+20;k++)if(photos[k].ready)return false;} // in velocità: se ho una foto pronta qui vicino non fermo la bici
+  const wa=LONG?Math.max(40,Math.min(250,v*2.5)):250; // 18/12/2026: in velocità aspetto solo i prossimi ~5 secondi, e solo le foto che scarico davvero
+  for(let k=lzIdx(dist-40);k<photos.length&&photos[k].s<dist+wa;k++){const p=photos[k];if(p.skip)continue;tot++;if(p.ready||p.fail)ok++;} // compresa la foto attuale (dietro al ciclista)
   waitTxt=tot?` ${ok}/${tot}`:'';return ok<tot;}
 function holdTick(){const w=needWait(),now=performance.now();
   if(!w){if(holdSince){holdSince=0;$('buf').hidden=true;}return false;}
   if(!holdSince){holdSince=now;}
-  if(now-holdSince>25000){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito
+  if(now-holdSince>(LONG&&v>6?2500:25000)){if(!$('buf').hidden)log('Immagini lente: riparto senza aspettarle');$('buf').hidden=true;return false;} // non aspetto all'infinito (in velocità al massimo 2,5 s: c'è l'ultima foto pronta)
   if(now-holdSince>250){$('buf').hidden=false;$('buf').innerHTML='<span class="spin"></span> Carico le immagini del percorso…'+waitTxt;}
   return true;}
 // ---------- Cuore: zone da Strava e fascia cardio Bluetooth ----------
@@ -1516,7 +1532,15 @@ function drawRaceBands(){const svg=$('elev');if(!svg||!svg._x)return;const o=svg
   for(const c of CLIMBS)g+=`<rect x="${x(c.a).toFixed(1)}" y="${(svg.clientHeight||90)-14}" width="${Math.max(2,x(c.b)-x(c.a)).toFixed(1)}" height="3" fill="rgba(255,255,255,.75)"/>`;
   for(const q of SEGS)g+=`<rect x="${x(q.da).toFixed(1)}" y="1" width="${Math.max(3,x(q.a)-x(q.da)).toFixed(1)}" height="5" rx="2" fill="#ffc400"/><text x="${((x(q.da)+x(q.a))/2).toFixed(1)}" y="17" font-size="11" fill="#ffc400" text-anchor="middle">⭐</text>`;
   svg.insertAdjacentHTML('beforeend',`<g id="rbG">${g}</g>`);}
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
+// 18/12/2026: misuro i fotogrammi al secondo; se il PC fatica (sotto 30 per 5 s) passo alle foto leggere, se torna sopra 45 per 20 s riprendo quelle grandi
+let FQ='auto';try{FQ=['auto','big','small'].includes(localStorage.getItem('rulli.fotoq'))?localStorage.getItem('rulli.fotoq'):'auto';}catch(e){}
+const FPS={ema:60,lento:false,t:0};const FQN={auto:'automatiche',big:'sempre grandi',small:'sempre leggere'};
+function fpsTick(dt){if(!dt||document.hidden)return;FPS.ema+=(1/Math.max(dt,0.004)-FPS.ema)*0.05;const now=performance.now();
+  if(!FPS.lento){if(FPS.ema<30){if(!FPS.t)FPS.t=now;else if(now-FPS.t>5000){FPS.lento=true;FPS.t=0;log('🖥 Il PC fatica ('+Math.round(FPS.ema)+' fotogrammi al secondo): uso le foto leggere');}}else FPS.t=0;}
+  else{if(FPS.ema>45){if(!FPS.t)FPS.t=now;else if(now-FPS.t>20000){FPS.lento=false;FPS.t=0;log('🖥 Il PC va bene ('+Math.round(FPS.ema)+' fps): torno alle foto grandi');}}else FPS.t=0;}}
+const fotoLeggere=()=>FQ==='small'||(FQ==='auto'&&FPS.lento);
+window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere()});
+function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;fpsTick(dt);if(running&&!avIntro&&!holdTick()){step(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();avTick(dt);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 
 // ---------- Comandi ----------
@@ -1592,7 +1616,9 @@ let V3D=VISTA==='3d';const VNOME={foto:'foto',sat:'satellite',['3d']:'3D'};
 // dove mancano le foto (solo con la vista foto): satellite inclinato o 3D (rulli.buchi)
 let BUCHI='sat';try{BUCHI=localStorage.getItem('rulli.buchi')==='3d'?'3d':'sat';}catch(e){}
 G3D=VISTA==='foto'&&BUCHI==='3d';
-$('buchiBtn').hidden=VISTA!=='foto';$('buchiBtn').textContent='Buchi: '+(BUCHI==='3d'?'3D':'satellite');
+$('buchiBtn').hidden=VISTA!=='foto';$('fqBtn').hidden=VISTA!=='foto';$('fqBtn').textContent='Foto: '+FQN[FQ];
+$('fqBtn').addEventListener('click',()=>{FQ={auto:'big',big:'small',small:'auto'}[FQ];try{localStorage.setItem('rulli.fotoq',FQ);}catch(e){}$('fqBtn').textContent='Foto: '+FQN[FQ];log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
+  if(FQ!=='auto')for(const q of photos)if(q.img&&q.s>dist+30&&!!q.small!==(FQ==='small')){q.img.src='';q.img=null;q.ready=false;}lzT=0;});$('buchiBtn').textContent='Buchi: '+(BUCHI==='3d'?'3D':'satellite');
 $('buchiBtn').addEventListener('click',()=>{if(running){log('Si cambia a bici ferma');return;}try{localStorage.setItem('rulli.buchi',BUCHI==='3d'?'sat':'3d');}catch(e){}location.reload();});
 $('v3dBtn').textContent='Vista: '+VNOME[VISTA];
 $('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a bici ferma');return;}const nx={foto:'sat',sat:'3d',['3d']:'foto'}[VISTA];try{localStorage.setItem('rulli.vista',nx);}catch(e){}location.reload();});
