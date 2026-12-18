@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2345';
+var CICLOAPP_BUILD='2026-12-18-2350';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -288,7 +288,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   #buf .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:8px;animation:bsp .8s linear infinite}@keyframes bsp{to{transform:rotate(360deg)}}
   #fin{z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);padding:22px 26px;text-align:center;width:min(480px,92%);border-radius:12px;border-top:4px solid var(--primario)}
   #fin h2{font:italic 800 38px/1 var(--display);text-transform:uppercase;margin:0 0 16px}#fin h2 b{color:var(--primario)}
-  #fin .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}#fin span{display:block;font-size:12px;color:var(--mut)}#fin b{font:italic 800 30px/1.05 var(--display)}
+  #fin .finB{display:grid;gap:10px}#fin .finB .r1{display:flex;gap:10px}#fin .finB button{flex:1 1 0;min-width:0;width:100%;min-height:56px;margin:0;padding:6px 10px;white-space:normal;line-height:1.1;font-size:17px;display:inline-flex;align-items:center;justify-content:center;text-align:center}#fin{width:min(560px,94%)!important}
+#fin .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}#fin span{display:block;font-size:12px;color:var(--mut)}#fin b{font:italic 800 30px/1.05 var(--display)}
   </style>
   <div id="mapBox" class="ov"><div id="mapClip"><div id="map"></div><div id="mmZ"><button id="mmIn" aria-label="Zoom avanti">+</button><button id="mmOut" aria-label="Zoom indietro">−</button></div><div id="mmN" title="Nord">N</div><div id="mmAttr">Esri, OpenStreetMap</div></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span><span class="chip" id="covChip" hidden></span></div>
     <div id="assist" class="carbon">
@@ -1127,7 +1128,7 @@ function asTxt(html){const a=[];
 function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
   $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}${r.aiu&&r.aiu.size?` <small style="color:#ffc400">${[...r.aiu].join(' · ')}</small>`:''}</span></div>`).join('')}</div>`:''}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02">Salva su Strava</button>':''}<button id="finHome">Elenco percorsi</button></div>
+  <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02">Salva su Strava</button>':''}</div>
   <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
   $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});
   $('finHome').addEventListener('click',()=>{location.href=ELENCO;});
