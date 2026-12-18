@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-0800-prova';
+var CICLOAPP_BUILD='2026-12-18-0830-prova';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -383,7 +383,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cicloapp-3d.js?v=2026-12-17-1745"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="cicloapp-avatar.js?v=2026-12-18-0800-prova"></script>
+<script src="cicloapp-avatar.js?v=2026-12-18-0830-prova"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script type="text/plain" id="mainJS">
@@ -1121,7 +1121,7 @@ if(window.THREE){
   // ---- 18/12/2026: corpo vero (MakeHuman CC0, misure del bike fit) al posto dei pezzi; se non si carica resta quello di prima ----
   let RID=null,AVNEW=true;try{AVNEW=localStorage.getItem('rulli.avcorpo')!=='0';}catch(e){}
   const OLD=[pelvis,torso,chest,...delt,neck,face,...arms.flatMap(a=>[a.ua,a.fa,a.el,a.hn]),...legs.flatMap(l=>[l.th,l.quad,l.kn,l.sn,l.calf])];
-  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0800-prova',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0800-prova',g=>{
+  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0830-prova',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0830-prova',g=>{
     try{RID=CicloAvatar(T,g,cg);lean.add(RID.obj);
       if(!PAPA){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
       OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});if(RID.caschi)helm.visible=false;log('Avatar: corpo nuovo ('+(PAPA?'Angelo':'Max')+')');}catch(e){RID=null;log('Avatar nuovo non usato: '+e.message);}},
