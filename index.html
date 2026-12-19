@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2330';
+var CICLOAPP_BUILD='2026-12-19-0900';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -880,7 +880,7 @@ function parseGPX(txt,fileName){const doc=new DOMParser().parseFromString(txt,'a
   const tm=doc.getElementsByTagName('time')[0];const nm=(doc.querySelector('trk>name')||doc.querySelector('rte>name')||doc.querySelector('metadata>name')||{}).textContent;
   const raw=resample(pts);if(raw.length<2)throw new Error('traccia troppo corta');const st=trackStats(raw);
   return{key:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fonte:'gpx',nome:(nm||fileName.replace(/\.gpx$/i,'')).trim(),data:tm?tm.textContent:new Date().toISOString(),dist:st.dist,gain:Math.round(st.gain),dur:0,raw};}
-function addArchivio(r){return CicloArch.aggiungi({key:r.key,fonte:r.fonte,nome:r.nome,data:r.data,dist:r.dist,gain:r.gain,dur:r.dur||0,raw:r.raw,ref:r.ref||null});}
+function addArchivio(r){return CicloArch.aggiungi({key:r.key,fonte:r.fonte,nome:r.nome,data:r.data,dist:r.dist,gain:r.gain,dur:r.dur||0,raw:r.raw,ref:r.ref||null,tempi:r.tempi||null});}
 async function importFiles(files){let last=null;
   for(const f of files){try{const r=parseGPX(await f.text(),f.name);addArchivio(r);last=r;toast(`Importato <b>${esc(r.nome)}</b>: ${it(r.dist/1000)} km, ${r.gain} m ↗`);}catch(e){toast(`${esc(f.name)}: ${esc(e.message)}`);}}
   if(last){tab='arc';document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='arc'));render();const x=archivio().find(a=>a.key===last.key);select(Object.assign({},x,{poly:x.raw.map(p=>[p[1],p[2]])}));}}
@@ -895,9 +895,11 @@ function ensureMap(){if(map)return;map=L.map('map',{zoomControl:true,attribution
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, OpenStreetMap'}).addTo(map);mLayer=L.layerGroup().addTo(map);}
 async function streams(x){
   if(x.raw)return x.raw;
-  const path=x.fonte==='att'?`/activities/${x.id}/streams?keys=latlng,altitude,distance&key_by_type=true`:`/routes/${x.id}/streams`;
+  const path=x.fonte==='att'?`/activities/${x.id}/streams?keys=latlng,altitude,distance,time&key_by_type=true`:`/routes/${x.id}/streams`;
   let j=await CicloStrava.api(path);if(Array.isArray(j)){const o={};j.forEach(s=>o[s.type]=s);j=o;}
-  const ll=(j.latlng||{}).data||[],al=(j.altitude||{}).data||[],di=(j.distance||{}).data||[];
+  const ll=(j.latlng||{}).data||[],al=(j.altitude||{}).data||[],di=(j.distance||{}).data||[],ti=(j.time||{}).data||[];
+  // 19/12/2026: tempi dell'uscita ogni ~20 m (servono per il record dei segmenti CICLOAPP)
+  if(ti.length===di.length&&di.length>1){const tp=[];let last=-1e9;for(let i=0;i<di.length;i++)if(di[i]-last>=20||i===di.length-1){tp.push([Math.round(di[i]),ti[i]]);last=di[i];}x.tempi=tp;}
   if(ll.length<2)throw new Error('questo percorso non ha la traccia GPS');
   return resample(ll.map((p,i)=>({lat:p[0],lon:p[1],ele:al[i]??0,d:di.length===ll.length?di[i]:null})));}
 async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('delBtn').hidden=!(tab==='arc'&&ax);if(ax)$('delBtn').textContent=ax.fonte==='gpx'?'🗑 Elimina dall’archivio':'✕ Togli dall’archivio (resta su Strava)';}document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
@@ -974,9 +976,9 @@ $('goBtn').addEventListener('click',()=>{if(!T||!sel)return;const[a,b]=tratto();
   const lenTxt=Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km';
   const nome=sel.nome||'Percorso';const intero=a<1&&b>=ST.dist-1;
   const o0=T[i0][0],segs=segsIn(a,b).map(s=>({id:s.id,nome:s.nome,len:s.len,avg:s.avg,max:s.max,pr:s.pr,prData:s.prData,da:+(s.da-o0).toFixed(1),a:+(s.a-o0).toFixed(1)}));
-  const perc={nome,info:nome+' · '+(intero?lenTxt:'km '+it(a/1000)+'–'+it(b/1000)),key:sel.key,fonte:sel.fonte,da:a,a:b,raw:seg,segs};
+  const perc={nome,info:nome+' · '+(intero?lenTxt:'km '+it(a/1000)+'–'+it(b/1000)),key:sel.key,fonte:sel.fonte,da:a,a:b,raw:seg,segs,tempi:sel.tempi||null,tData:sel.data||null};
   const go_=$('goBtn');go_.disabled=true;
-  Promise.all([CicloArch.setPercorso(perc),sel.fonte!=='demo'?addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T}):true])
+  Promise.all([CicloArch.setPercorso(perc),sel.fonte!=='demo'?addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T,tempi:sel.tempi||null}):true])
     .then(([ok])=>{if(!ok){go_.disabled=false;toast('Non riesco a salvare il percorso nel browser.');return;}location.href=RIDE+'?percorso=1';});});
 function openDemo(){CicloArch.setPercorso(null).then(()=>{location.href=RIDE;});}
 $('demoCard').addEventListener('click',openDemo);

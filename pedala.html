@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0840';
+var CICLOAPP_BUILD='2026-12-19-0900';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1765,6 +1765,17 @@ function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recL
 // ---------- Segmenti preferiti (⭐) e salite ----------
 // I segmenti arrivano dalla partenza (PERC.segs, metri dall'inizio del tratto). Le salite le trovo sull'altimetria smussata.
 const SEGS=((PERC&&PERC.segs)||[]).filter(q=>q.a>q.da&&q.da>=0&&q.a<=LEN+5).sort((x,y)=>x.da-y.da);
+// ---------- Segmenti CICLOAPP (19/12/2026): fatti nell'app, non su Strava. Compaiono su ogni percorso che passa dai due punti.
+// Record per chi pedala, nel suo browser (cicloapp.prc); il primo può venire dal tempo vero dell'uscita Strava da cui nasce il percorso (PERC.tempi).
+const CSEG=[{id:'c-sella',nome:'Passo Sella · CICLOAPP',s:[46.474322,11.776535],e:[46.501832,11.783823]}];
+(function(){let prc={};try{prc=JSON.parse(localStorage.getItem('cicloapp.prc')||'{}');}catch(e){}
+  const tempi=PERC&&PERC.tempi,o=PERC&&PERC.da||0,tAt=d=>{if(!tempi||tempi.length<2)return null;d+=o;if(d<tempi[0][0]-30||d>tempi[tempi.length-1][0]+30)return null;let i=0;while(i<tempi.length-2&&tempi[i+1][0]<d)i++;const a=tempi[i],b=tempi[i+1],f=(d-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,f));};
+  CSEG.forEach(c=>{const A=nearestOnTrack(c.s[0],c.s[1]);if(A.dist>40)return;const B=nearestOnTrack(c.e[0],c.e[1],A.d);if(B.dist>40||B.d-A.d<200)return;
+    const da=A.d,a=B.d,len=a-da;let mx=0;for(let d=da;d+100<=a;d+=20)mx=Math.max(mx,sm[Math.round(d+100)]-sm[Math.round(d)]);
+    let pr=prc[c.id]?prc[c.id].t:null,prData=prc[c.id]?prc[c.id].data:null;const t0=tAt(da),t1=tAt(a);
+    if(t0!=null&&t1!=null&&t1>t0&&(!pr||t1-t0<pr)){pr=t1-t0;prData=PERC.tData||null;}
+    SEGS.push({id:c.id,nome:c.nome,len,avg:(sm[Math.round(a)]-sm[Math.round(da)])/len*100,max:mx,pr,prData,da,a,cic:true});});
+  SEGS.sort((x,y)=>x.da-y.da);})();
 const fmtS=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0');};
 const fmtDelta=d=>(d>0?'+':'−')+fmtS(Math.abs(d));
 const CLIMBS=(()=>{const B=50,n=Math.floor(LEN/B),out=[];let s0=-1,up=-1;
@@ -1783,6 +1794,7 @@ function beep(f=880,ms=160){try{const A=beep.a||(beep.a=new (window.AudioContext
 function segTick(){
   if(segAct){const q=segAct.s;if(dist>=q.a){const t=time-(dist-q.a)/Math.max(v,1)-segAct.t0,w=(wsum-segAct.w0)/Math.max(1,time-segAct.t0);
       aiutoEt().forEach(x=>segAct.aiu.add(x));const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,pr:q.pr||null,delta:q.pr?t-q.pr:null,aiuto:ai,aiu:new Set(segAct.aiu)};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
+      if(q.cic&&!ai&&t>20&&(!q.pr||t<q.pr)){q.pr=t;q.prData=new Date().toISOString();try{const P=JSON.parse(localStorage.getItem('cicloapp.prc')||'{}');P[q.id]={t:Math.round(t),data:q.prData};localStorage.setItem('cicloapp.prc',JSON.stringify(P));}catch(e){}log('⭐ Nuovo record CICLOAPP: '+q.nome+' '+fmtS(t));}
       log('⭐ '+q.nome+': '+fmtS(t)+' · '+Math.round(w)+' W'+(r.delta!=null?' · '+fmtDelta(r.delta)+' sul PR':''));beep(r.delta!=null&&r.delta<0?1320:988,260);}}
   else for(const q of SEGS)if(prevDist<=q.da&&dist>q.da){segAct={s:q,t0:time-(dist-q.da)/Math.max(v,1),w0:wsum,aiuto:aiuto(),aiu:new Set(aiutoEt())};segLast=null;beep(660,180);log('⭐ Inizio segmento: '+q.nome);break;}
   prevDist=dist;}
