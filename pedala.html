@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0830';
+var CICLOAPP_BUILD='2026-12-19-0840';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -702,7 +702,9 @@ async function searchLong(){
     if(hyb){if(gaps.length){log('Tratti senza foto Mapillary: '+gaps.length+', li riempio con Google Street View man mano che pedali (4 km davanti)');
       try{await loadG(key);gList=[];gSv=null;gReq=0;gOk=new Uint8Array(LEN+1);gDone=new Uint8Array(Math.ceil(LEN/100)+1);await gSample();if(my!==longRun)return;await gMore(true);}catch(e){log('Google: '+e.message);}}}
     else{try{await startGoogle(key,[[0,LEN]],false,{step:15,cap:900,par:6});}catch(e){log('Google: '+e.message);}
-      if(my!==longRun)return;gFill();}
+      if(my!==longRun)return;gFill();
+      // 19/12/2026: solo Google, percorso lungo: oltre i primi ~13 km i panorami si cercano man mano (4 km davanti), anche dopo uno spostamento sull'altimetria
+      if(mode==='google'){gDone=new Uint8Array(Math.ceil(LEN/100)+1);const fin=gList.length?gList[gList.length-1].s:0;for(let b=0;b*100+100<fin;b++)gDone[b]=1;}}
   }else if(!key&&gaps.length)log('Metti una chiave Google per riempire i buchi con Street View');
   if(!photos.length&&mode!=='google')source='Mappa';
   await covSummary();
@@ -790,10 +792,12 @@ async function gMore(force){
   if(!take.length)return;
   if(gReq>=GCAP){take.forEach(b=>gDone[b]=1);log('Google: raggiunto il limite di '+GCAP+' richieste per questa uscita');return;}
   gBusy=true;const my=longRun;
-  try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of gaps){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
-    const n0=gList.length;if(rng.length)await gQuery(rng,{step:15,par:6,near:true});
+  try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of (mode==='google'?[[0,LEN]]:gaps)){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
+    const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];if(rng.length)await gQuery(rng,{step:15,par:6,near:true});
     if(my!==longRun)return;
-    if(gList.length>n0){gFill();if(!gPano)gShow(true);}
+    if(gList.length>n0){gFill();if(!gPano)gShow(true);
+      // 19/12/2026: la lista si riordina coi panorami nuovi: rimetto gli indici sui panorami che sto mostrando (prima restava bloccata sulla mappa dopo uno spostamento)
+      else{const a=gList.indexOf(fr0),b=gList.indexOf(bk0);if(a>=0)gIdx=a;gBk=b>gIdx?b:Math.min(gIdx+1,gList.length-1);if(gBk>gIdx&&gList[gBk]!==bk0)gSet(1-gFront,gList[gBk].id);}}
   }catch(e){log('Google: '+e.message);}finally{gBusy=false;}}
 async function startGoogle(key,ranges,hybrid,o){
   await loadG(key);o=o||{};gList=[];gSv=null;
