@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0900';
+var CICLOAPP_BUILD='2026-12-19-0905';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1794,7 +1794,7 @@ function beep(f=880,ms=160){try{const A=beep.a||(beep.a=new (window.AudioContext
 function segTick(){
   if(segAct){const q=segAct.s;if(dist>=q.a){const t=time-(dist-q.a)/Math.max(v,1)-segAct.t0,w=(wsum-segAct.w0)/Math.max(1,time-segAct.t0);
       aiutoEt().forEach(x=>segAct.aiu.add(x));const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,pr:q.pr||null,delta:q.pr?t-q.pr:null,aiuto:ai,aiu:new Set(segAct.aiu)};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
-      if(q.cic&&!ai&&t>20&&(!q.pr||t<q.pr)){q.pr=t;q.prData=new Date().toISOString();try{const P=JSON.parse(localStorage.getItem('cicloapp.prc')||'{}');P[q.id]={t:Math.round(t),data:q.prData};localStorage.setItem('cicloapp.prc',JSON.stringify(P));}catch(e){}log('⭐ Nuovo record CICLOAPP: '+q.nome+' '+fmtS(t));}
+      if(q.cic&&![...r.aiu].some(x=>x.indexOf('E-bike')>=0)&&t>20&&(!q.pr||t<q.pr)){q.pr=t;q.prData=new Date().toISOString();try{const P=JSON.parse(localStorage.getItem('cicloapp.prc')||'{}');P[q.id]={t:Math.round(t),data:q.prData};localStorage.setItem('cicloapp.prc',JSON.stringify(P));}catch(e){}log('⭐ Nuovo record CICLOAPP: '+q.nome+' '+fmtS(t));}
       log('⭐ '+q.nome+': '+fmtS(t)+' · '+Math.round(w)+' W'+(r.delta!=null?' · '+fmtDelta(r.delta)+' sul PR':''));beep(r.delta!=null&&r.delta<0?1320:988,260);}}
   else for(const q of SEGS)if(prevDist<=q.da&&dist>q.da){segAct={s:q,t0:time-(dist-q.da)/Math.max(v,1),w0:wsum,aiuto:aiuto(),aiu:new Set(aiutoEt())};segLast=null;beep(660,180);log('⭐ Inizio segmento: '+q.nome);break;}
   prevDist=dist;}
