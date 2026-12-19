@@ -1146,24 +1146,29 @@ let gJob = null;
       e.set(0, yaw, 0); q.setFromEuler(e); walls.push([(x + x2) / 2, y + 0.27, (z + z2) / 2, q.clone(), L]); heds.push([(x + x2) / 2, y + 0.55 + 0.52, (z + z2) / 2, q.clone(), L]); }
     const mk = (geo, mat, L, cast) => { if (!L.length) return; const im = new T.InstancedMesh(geo, mat, L.length); L.forEach(([x, y, z, qq, sx], k) => { m.compose(v.set(x, y, z), qq, new T.Vector3(sx, 1, 1)); im.setMatrixAt(k, m); }); im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; G.add(im); };
     mk(wallG, new T.MeshLambertMaterial({ color: 0xb9b4aa }), walls, true); mk(hedG, new T.MeshLambertMaterial({ color: 0x3f6b2e }), heds, true);
-    // lato destro: corsia di parcheggio asfaltata con le righe, auto in fila, poi cordolo e marciapiede
-    { const PA = [], PU = [], SW = [], SU = [], LN = [], q4 = (A, U, a, b, c, d, u0, u1, v0, v1) => { [[a, u0, v0], [b, u1, v0], [c, u1, v1], [a, u0, v0], [c, u1, v1], [d, u0, v1]].forEach(([p, u, vv]) => { A.push(p[0], p[1], p[2]); U.push(u, vv); }); };
+    // lato destro: parcheggio a pettine (posti di traverso, 2,5 m), poi cordolo e marciapiede; dove c'è una casa troppo vicina resta una corsia stretta senza posti
+    const cars = [];
+    { const PA = [], SW = [], LN = [], q4 = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d), qU = [], sU = [];
+      const deep = i => { const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 5.6), z = RZ[i] + dx * (w + 5.6); return nearBldPoly(x, z) > 0.6 && !onSide(x, z, 0.5) ? 5.2 : 2.4; };
       for (let i = Math.max(0, i0 - 2); i <= Math.min(RX.length - 2, i0 + 16); i++) { const [dx, dz] = segDir(i), [ex, ez] = segDir(i + 1), P = (k, o, y) => [RX[k] - (k === i ? dz : ez) * o, y, RZ[k] + (k === i ? dx : ex) * o];
-        const y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04;
-        q4(PA, PU, P(i, w - 0.05, y0), P(i + 1, w - 0.05, y1), P(i + 1, w + 2.4, y1), P(i, w + 2.4, y0), 0, 1, RD[i] / 4, RD[i + 1] / 4);
-        q4(SW, SU, P(i, w + 2.4, y0 + 0.15), P(i + 1, w + 2.4, y1 + 0.15), P(i + 1, w + 4.2, y1 + 0.15), P(i, w + 4.2, y0 + 0.15), RD[i] / 1.6, RD[i + 1] / 1.6, 0, 1.4);
-        q4(SW, SU, P(i, w + 2.4, y0 - 0.05), P(i + 1, w + 2.4, y1 - 0.05), P(i + 1, w + 2.4, y1 + 0.15), P(i, w + 2.4, y0 + 0.15), RD[i] / 1.6, RD[i + 1] / 1.6, 0, 0.12);
-        if (Math.round(RD[i]) % 6 < 3) { const L0 = P(i, w + 0.15, y0 + 0.012), L1 = P(i, w + 2.3, y0 + 0.012), t = 0.07; LN.push(L0[0] - dx * t, L0[1], L0[2] - dz * t, L1[0] - dx * t, L1[1], L1[2] - dz * t, L1[0] + dx * t, L1[1], L1[2] + dz * t, L0[0] - dx * t, L0[1], L0[2] - dz * t, L1[0] + dx * t, L1[1], L1[2] + dz * t, L0[0] + dx * t, L0[1], L0[2] + dz * t); } }
+        const y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, D = Math.min(deep(i), deep(i + 1));
+        q4(PA, P(i, w - 0.05, y0), P(i + 1, w - 0.05, y1), P(i + 1, w + D, y1), P(i, w + D, y0));
+        q4(SW, P(i, w + D, y0 + 0.15), P(i + 1, w + D, y1 + 0.15), P(i + 1, w + D + 1.8, y1 + 0.15), P(i, w + D + 1.8, y0 + 0.15)); [RD[i] / 1.6, 0, RD[i + 1] / 1.6, 0, RD[i + 1] / 1.6, 1.4, RD[i] / 1.6, 0, RD[i + 1] / 1.6, 1.4, RD[i] / 1.6, 1.4].forEach(u => sU.push(u));
+        q4(SW, P(i, w + D, y0 - 0.05), P(i + 1, w + D, y1 - 0.05), P(i + 1, w + D, y1 + 0.15), P(i, w + D, y0 + 0.15)); [0, 0, 1, 0, 1, 0.12, 0, 0, 1, 0.12, 0, 0.12].forEach(u => sU.push(u));
+        if (D > 5 && i >= i0 && i < i0 + 15) { // righe dei posti e auto, ogni 2,5 m lungo la via
+          for (let t = Math.ceil(RD[i] / 2.5) * 2.5; t < RD[i + 1]; t += 2.5) { const f = (t - RD[i]) / 3, x0 = RX[i] + (RX[i + 1] - RX[i]) * f, z0 = RZ[i] + (RZ[i + 1] - RZ[i]) * f, y = y0 + (y1 - y0) * f, th = 0.06;
+            const A = [x0 - dz * (w + 0.4), y + 0.012, z0 + dx * (w + 0.4)], B = [x0 - dz * (w + D - 0.1), y + 0.012, z0 + dx * (w + D - 0.1)];
+            q4(LN, [A[0] - dx * th, A[1], A[2] - dz * th], [B[0] - dx * th, B[1], B[2] - dz * th], [B[0] + dx * th, B[1], B[2] + dz * th], [A[0] + dx * th, A[1], A[2] + dz * th]);
+            const xc = x0 + dx * 1.25 - dz * (w + 2.75), zc = z0 + dz * 1.25 + dx * (w + 2.75);
+            if (hsh(t * 0.71) > 0.28 && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6)]); } } }
       const mesh = (A, U, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, mat); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); };
-      mesh(PA, PU, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      mesh(SW, SU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
-    const cars = []; for (let k = 0; k < 16; k += 2) { const i = i0 + k; if (i >= RX.length - 1) break; const [dx, dz] = segDir(i), off = w + 1.2, x = RX[i] - dz * off, z = RZ[i] + dx * off;
-      if (onSide(x, z, 1.0)) { ZP.why.cs++; continue; } if (hsh(i * 1.7) < 0.25) continue; cars.push([x, RY[i] + 0.04, z, Math.atan2(dx, dz), Math.floor(hsh(i * 3.3) * 5)]); }
+      mesh(PA, null, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      mesh(SW, sU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
     if (cars.length) { const CG = carGeos(), CC = [0xc9c7c2, 0xd8cdb4, 0x8f9499, 0x2b3a55, 0x7a1f22, 0xf2f2ef];
       cars.forEach(([x, y, z, yaw, c], n) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[(c + n) % CC.length], shininess: 80, specular: 0x666666 });
         const b = new T.Mesh(CG.body, bm), gl = new T.Mesh(CG.glass, CG.mGlass); [b, gl].forEach(o => { o.castShadow = true; g.add(o); });
         CG.wheels.forEach(([wx, wz]) => { const t = new T.Mesh(CG.tyre, CG.mTyre); t.rotation.z = Math.PI / 2; t.position.set(wx, 0.32, wz); g.add(t); const r = new T.Mesh(CG.rim, CG.mRim); r.rotation.z = Math.PI / 2; r.position.set(wx + Math.sign(wx) * 0.115, 0.32, wz); g.add(r); });
-        [-0.58, 0.58].forEach(a => { const l = new T.Mesh(CG.lampR, CG.mRed); l.position.set(a, 0.82, -2.06); g.add(l); const f = new T.Mesh(CG.lampF, CG.mWhite); f.position.set(a, 0.72, 2.07); g.add(f); }); G.add(g); }); }
+        [-0.58, 0.58].forEach(a => { const l = new T.Mesh(CG.lampR, CG.mRed); l.position.set(a, 0.8, -2.1); g.add(l); const f = new T.Mesh(CG.lampF, CG.mWhite); f.position.set(a, 0.7, 2.1); g.add(f); }); G.add(g); }); }
     // rotonda: aiuola con cordolo, prato, cespugli e fiori; cartelli di dare precedenza e rotatoria all'ingresso
     { const cx = X(ZP.rlo), cz = Z(ZP.rla); let dmin = 1e9, ic = -1; for (let i = i0; i < Math.min(RX.length, i0 + 150); i++) { const d = Math.hypot(RX[i] - cx, RZ[i] - cz); if (d < dmin) { dmin = d; ic = i; } }
       if (dmin < 30) { const ri = Math.max(2.5, Math.min(6.5, dmin - w - 0.5)), y = RY[ic] + 0.04;
