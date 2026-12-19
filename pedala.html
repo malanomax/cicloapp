@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1410';
+var CICLOAPP_BUILD='2026-12-19-1420';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -281,6 +281,13 @@ button.go:hover,.strava-btn:hover{animation:none}
   #climbC .bar i{background:var(--primario)}
   #race svg{width:100%;height:60px;display:block;margin-top:6px}
   #segC.res{border-left-color:#5fe08a}
+  /* 19/12/2026: VAM media ben visibile su segmenti e salite */
+  #race .vrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px}
+  #race .vam{font-family:var(--display);font-style:italic;font-weight:800;font-size:32px;line-height:1;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #race .vam i{font-style:italic;font-size:15px;color:#ffc400;margin-right:6px;letter-spacing:1px}#climbC .vam i{color:var(--primario)}
+  #race .vam small{font-size:14px;color:var(--mut);margin-left:4px;font-style:normal}
+  #race .ct{font-family:var(--display);font-style:italic;font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+  #race.f1 .vam{font-size:26px}#race.f1 .ct{font-size:21px}#race.f3 .vam{font-size:22px}
   #segC .aiu{display:inline-block;margin:2px 0 4px;padding:1px 8px;border-radius:10px;background:rgba(255,196,0,.18);color:#ffc400;font-size:13px;font-weight:700}
   /* 17/12/2026: se le schede segmento/salita arrivano sui watt si stringono da sole (classi f1, f2, f3) */
   #race.f1{gap:6px}#race.f1>div{padding:7px 12px}#race.f1 .big{font-size:34px}#race.f1 .dl{font-size:19px}#race.f1 .m{font-size:13px}#race.f1 svg{height:34px;margin-top:4px}
@@ -1824,15 +1831,21 @@ const CLIMBS=(()=>{const B=50,n=Math.floor(LEN/B),out=[];let s0=-1,up=-1;
     else if(s0>=0&&((k-up)*B>150||sm[(k+1)*B]<sm[(up+1)*B]-10)){close();s0=-1;}}
   if(s0>=0)close();return out;})();
 let segAct=null,segLast=null,prevDist=0,raceT=0;const segRes=[];
+let climbSt=null,climbLast=null; // 19/12/2026: salita in corso (inizio: tempo e quota) e ultima salita finita, per la VAM
+const vamH=(m,t)=>t>=20&&m>0?`<span class="vam"><i>VAM</i>${Math.round(m/t*3600)}<small>m/h</small></span>`:`<span class="vam"><i>VAM</i>—</span>`;
 function beep(f=880,ms=160){try{const A=beep.a||(beep.a=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.value=0.08;o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+ms/1000);}catch(e){}}
 function segTick(){
   if(segAct){const q=segAct.s;if(dist>=q.a){const t=time-(dist-q.a)/Math.max(v,1)-segAct.t0,w=(wsum-segAct.w0)/Math.max(1,time-segAct.t0);
-      aiutoEt().forEach(x=>segAct.aiu.add(x));const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,pr:q.pr||null,delta:q.pr?t-q.pr:null,aiuto:ai,aiu:new Set(segAct.aiu)};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
+      aiutoEt().forEach(x=>segAct.aiu.add(x));const ai=segAct.aiuto||aiuto();const r={id:q.id,nome:q.nome,len:q.len,t,w,wkg:w/M,gain:sm[Math.round(q.a)]-sm[Math.round(q.da)],pr:q.pr||null,delta:q.pr?t-q.pr:null,aiuto:ai,aiu:new Set(segAct.aiu)};segRes.push(r);segLast={r,until:performance.now()+12000};segAct=null;
       if(q.cic&&![...r.aiu].some(x=>x.indexOf('E-bike')>=0)&&t>20&&(!q.pr||t<q.pr)){q.pr=t;q.prData=new Date().toISOString();try{const P=JSON.parse(localStorage.getItem('cicloapp.prc')||'{}');P[q.id]={t:Math.round(t),data:q.prData};localStorage.setItem('cicloapp.prc',JSON.stringify(P));}catch(e){}log('⭐ Nuovo record CICLOAPP: '+q.nome+' '+fmtS(t));}
       log('⭐ '+q.nome+': '+fmtS(t)+' · '+Math.round(w)+' W'+(r.delta!=null?' · '+fmtDelta(r.delta)+' sul PR':''));beep(r.delta!=null&&r.delta<0?1320:988,260);}}
   else for(const q of SEGS)if(prevDist<=q.da&&dist>q.da){segAct={s:q,t0:time-(dist-q.da)/Math.max(v,1),w0:wsum,aiuto:aiuto(),aiu:new Set(aiutoEt())};segLast=null;beep(660,180);log('⭐ Inizio segmento: '+q.nome);break;}
+  const cN=CLIMBS.find(c=>dist>=c.a&&dist<c.b);
+  if(cN){if(!climbSt||climbSt.c!==cN)climbSt={c:cN,t0:time-(dist-Math.max(cN.a,prevDist))/Math.max(v,1),h0:sm[Math.round(Math.max(cN.a,Math.min(prevDist,dist)))]};}
+  else if(climbSt){const c=climbSt.c;if(dist>=c.b&&prevDist<c.b+50){const t=time-(dist-c.b)/Math.max(v,1)-climbSt.t0,g=sm[c.b]-climbSt.h0;
+      climbLast={c,t,g,until:performance.now()+12000};if(t>=20)log('⛰ Salita finita: '+fmtS(t)+' · VAM '+Math.round(g/t*3600)+' m/h');}climbSt=null;}
   prevDist=dist;}
-function segReset(all){segAct=null;prevDist=dist;if(all){segRes.length=0;segLast=null;}}
+function segReset(all){segAct=null;climbSt=null;prevDist=dist;if(all){segRes.length=0;segLast=null;climbLast=null;}}
 function climbSvg(c){const W=300,H=60,a=c.a,b=c.b;let lo=1e9,hi=-1e9;for(let d=a;d<=b;d+=5){lo=Math.min(lo,sm[d]);hi=Math.max(hi,sm[d]);}hi=Math.max(hi,lo+5);
   const X=d=>(d-a)/(b-a)*W,Y=e=>H-3-(e-lo)/(hi-lo)*(H-10),st=Math.max(10,Math.round((b-a)/90));let p='';
   for(let d=a;d<b;d+=st){const d2=Math.min(b,d+st);p+=`<polygon points="${X(d).toFixed(1)},${H} ${X(d).toFixed(1)},${Y(sm[d]).toFixed(1)} ${X(d2).toFixed(1)},${Y(sm[d2]).toFixed(1)} ${X(d2).toFixed(1)},${H}" fill="${gcol((sm[d2]-sm[d])/(d2-d)*100)}" stroke="${gcol((sm[d2]-sm[d])/(d2-d)*100)}" stroke-width="1"/>`;}
@@ -1843,17 +1856,20 @@ function raceUi(){const now=performance.now();if(now-raceT<200)return;raceT=now;
   const sc=$('segC');let h='';sc.classList.remove('res');
   if(segAct){const q=segAct.s,el=time-segAct.t0,done=Math.max(0,dist-q.da),fr=Math.min(1,done/(q.a-q.da)),w=(wsum-segAct.w0)/Math.max(1,el);
     if(aiuto())segAct.aiuto=true;aiutoEt().forEach(x=>segAct.aiu.add(x));const dl=q.pr&&done>30?el-q.pr*fr:null;
-    h=`<div class="k">⭐ Segmento in corso</div><div class="n">${esc(q.nome)}</div><div class="row2"><span class="big">${fmtS(el)}</span>${dl!=null?`<span class="dl ${dl>0?'up':'dn'}">${fmtDelta(dl)}<small style="font-size:13px"> sul PR</small></span>`:''}</div>${segAiu(segAct.aiu)}
+    h=`<div class="k">⭐ Segmento in corso</div><div class="n">${esc(q.nome)}</div><div class="row2"><span class="big">${fmtS(el)}</span>${dl!=null?`<span class="dl ${dl>0?'up':'dn'}">${fmtDelta(dl)}<small style="font-size:13px"> sul PR</small></span>`:''}</div><div class="vrow">${vamH(sm[Math.round(dist)]-sm[Math.round(q.da)],el)}</div>${segAiu(segAct.aiu)}
      <div class="m">mancano <b>${fmtD(Math.max(0,q.a-dist))}</b> · media <b>${Math.round(w)} W</b> · <b>${it(w/M,2)}</b> W/kg${q.pr?' · PR '+fmtS(q.pr):''}</div><div class="bar"><i style="width:${(fr*100).toFixed(1)}%"></i></div>`;}
   else if(segLast&&now<segLast.until){const r=segLast.r;sc.classList.add('res');
-    h=`<div class="k" style="color:#5fe08a">⭐ Segmento finito</div><div class="n">${esc(r.nome)}</div><div class="row2"><span class="big">${fmtS(r.t)}</span>${r.delta!=null?`<span class="dl ${r.delta>0?'up':'dn'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}<small style="font-size:13px"> sul PR</small></span>`:''}</div>${segAiu(r.aiu)}<div class="m"><b>${Math.round(r.w)} W</b> · <b>${it(r.wkg,2)}</b> W/kg${r.pr?' · PR '+fmtS(r.pr):''}</div>`;}
+    h=`<div class="k" style="color:#5fe08a">⭐ Segmento finito</div><div class="n">${esc(r.nome)}</div><div class="row2"><span class="big">${fmtS(r.t)}</span>${r.delta!=null?`<span class="dl ${r.delta>0?'up':'dn'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}<small style="font-size:13px"> sul PR</small></span>`:''}</div><div class="vrow">${vamH(r.gain,r.t)}</div>${segAiu(r.aiu)}<div class="m"><b>${Math.round(r.w)} W</b> · <b>${it(r.wkg,2)}</b> W/kg${r.pr?' · PR '+fmtS(r.pr):''}</div>`;}
   else{const q=SEGS.find(q=>q.da>=dist-1&&q.da-dist<=1000);
     if(q)h=`<div class="k">⭐ Segmento tra ${fmtD(Math.max(0,q.da-dist))}</div><div class="n">${esc(q.nome)}</div><div class="m"><b>${q.len<1000?Math.round(q.len)+' m':it(q.len/1000,2)+' km'}</b> · <b>${it(q.avg||0)}%</b>${q.max?' (max '+it(q.max)+'%)':''}${q.pr?' · PR <b>'+fmtS(q.pr)+'</b>':''}</div>`;}
   sc.hidden=!h;if(h&&sc._h!==h){sc.innerHTML=h;sc._h=h;}
   // salita
   const cc=$('climbC');let c=CLIMBS.find(c=>dist>=c.a&&dist<c.b),k='';
   if(c){const left=c.b-dist,gl=sm[c.b]-sm[Math.round(dist)],fr=(dist-c.a)/c.len;
-    k=`<div class="k">⛰ In salita ${c.cat?'· '+c.cat:''}</div><div class="m">mancano <b>${fmtD(left)}</b> · <b>+${Math.round(Math.max(0,gl))} m</b> · al <b>${it(left>20?gl/left*100:0)}%</b> medio</div><div class="bar"><i style="width:${(fr*100).toFixed(1)}%"></i></div>`+climbSvg(c);}
+    const cel=climbSt&&climbSt.c===c?time-climbSt.t0:0,cg=climbSt&&climbSt.c===c?sm[Math.round(dist)]-climbSt.h0:0;
+    k=`<div class="k">⛰ In salita ${c.cat?'· '+c.cat:''}</div><div class="vrow">${vamH(cg,cel)}<span class="ct">${fmtS(cel)}</span></div><div class="m">mancano <b>${fmtD(left)}</b> · <b>+${Math.round(Math.max(0,gl))} m</b> · al <b>${it(left>20?gl/left*100:0)}%</b> medio</div><div class="bar"><i style="width:${(fr*100).toFixed(1)}%"></i></div>`+climbSvg(c);}
+  else if(climbLast&&performance.now()<climbLast.until){const L=climbLast;
+    k=`<div class="k">⛰ Salita finita ${L.c.cat?'· '+L.c.cat:''}</div><div class="vrow">${vamH(L.g,L.t)}<span class="ct">${fmtS(L.t)}</span></div><div class="m"><b>${it(L.c.len/1000,2)} km</b> · <b>${it(L.c.avg)}%</b> medio · <b>+${Math.round(L.g)} m</b></div>`;}
   else if((c=CLIMBS.find(c=>c.a>dist&&c.a-dist<=1500)))
     k=`<div class="k">⛰ Salita tra ${fmtD(c.a-dist)} ${c.cat?'· '+c.cat:''}</div><div class="m"><b>${it(c.len/1000,2)} km</b> · <b>${it(c.avg)}%</b> medio · max <b>${it(c.max)}%</b> · <b>+${Math.round(c.gain)} m</b></div>`+climbSvg(c);
   cc.hidden=!k;if(k)cc.innerHTML=k;}
