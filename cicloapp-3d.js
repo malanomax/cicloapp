@@ -138,7 +138,7 @@
     const way = (P, tags) => osmElement({ type: 'way', id: ++vtId, geometry: P.map(p => ({ lat: LAT(p[1]), lon: LON(p[0]) })), tags }, touched);
     const B = vt.layers.building; if (B) for (let i = 0; i < B.length; i++) { const f = B.feature(i), rh = f.properties.render_height;
       vtPolys(f, VTZ, tx, ty).forEach(P => { const R = P[0]; if (R.length < 4) return; let cx = 0, cz = 0; R.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R.length; cz /= R.length;
-        if (!nearRoute(cx, cz, 220)) return; const tg = { building: 'yes' }; if (rh && rh !== 5) tg.height = String(rh); way(R, tg); }); }
+        if (!nearRoute(cx, cz, 220)) { if (nearRoute(cx, cz, 800)) farAdd(R, cx, cz, rh, touched); return; } const tg = { building: 'yes' }; if (rh && rh !== 5) tg.height = String(rh); way(R, tg); }); }
     const LC = vt.layers.landcover; if (LC) for (let i = 0; i < LC.length; i++) { const f = LC.feature(i), c = f.properties.class, sc = f.properties.subclass;
       const tg = c === 'wood' ? { natural: 'wood' } : sc === 'orchard' ? { landuse: 'orchard' } : sc === 'vineyard' ? { landuse: 'vineyard' } : null; if (!tg) continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 450)) way(P[0], tg); }); }
@@ -443,6 +443,7 @@
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
       const uv = []; for (let i = 0; i < P.length; i += 3) uv.push(P[i] / 12, P[i + 2] / 12); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       const w = new T.Mesh(g, waterMat()); w.receiveShadow = true; ch.grp.add(w); ch.decoObjs.push(w); });
+    if (b.far && b.far.length) { try { farMesh(ch, b.far); } catch (e) { log('3D paesi: ' + e.message); } }
     if (b.bld.length) {
       const W = { P: [], U: [], C: [] }, WS = [0, 1, 2, 3, 4, 5].map(() => ({ P: [], U: [], C: [] })), GS = [0, 1, 2].map(() => ({ P: [], U: [], C: [] })), R = { P: [], U: [], C: [] }, Gd = { P: [], U: [], C: [] }, Xd = { P: [], U: [], C: [] }, col = new T.Color();
       b.bld.forEach((B, bi) => houseGeo(B, bi, W, R, col, Gd, Xd, WS, GS));
@@ -1092,6 +1093,20 @@ let gJob = null;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.BoxGeometry(dz ? 2.2 : 0.3, 4, dz ? 0.3 : 2.2), dark, -14 + dx * 4.6, 39, -16 + dz * 4.6);
     add(new T.BoxGeometry(18, 16, 14), dstone, -30, 8, 12); add(new T.CylinderGeometry(4, 4.5, 22, 10), stone, 30, 12, 18);   // monastero nuovo e torre della Bell'Alda
     return G; }
+  // ---------- PAESI PIENI (19/12/2026 sera): case da 220 a 800 m dal percorso, semplici (muri + tetto), una sola forma per pezzo ----------
+  function farAdd(R, cx, cz, rh, touched) { const bk = bucket(cx, cz); bk.far = bk.far || []; if (bk.far.length > 6000) return; let rr = 0; R.forEach(p => { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cz)); });
+    if (rr < 1.5) return; bk.far.push({ P: R, cx, cz, h: rh && rh !== 5 ? Math.min(rh, 60) : 6.5 });
+    const hk = Math.floor(cx / 50) + ',' + Math.floor(cz / 50); let l = bldHash.get(hk); if (!l) bldHash.set(hk, l = []); l.push([cx, cz, rr, R]); if (touched) touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); }
+  function farMesh(ch, L) { const P = [], C = [], wc = new T.Color(), rc = new T.Color();
+    for (const B of L) { if (monNear(B.cx, B.cz)) continue; let pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P.slice(); if (pts.length < 3) continue;
+      const y0 = terrainY(B.cx, B.cz) - 0.4, y1 = y0 + 0.4 + B.h, hb = hsh(B.cx * 0.137 + B.cz * 0.713), riv = nearSea(B.cx, B.cz);
+      wc.set(riv ? RIVIERA[Math.floor(hb * 997) % RIVIERA.length] : PLASTER[Math.floor(hb * 997) % PLASTER.length]).convertSRGBToLinear(); rc.set(riv || B.h > 14 ? '#8f8c86' : (hb < 0.5 ? '#a4532f' : '#b8643a')).convertSRGBToLinear();
+      for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length], sh = 0.82 + 0.18 * Math.abs(Math.sin(Math.atan2(b[1] - a[1], b[0] - a[0]) + 0.7));
+        [[a, y0], [b, y0], [b, y1], [a, y0], [b, y1], [a, y1]].forEach(([p, y]) => { P.push(p[0], y, p[1]); C.push(wc.r * sh, wc.g * sh, wc.b * sh); }); }
+      let tri; try { tri = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []); } catch (e) { tri = []; }
+      const ry = y1 + (riv || B.h > 14 ? 0.05 : 0.6); tri.forEach(t => t.forEach(i => { P.push(pts[i][0], ry, pts[i][1]); C.push(rc.r, rc.g, rc.b); })); }
+    if (!P.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+    const ms = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); ms.receiveShadow = true; ch.grp.add(ms); ch.decoObjs.push(ms); }
   // ---------- STRADE LATERALI (19/12/2026 sera): le altre strade da OpenFreeMap (livello transportation), fino a 300 m dal percorso ----------
   // non si pedalano: asfalto (o sterrato) appoggiato sul terreno, sotto la strada del percorso agli incroci; marciapiedi e arredo si interrompono dove entrano
   const SRW = { motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6, minor: 5, service: 3.5, track: 3, path: 1.6 };
