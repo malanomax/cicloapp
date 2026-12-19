@@ -18,6 +18,7 @@
   let T, rd, sc, sH, cam, cv, log = () => {}, status = () => {};
   let lat0, lon0, KX, KZ, e0 = 0, bias = null;
   const RX = [], RZ = [], RY = [], RD = [];   // campioni della strada ogni 3 m
+  const DUP = [];                             // 1 = punto di un ripasso appoggiato su un passaggio di prima (niente doppioni)
   const hash = new Map(), HC = 40;            // celle di 40 m con i campioni vicini
   const hashC = new Map(), HCC = 250;         // celle di 250 m (campioni ogni 30 m) per «vicino al percorso»
   const chunks = new Map(), queue = [];
@@ -241,7 +242,7 @@
   }
   // bordo strada di questo pezzo: paletti ogni 50 m e guardrail dove il terreno scende ripido o nelle curve in collina
   function roadside(ch, x0, z0) {
-    const idx = []; for (let i = 0; i < RX.length; i++) if (RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
+    const idx = []; for (let i = 0; i < RX.length; i++) if (!DUP[i] && RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
     if (!idx.length) return;
     const posts = [], rails = [], w = ROAD_W / 2;
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
@@ -576,7 +577,7 @@
       const nx = -dz, nz = dx, w = ROAD_W / 2;
       pos.set([RX[i] - nx * w, RY[i] + 0.04, RZ[i] - nz * w, RX[i] + nx * w, RY[i] + 0.04, RZ[i] + nz * w], i * 6);
       uv.set([0, RD[i] / 9, 1, RD[i] / 9], i * 4);
-      if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+      if (i < n - 1 && !(DUP[i] && DUP[i + 1])) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, normalMap: normalFrom(c, 3.5), roughness: 0.86, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }));
     m.frustumCulled = false; m.receiveShadow = true; sc.add(m);
@@ -591,7 +592,7 @@
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
         const nx = -dz * sd, nz = dx * sd, w0 = ROAD_W / 2, w1 = ROAD_W / 2 + 3.5;
         gp.set([RX[i] + nx * w0, RY[i] - 0.02, RZ[i] + nz * w0, RX[i] + nx * w1, RY[i] - 0.24, RZ[i] + nz * w1], i * 6); gu.set([0, RD[i] / 3, 1.2, RD[i] / 3], i * 4);
-        if (i < n - 1) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+        if (i < n - 1 && !(DUP[i] && DUP[i + 1])) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(gp, 3)); g.setAttribute('uv', new T.BufferAttribute(gu, 2)); g.setIndex(gi); g.computeVertexNormals();
       const gmat = new T.MeshLambertMaterial({ map: gt, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       gmat.onBeforeCompile = s => { s.uniforms.uAlt = SNOW; s.uniforms.dTex = { value: detailTex() }; s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -704,7 +705,7 @@ let gJob = null;
   function grassJob(p) { const i0 = p * GP, i1 = Math.min(RX.length - 1, i0 + GP); if (i0 >= RX.length - 1) return null; let seed = p * 7919 + 13; return { p, i: i0, i1, L: [], rnd: () => (seed = seed * 16807 % 2147483647) / 2147483647 }; }
   // l'erba di un tratto si costruisce a pezzetti (al massimo ~2,5 ms per fotogramma), così non scatta
   function grassStep(J, budget) { const t0 = performance.now(), rnd = J.rnd, L = J.L;
-    while (J.i < J.i1) { const i = J.i; let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
+    while (J.i < J.i1) { const i = J.i; if (DUP[i]) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
       for (let k = 0; k < 150; k++) { const sd = rnd() < 0.5 ? -1 : 1, u = rnd(), off = ROAD_W / 2 + 0.2 + Math.pow(rnd(), 1.7) * 17;
         const x = RX[i] + dx * u * Ls - dz * sd * off, z = RZ[i] + dz * u * Ls + dx * sd * off;
         if (urbanAt(x, z)) continue;
@@ -819,10 +820,10 @@ let gJob = null;
     if (!idx.length) return; const S = shared(), w = ROAD_W / 2, add = o => { ch.grp.add(o); ch.figoObjs.push(o); };
     const walk = [], lamps = [], bushes = [], fposts = [], rails = [];
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
-    idx.forEach(i => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
+    idx.forEach(i => { if (DUP[i]) return; const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)];
         if (townSide(i, sd)) {
-          if (i + 1 < RX.length) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w, RZ[i + 1] + mz * sd * w], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w + 1.8), RZ[i + 1] + mz * sd * (w + 1.8)];
+          if (i + 1 < RX.length && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w, RZ[i + 1] + mz * sd * w], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w + 1.8), RZ[i + 1] + mz * sd * (w + 1.8)];
             walk.push([a0, a1, b1, b0, y0, y1, RD[i]]); }
           if (Math.round(RD[i]) % 30 < 3 && (Math.floor(RD[i] / 30) % 2 ? 1 : -1) === sd) { const p = P(w + 1.3); if (offRoad(p[0], p[1], 0.8)) lamps.push([p[0], RY[i] + 0.16, p[1], nx * sd, nz * sd]); }
           return; }
@@ -990,6 +991,7 @@ let gJob = null;
             if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.55 }); }
           if (i % 7 === 0) { const p = P(w + 2.9, 0.5); if (free(p[0], p[1], 1.5)) flags.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 2.9, p[0], p[1]), p[1], Math.atan2(-dz, dx), i]); }
           return; }
+        if (DUP[i]) return;
         if (town) { // paese: gruppetti sul marciapiede
           if (hsh(i * 2.3 + sd * 5.7) < 0.2) { const nG = 1 + Math.floor(hsh(i * 4.1 + sd) * 3); for (let u = 0; u < nG; u++) { const off = w + 0.9 + hsh(i * 9 + u) * 0.6, p = P(off, u * 0.55);
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
@@ -1090,15 +1092,29 @@ let gJob = null;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];
     for (let d = 0; d <= o.LEN; d += 3) { const p = o.at(d); RD.push(d); RX.push(X(p.lon)); RZ.push(Z(p.lat)); RY.push(o.sm[Math.min(o.sm.length - 1, Math.round(d))] - e0); }
     for (let i = 0; i < RX.length; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
-    // dove il percorso ripassa sulla stessa strada (andata e ritorno) il GPS la mette 5–10 m di lato e a quote diverse: il secondo passaggio si appoggia sul primo, raccordato su ±150 m
-    { const N = RX.length, DX = new Float32Array(N), DZ = new Float32Array(N), DY = new Float32Array(N); let nfix = 0;
-      for (let i = 0; i < N; i++) { const cx = Math.floor(RX[i] / HC), cz = Math.floor(RZ[i] / HC); let best = 144, bj = -1;
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = hash.get((cx + a) + ',' + (cz + b)); if (l) for (const k of l) { if (k >= i - 60) continue; const q = (RX[k] + DX[k] - RX[i]) ** 2 + (RZ[k] + DZ[k] - RZ[i]) ** 2; if (q < best) { best = q; bj = k; } } }
-        if (bj >= 0) { DX[i] = RX[bj] + DX[bj] - RX[i]; DZ[i] = RZ[bj] + DZ[bj] - RZ[i]; DY[i] = RY[bj] + DY[bj] - RY[i]; nfix++; } }
-      if (nfix) { const W = 50, sm = D => { const S = new Float64Array(N + 1); for (let i = 0; i < N; i++) S[i + 1] = S[i] + D[i]; const O = new Float32Array(N); for (let i = 0; i < N; i++) { const a = Math.max(0, i - W), b = Math.min(N, i + W + 1); O[i] = (S[b] - S[a]) / (b - a); } return O; };
-        const sx = sm(DX), sz = sm(DZ), sy = sm(DY); for (let i = 0; i < N; i++) { RX[i] += sx[i]; RZ[i] += sz[i]; RY[i] += sy[i]; }
+    // dove il percorso ripassa sulla stessa strada (andata e ritorno) il GPS la mette 5–10 m di lato e a quote diverse.
+    // 19/12/2026 sera: ogni punto del ripasso si appoggia ESATTAMENTE sul passaggio di prima (proiezione sul tratto più vicino entro 14 m,
+    // stessa direzione o opposta, almeno 180 m prima), buchi corti riempiti, raccordo dolce di 75 m dove le strade si separano.
+    // I punti appoggiati (DUP) non rifanno strada, erba, marciapiedi, paletti e cespugli: ci sono già (prima c'erano due strade sfalsate).
+    { const N = RX.length, R = 14, GAP = 20, RAMP = 25, SK = 60, OX = new Float32Array(N), OZ = new Float32Array(N), OY = new Float32Array(N), M = new Uint8Array(N);
+      const PX = Float64Array.from(RX), PZ = Float64Array.from(RZ), PY = Float64Array.from(RY);
+      const dir = i => { const a = Math.max(0, i - 2), b = Math.min(N - 1, i + 2), dx = RX[b] - RX[a], dz = RZ[b] - RZ[a], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
+      for (let i = 0; i < N; i++) { const cx = Math.floor(RX[i] / HC), cz = Math.floor(RZ[i] / HC), [di, dj] = dir(i); let best = R, bx = 0, bz = 0, by = 0, ok = false;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = hash.get((cx + a) + ',' + (cz + b)); if (l) for (const k of l) { if (k >= i - SK || k + 1 >= N) continue;
+          const ax = PX[k], az = PZ[k], ex = PX[k + 1] - ax, ez = PZ[k + 1] - az, L2 = ex * ex + ez * ez; if (L2 < 0.01) continue; if (Math.abs((ex * di + ez * dj) / Math.sqrt(L2)) < 0.6) continue;
+          const t = Math.max(0, Math.min(1, ((RX[i] - ax) * ex + (RZ[i] - az) * ez) / L2)), px = ax + ex * t, pz = az + ez * t, q = Math.hypot(px - RX[i], pz - RZ[i]);
+          if (q < best) { best = q; bx = px; bz = pz; by = PY[k] + (PY[k + 1] - PY[k]) * t; ok = true; } } }
+        if (ok) { M[i] = 1; OX[i] = bx - RX[i]; OZ[i] = bz - RZ[i]; OY[i] = by - RY[i]; PX[i] = bx; PZ[i] = bz; PY[i] = by; } }
+      for (let i = 1; i < N; i++) { if (M[i] || !M[i - 1]) continue; let j = i; while (j < N && !M[j]) j++;
+        if (j < N && j - i <= GAP) for (let k = i; k < j; k++) { const t = (k - i + 1) / (j - i + 1); OX[k] = OX[i - 1] + (OX[j] - OX[i - 1]) * t; OZ[k] = OZ[i - 1] + (OZ[j] - OZ[i - 1]) * t; OY[k] = OY[i - 1] + (OY[j] - OY[i - 1]) * t; M[k] = 1; }
+        i = j; }
+      const W = new Float32Array(N), AX = new Float32Array(N), AZ = new Float32Array(N), AY = new Float32Array(N); let nfix = 0;
+      for (let i = 0; i < N; i++) if (M[i]) { W[i] = 1; AX[i] = OX[i]; AZ[i] = OZ[i]; AY[i] = OY[i]; nfix++; }
+      for (let i = 0; i < N; i++) { if (!M[i]) continue; for (const s of [-1, 1]) { if (M[i + s] !== 0) continue; for (let k = 1; k <= RAMP; k++) { const j = i + s * k; if (j < 0 || j >= N || M[j]) break;
+        const t = 1 - k / (RAMP + 1), w = t * t * (3 - 2 * t); if (w > W[j]) { W[j] = w; AX[j] = OX[i] * w; AZ[j] = OZ[i] * w; AY[j] = OY[i] * w; } } } }
+      if (nfix) { for (let i = 0; i < N; i++) { RX[i] += AX[i]; RZ[i] += AZ[i]; RY[i] += AY[i]; DUP[i] = M[i]; }
         hash.clear(); hashC.clear(); for (let i = 0; i < N; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
-        log('3D: strada unita dove il percorso ripassa (' + Math.round(nfix * 3 / 1000) + ' km)'); } }
+        log('3D: strada unita dove il percorso ripassa (' + (nfix * 3 / 1000).toFixed(1) + ' km)'); } }
     rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, alpha: true }); rd.setPixelRatio(Math.min(1.3, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 0.8;
     rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
     sc = new T.Scene(); sc.fog = new T.Fog(0xc3d4e6, 250, 55000);
