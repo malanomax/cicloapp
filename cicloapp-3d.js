@@ -212,6 +212,7 @@
   function osmPlan() { // tratti di percorso, ordinati partendo da dove sei
     if (!osmSegs.length) { const L = 2000; for (let i = 0; i < RX.length; i += L) osmSegs.push({ a: i, b: Math.min(RX.length - 1, i + L), done: false }); }
   }
+  let osmX3 = Promise.resolve();
   async function loadOSM() {
     osmPlan(); if (osmBusy) return; osmBusy = true;
     try {
@@ -233,8 +234,10 @@
         { const q2 = `[out:json][timeout:60];(way["landuse"="vineyard"](around:450,${line});way["barrier"="hedge"](around:60,${line}););out geom;`; const j2 = await osmFetch(q2);
           if (j2) for (const el of j2.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); } }
         // edifici fatti di più pezzi (chiese, palazzi grandi): richiesta a parte, così le case già in memoria arrivano subito
-        { const q3 = `[out:json][timeout:60];(relation["building"](around:220,${line});way["highway"="pedestrian"]["area"="yes"](around:220,${line});way["place"="square"](around:220,${line});relation["place"="square"](around:220,${line});relation["highway"="pedestrian"](around:220,${line}););out geom;`; const j3 = await osmFetch(q3);
-          if (j3) for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, touched); } }
+        { const q3 = `[out:json][timeout:60];(relation["building"](around:220,${line});way["highway"="pedestrian"]["area"="yes"](around:220,${line});way["place"="square"](around:220,${line});relation["place"="square"](around:220,${line});relation["highway"="pedestrian"](around:220,${line}););out geom;`;   // in coda, senza fermare il caricamento delle case
+          osmX3 = osmX3.then(async () => { const j3 = await osmFetch(q3); if (!j3) return; const t3 = new Set();
+            for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, t3); }
+            t3.forEach(k => { const ch = chunks.get(k); if (ch && !ch.sea && ch.near) decoQ.add(ch); }); }).catch(() => {}); }
         status('');
         let rebuilt = 0;
         touched.forEach(k => { const ch = chunks.get(k); if (!ch) return; if (ch.sea) { dropChunk(k); rebuilt++; } else if (ch.near) decoQ.add(ch); });
