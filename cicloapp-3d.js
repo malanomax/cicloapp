@@ -218,7 +218,7 @@
         const step = Math.max(1, Math.floor((sg.b - sg.a) / 150)), pts = [];
         for (let i = sg.a; i <= sg.b; i += step) pts.push(LAT(RZ[i]).toFixed(5) + ',' + LON(RX[i]).toFixed(5));
         const line = pts.join(',');
-        const q = `[out:json][timeout:60];(way["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line});way["natural"="water"](around:900,${line});way["waterway"="riverbank"](around:900,${line}););out geom;`;
+        const q = `[out:json][timeout:60];(way["building"](around:220,${line});relation["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line});way["natural"="water"](around:900,${line});way["waterway"="riverbank"](around:900,${line}););out geom;`;
         if (!nb && !nt) status('Carico case e boschi da OpenStreetMap…');
         const j = await osmFetch(q);
         if (!j) { log('3D: OpenStreetMap non risponde per un tratto (riprovo più tardi)'); sg.done = false; status(''); setTimeout(() => { osmBusy = false; loadOSM(); }, 30000); return; }
@@ -235,6 +235,7 @@
     } finally { osmBusy = false; }
   }
   function osmElement(el, touched) {
+    if (el.type === 'relation' && el.members) { el.members.filter(m => m.role === 'outer' && m.geometry && m.geometry.length > 2).forEach(m => osmElement({ type: 'way', id: el.id, geometry: m.geometry, tags: el.tags }, touched)); return; }   // edifici fatti di più pezzi (chiese, palazzi grandi)
     if (!el.geometry || el.geometry.length < 3) return;
     const P = el.geometry.map(g => [X(g.lon), Z(g.lat)]), tg = el.tags || {};
     if (tg.building) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
@@ -309,7 +310,7 @@
     if (best.Wd > best.L) { best.ang += Math.PI / 2; [best.L, best.Wd] = [best.Wd, best.L]; const u = best.u; best.u = -best.w; best.w = u; }
     const co = Math.cos(best.ang), si = Math.sin(best.ang); best.cx = best.u * co - best.w * si; best.cz = best.u * si + best.w * co; return best; }
   const PLASTER = ['#e8c15e', '#e39a72', '#d9844f', '#efe1c2', '#c76a52', '#f2d2a6', '#b5c2a0', '#e4cc92', '#d39a52', '#f3ede2', '#c4ab92', '#e7ad9b', '#dcb36a', '#cfd4c8', '#e9c9a3', '#b9785c'];
-  function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) {
+  function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) { if (monNear(B.cx, B.cz)) return;
     const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
     const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
     const church = B.ty === 'church', big = o.ar > 700 && !church, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
@@ -861,6 +862,73 @@ let gJob = null;
       fm.frustumCulled = false; add(fm); }
   }
 
+  // ---------- monumenti riconoscibili (19/12/2026): fatti a mano, alla quota vera (q = metri s.l.m. del piede) ----------
+  const MON = [{ nome: 'Superga', lat: 45.08087, lon: 7.76799, q: 669, r: 80, fn: () => buildSuperga() },
+    { nome: 'Mole Antonelliana', lat: 45.06903, lon: 7.69326, q: 240, r: 45, fn: () => buildMole() },
+    { nome: 'Sacra di San Michele', lat: 45.09770, lon: 7.34315, q: 955, r: 70, fn: () => buildSacra() }];
+  function monInit() { MON.forEach(M => { M.x = X(M.lon); M.z = Z(M.lat); }); }
+  function monNear(x, z) { for (const M of MON) if (M.x != null && Math.hypot(x - M.x, z - M.z) < M.r) return true; return false; }
+  function monTick() { MON.forEach(M => { if (M.x == null) return; const d = Math.hypot(M.x - C3.pos.x, M.z - C3.pos.z);
+      if (!M.grp && d < 30000) { M.grp = M.fn(); M.grp.position.set(M.x, M.q - (bias || 0) - e0, M.z); sc.add(M.grp); log('3D: monumento ' + M.nome); }
+      if (M.grp && !M.dem && bias != null) { let mn = 1e9; for (const [a, b] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15]]) { const h = demH(LAT(M.z + b), LON(M.x + a)); if (h != null) mn = Math.min(mn, h - bias - e0); }
+        M.grp.position.y = mn < 1e8 ? mn - 0.5 : M.q - bias - e0; M.dem = mn < 1e8; } }); }
+  const monMat = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() });
+  function monAdd(G) { return (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = m.receiveShadow = true; G.add(m); return m; }; }
+  // costolature su una cupola (ellissoide di raggio r e altezza r*sy con base a y0)
+  function monRibs(add, mat, n, r, sy, y0, th, cx, cz) { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, P = [];
+      for (let i = 0; i <= 12; i++) { const f = i / 12 * Math.PI / 2 * 0.96; P.push(new T.Vector3((cx || 0) + Math.cos(a) * Math.cos(f) * (r + 0.15), y0 + Math.sin(f) * r * sy, (cz || 0) + Math.sin(a) * Math.cos(f) * (r + 0.15))); }
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(P), 16, th, 5), mat, 0, 0, 0); } }
+  function buildSuperga() { const G = new T.Group(), add = monAdd(G);
+    const stone = monMat('#d9bf8a'), light = monMat('#efe4cb'), dark = monMat('#3a3530'), dome = monMat('#9fa9a2'), rib = monMat('#e4dcc7'), roof = monMat('#9a5a45'), win = monMat('#4a4640'), gold = monMat('#c9a54a'), gravel = monMat('#cdbf9f');
+    // la facciata guarda a ovest (verso Torino): davanti = -x
+    add(new T.BoxGeometry(46, 13, 60), stone, 34, 6.5, 0); add(new T.BoxGeometry(47, 1, 61), roof, 34, 13.4, 0);   // convento dietro
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) for (let f = 0; f < 2; f++) add(new T.BoxGeometry(2.2, 2.6, 0.3), win, 14 + i * 5, 3.5 + f * 5, s * 30.1);
+    add(new T.BoxGeometry(14, 22, 52), stone, -2, 11, 0);                                                          // corpo tra i campanili
+    add(new T.CylinderGeometry(17, 17, 24, 40), stone, 0, 12, 0); add(new T.CylinderGeometry(18, 18, 1.4, 40), light, 0, 24.5, 0);   // chiesa rotonda e cornicione
+    add(new T.CylinderGeometry(11.5, 11.5, 13, 40), stone, 0, 31.5, 0);                                             // tamburo
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; add(new T.BoxGeometry(0.9, 12, 0.9), light, Math.cos(a) * 11.9, 31.5, Math.sin(a) * 11.9); if (k % 2) add(new T.BoxGeometry(1.8, 5, 0.4), win, Math.cos(a + 0.2) * 11.6, 32, Math.sin(a + 0.2) * 11.6, Math.PI / 2 - a - 0.2); }
+    add(new T.CylinderGeometry(12.3, 12.3, 1, 40), light, 0, 38.3, 0);
+    const dg = new T.SphereGeometry(12, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2); dg.scale(1, 1.45, 1); add(dg, dome, 0, 38.5, 0);   // cupola
+    monRibs(add, rib, 16, 12, 1.45, 38.5, 0.28);
+    add(new T.CylinderGeometry(2.4, 2.6, 6, 16), light, 0, 57, 0); add(new T.ConeGeometry(2.8, 3.5, 16), dome, 0, 61.7, 0); add(new T.SphereGeometry(0.7, 10, 8), gold, 0, 63.8, 0);   // lanterna
+    add(new T.BoxGeometry(0.25, 3, 0.25), dark, 0, 65.8, 0); add(new T.BoxGeometry(1.4, 0.25, 0.25), dark, 0, 66.3, 0);
+    for (const s of [-1, 1]) { const z = s * 22; add(new T.BoxGeometry(8, 34, 8), stone, 4, 17, z); add(new T.BoxGeometry(8.8, 1, 8.8), light, 4, 34.5, z);   // campanili
+      add(new T.BoxGeometry(6.5, 9, 6.5), stone, 4, 39.5, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.BoxGeometry(dz ? 2.4 : 0.3, 5.5, dz ? 0.3 : 2.4), dark, 4 + dx * 3.3, 39.5, z + dz * 3.3);
+      const cap = new T.SphereGeometry(3.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2); cap.scale(1, 1.4, 1); add(cap, dome, 4, 44, z); add(new T.ConeGeometry(0.9, 4, 10), dome, 4, 50.8, z); add(new T.BoxGeometry(0.2, 2, 0.2), dark, 4, 53.5, z); }
+    add(new T.BoxGeometry(16, 1.6, 30), light, -24, 0.8, 0);                                                        // gradini
+    for (let i = 0; i < 8; i++) add(new T.CylinderGeometry(0.85, 0.95, 14, 14), light, -29, 8.6, -11.6 + i * 3.31);   // pronao con 8 colonne
+    for (const z of [-11.6, -8.3, 8.3, 11.6]) add(new T.CylinderGeometry(0.85, 0.95, 14, 14), light, -23.5, 8.6, z);
+    add(new T.BoxGeometry(14, 2.2, 28), light, -24, 16.7, 0); add(new T.BoxGeometry(0.4, 8, 4), dark, -17.2, 5.6, 0);
+    const sh = new T.Shape(); sh.moveTo(-14.5, 0); sh.lineTo(14.5, 0); sh.lineTo(0, 6.5); sh.closePath(); const pg = new T.ExtrudeGeometry(sh, { depth: 14, bevelEnabled: false }); pg.rotateY(Math.PI / 2); add(pg, light, -31, 17.8, 0);   // frontone
+    add(new T.BoxGeometry(30, 0.6, 56), gravel, -47, 0.3, 0);                                                       // piazzale davanti
+    for (const s of [-1, 1]) add(new T.BoxGeometry(30, 0.9, 0.6), light, -47, 0.9, s * 28); add(new T.BoxGeometry(0.6, 0.9, 56), light, -62, 0.9, 0);   // muretti
+    return G; }
+  function buildMole() { const G = new T.Group(), add = monAdd(G);
+    const stone = monMat('#d6c7a6'), light = monMat('#ece3cf'), dome = monMat('#8e989e'), rib = monMat('#c9ccc6'), dark = monMat('#3a3632'), gold = monMat('#d4b04a');
+    add(new T.BoxGeometry(40, 30, 40), stone, 0, 15, 0);                                                            // basamento
+    for (const [ux, uz] of [[1, 0], [0, 1]]) for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const t = -18 + i * 3.6; add(new T.CylinderGeometry(0.55, 0.6, 9, 10), light, ux ? s * 20.6 : t, 24, uz ? s * 20.6 : t);
+      for (let f = 0; f < 2; f++) add(new T.BoxGeometry(ux ? 0.3 : 1.6, 3.2, ux ? 1.6 : 0.3), dark, ux ? s * 20.2 : t + 1.8, 6 + f * 8, uz ? s * 20.2 : t + 1.8); }
+    add(new T.BoxGeometry(42, 2, 42), light, 0, 30, 0); add(new T.BoxGeometry(36, 9, 36), stone, 0, 35.5, 0); add(new T.BoxGeometry(37.5, 1.2, 37.5), light, 0, 40.4, 0);
+    const prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push(new T.Vector2(Math.max(4.5, 25 * Math.pow(1 - t, 0.62)), t * 62)); }
+    const dg = new T.LatheGeometry(prof, 4); dg.rotateY(Math.PI / 4); add(dg, dome, 0, 41, 0);                      // cupola a padiglione
+    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const P = prof.map(p => new T.Vector3(dx * p.x * 0.707, 41 + p.y, dz * p.x * 0.707)); add(new T.TubeGeometry(new T.CatmullRomCurve3(P), 20, 0.5, 5), rib, 0, 0, 0); }
+    add(new T.BoxGeometry(10, 3, 10), light, 0, 104.5, 0); add(new T.BoxGeometry(8, 9, 8), stone, 0, 110.5, 0);   // lanterna a due piani
+    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.CylinderGeometry(0.35, 0.35, 9, 8), light, dx * 4.6, 110.5, dz * 4.6);
+    add(new T.BoxGeometry(9.5, 1.2, 9.5), light, 0, 115.6, 0); add(new T.BoxGeometry(6, 7, 6), stone, 0, 119.8, 0); add(new T.BoxGeometry(7, 1, 7), light, 0, 123.7, 0);
+    add(new T.CylinderGeometry(0.5, 2.6, 40, 12), rib, 0, 144, 0); add(new T.SphereGeometry(0.9, 10, 8), gold, 0, 165, 0);   // guglia e stella
+    for (let k = 0; k < 5; k++) { const sp = add(new T.BoxGeometry(0.25, 2.6, 0.25), gold, 0, 165, 0); sp.rotation.z = k / 5 * Math.PI; }
+    return G; }
+  function buildSacra() { const G = new T.Group(), add = monAdd(G);
+    const rock = monMat('#7c7466'), stone = monMat('#8d8272'), dstone = monMat('#6f665a'), roof = monMat('#5b5650'), dark = monMat('#2c2925');
+    const r = new T.DodecahedronGeometry(30, 1); r.scale(1.3, 0.75, 1); add(r, rock, 0, -6, 0);                   // sperone di roccia
+    add(new T.BoxGeometry(44, 26, 26), stone, 0, 23, 0); add(new T.BoxGeometry(46, 1.5, 28), dstone, 0, 36.5, 0);  // chiesa sul monte
+    const rf = new T.CylinderGeometry(0.1, 15, 9, 4, 1); rf.rotateY(Math.PI / 4); rf.scale(1.55, 1, 0.95); add(rf, roof, 0, 41.5, 0);
+    add(new T.CylinderGeometry(9, 10, 30, 7), dstone, 24, 15, 0);                                                   // abside sul lato della valle
+    for (let i = 0; i < 6; i++) add(new T.BoxGeometry(0.4, 5, 1.6), dark, -22.2, 20 + (i % 2) * 8, -9 + (i >> 1) * 9);
+    add(new T.BoxGeometry(9, 44, 9), stone, -14, 22, -16); add(new T.ConeGeometry(7, 9, 4), roof, -14, 48.5, -16, Math.PI / 4);   // campanile
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.BoxGeometry(dz ? 2.2 : 0.3, 4, dz ? 0.3 : 2.2), dark, -14 + dx * 4.6, 39, -16 + dz * 4.6);
+    add(new T.BoxGeometry(18, 16, 14), dstone, -30, 8, 12); add(new T.CylinderGeometry(4, 4.5, 22, 10), stone, 30, 12, 18);   // monastero nuovo e torre della Bell'Alda
+    return G; }
   // ---------- avvio ----------
   C3.dbg = () => ({ rd, sun, sc, sH, T, cam }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
@@ -877,7 +945,7 @@ let gJob = null;
     sc.add(new T.HemisphereLight(0xc6dcff, 0x4e4a34, 0.55)); sun = new T.DirectionalLight(0xffe2bc, 1.55); sun.position.set(-160, 140, 90);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sh = sun.shadow.camera; sh.left = sh.bottom = -70; sh.right = sh.top = 70; sh.near = 10; sh.far = 600; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     sc.add(sun, sun.target);
-    buildSky(); buildRoad(); findCurves(); vitaInit(o);
+    buildSky(); buildRoad(); findCurves(); vitaInit(o); monInit();
     sun.shadow.mapSize.set(4096, 4096); { const s2 = sun.shadow.camera; s2.left = s2.bottom = -110; s2.right = s2.top = 110; s2.far = 800; }
     figoFX();
     const rs = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
@@ -918,7 +986,7 @@ let gJob = null;
     if (!draw) return;
     sun.position.set(bx - 160, by + 140, bz + 90); if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; sun.target.position.set(bx, by, bz);
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
-    grassTick(dist); decoTick(); figoRender();
+    grassTick(dist); decoTick(); monTick(); figoRender();
   };
   C3.stato = () => ({ pezzi: [...chunks.keys()].filter(k => !k.endsWith('…')).length, in_coda: queue.length, in_costruzione: building, dem: dem.size, sat: sat.size, bias, alberi_case: [...decoBy.values()].reduce((a, b) => [a[0] + b.trees.length, a[1] + b.bld.length], [0, 0]) });
 })();
