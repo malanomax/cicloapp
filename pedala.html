@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1510';
+var CICLOAPP_BUILD='2026-12-19-1525';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -848,7 +848,11 @@ function gShow(hybrid){
   const ds=box.querySelectorAll('.gp');
   gPano=[new google.maps.StreetViewPanorama(ds[0],opt(gList[0].id)),new google.maps.StreetViewPanorama(ds[1],opt((gList[1]||gList[0]).id))];
   gDivs=[ds[0],ds[1]];gFront=0;gIdx=0;gBk=gList[1]?1:0;gDivs[1].style.opacity=0;gReady=[true,false];gPovH=[null,null];
-  gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()==='OK')setTimeout(()=>{gReady[ix]=true;},450);}));
+  // 19/12/2026: niente nero veloce con rete lenta. «OK» di Google arriva coi dati del panorama, le immagini dopo: aspetto un tempo
+  // che cresce con la lentezza della rete (tempo fino a «OK» + 0,5 s, tra 0,8 e 1,6 s) prima di dirlo pronto. Finché non è pronto
+  // resto sul panorama di prima (gAttesa). Il segno t evita che un'attesa vecchia segni pronto un panorama nuovo.
+  gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()!=='OK')return;const t=gSetT[ix],lat=performance.now()-t,w=Math.min(1600,Math.max(800,lat+500));
+    FD.gRete=Math.round(lat);setTimeout(()=>{if(gSetT[ix]===t)gReady[ix]=true;},w);}));
   if(!hybrid)$('srcChip').innerHTML='Fonte: <b>Google Street View</b>';
 }
 
