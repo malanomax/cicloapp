@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1900';
+var CICLOAPP_BUILD='2026-12-19-1910';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -807,6 +807,7 @@ function drawCov(){const svg=document.getElementById('elev');if(!covSrc||!svg||!
 function gFill(){gOk=gOk||new Uint8Array(LEN+1);for(const g of gList)for(let d=Math.max(0,Math.floor(g.s-10));d<=Math.min(LEN,g.s+30);d++)gOk[d]=1;}
 function gapIn(A,B){for(let d=Math.max(0,Math.floor(A));d<=Math.min(LEN,B);d+=5)if(gapW[d]>0.5)return true;return false;}
 // Percorsi lunghi: cerco i panorami Google solo nei buchi dei prossimi 4 km, a blocchi di 100 m, e vado avanti mentre si pedala
+let gWaitMsg=false;
 async function gMore(force){
   if(!gDone||gBusy)return;const now=performance.now();if(!force&&now-gT<1000)return;gT=now;
   const b0=Math.max(0,Math.floor((dist-100)/100)),b1=Math.min(gDone.length-1,Math.floor((dist+4000)/100)),take=[];
@@ -815,7 +816,10 @@ async function gMore(force){
   if(gReq>=GCAP){take.forEach(b=>gDone[b]=1);log('Google: raggiunto il limite di '+GCAP+' richieste per questa uscita');return;}
   gBusy=true;const my=longRun;
   try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of (mode==='google'?[[0,LEN]]:gaps)){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
-    const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];if(rng.length)await gQuery(rng,{step:15,par:6,near:true});
+    // 19/12/2026 sera: dopo uno spostamento sull'altimetria (bici ferma, nessun panorama qui) stesso avviso «Carico le foto · %» dell'apertura
+    const wait=!running&&gOk&&!gOk[Math.max(0,Math.min(LEN,Math.round(dist)))],gp=wait?(pc=>{if(running||my!==longRun){if(gWaitMsg){$('msg').hidden=true;gWaitMsg=false;}return;}gWaitMsg=true;$('msg').hidden=false;$('msg').innerHTML=scBar(Math.min(99,pc),'Carico le foto');}):null;if(gp)gp(0);
+    const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];if(rng.length)await gQuery(rng,{step:15,par:6,near:true,prog:gp});
+    if(gWaitMsg){$('msg').hidden=true;gWaitMsg=false;}
     if(my!==longRun)return;
     if(gList.length>n0){gFill();if(!gPano)gShow(true);
       // 19/12/2026: la lista si riordina coi panorami nuovi: rimetto gli indici sui panorami che sto mostrando (prima restava bloccata sulla mappa dopo uno spostamento)
