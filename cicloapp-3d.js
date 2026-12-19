@@ -1136,7 +1136,8 @@ let gJob = null;
   function zpPark(i, sd) { return ZP.on && sd > 0 && i >= ZP.i0 - 2 && i <= ZP.i0 + 16; }
   function zpCasa(B) { if (!ZP.on) return; const dx = B.cx - ZP.x, dz = B.cz - ZP.z; if (Math.hypot(dx, dz) > 95 || B.cx > ZP.x - 4 || B.ty === 'church') return;
     B.ty = 'apartments'; B.lv = 4; B.h = 11.8; B.wc = hsh(B.cx * 0.3 + B.cz) < 0.5 ? '#a9583c' : '#e3cfac'; }
-  function zpBuild() { const i0 = segNearIdx(X(ZP.lo), Z(ZP.la), 15); if (i0 < 0) return; ZP.on = true; ZP.x = RX[i0]; ZP.z = RZ[i0]; ZP.i0 = i0;
+  function zpBuild() { // solo la PARTENZA (primi 600 m del giro): se il giro finisce dove parte, l'arrivo non conta (prima prendeva il punto d'arrivo, al contrario)
+    const zx = X(ZP.lo), zz = Z(ZP.la); let i0 = -1, bd = 15; for (let i = 0; i < Math.min(RX.length - 4, 200); i++) { const d = Math.hypot(RX[i] - zx, RZ[i] - zz); if (d < bd && segDir(i)[1] < -0.7) { bd = d; i0 = i; } } if (i0 < 0) return;   /* e solo dove il giro va verso nord, nella via del parcheggio (il giro nocciole fa prima 10 m indietro) */ ZP.on = true; ZP.x = RX[i0]; ZP.z = RZ[i0]; ZP.i0 = i0;
     setTimeout(zpObjs, 12000); setTimeout(zpObjs, 45000); }   // muretti, auto e rotonda quando case e strade laterali sono arrivate
   function zpObjs() { const i0 = ZP.i0; if (ZP.grp) { sc.remove(ZP.grp); ZP.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     ZP.why = { ws: 0, wb: 0, cs: 0, cb: 0, run: (ZP.why ? ZP.why.run : 0) + 1 }; const G = new T.Group(); ZP.grp = G; const _g = 0, w = ROAD_W / 2, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
@@ -1162,7 +1163,7 @@ let gJob = null;
             q4(LN, [A[0] - dx * th, A[1], A[2] - dz * th], [B[0] - dx * th, B[1], B[2] - dz * th], [B[0] + dx * th, B[1], B[2] + dz * th], [A[0] + dx * th, A[1], A[2] + dz * th]);
             const xc = x0 + dx * 1.25 - dz * (w + 2.75), zc = z0 + dz * 1.25 + dx * (w + 2.75);
             const dd = t - RD[i0], slot = [15, 27.5, 40].some(v => Math.abs(dd - v) < 1.2) && !cars.some(c => Math.abs(c[5] - dd) < 8);
-            if (slot && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6), dd]); } } }
+            if (slot && Math.hypot(xc - RX[0], zc - RZ[0]) > 12 && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6), dd]); } } }
       const mesh = (A, U, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, mat); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); };
       mesh(PA, null, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       mesh(SW, sU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
