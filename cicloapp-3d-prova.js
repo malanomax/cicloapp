@@ -1125,9 +1125,9 @@ let gJob = null;
     sh.lineTo(L, 0.62); sh.quadraticCurveTo(L, 0.84, 1.8, 0.88); sh.lineTo(1.05, 1.0); sh.quadraticCurveTo(0.6, 1.4, 0.3, 1.44); sh.lineTo(-0.7, 1.43); sh.quadraticCurveTo(-1.05, 1.38, -1.3, 1.02);
     sh.lineTo(-1.85, 0.96); sh.quadraticCurveTo(-L, 0.94, -L, 0.75); sh.lineTo(-L, 0.34);
     const ex = (shape, depth, bev) => { const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -depth / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals(); return g; };
-    const body = ex(sh, 1.62, 0.07);
-    const wn = new T.Shape(); wn.moveTo(-1.2, 1.03); wn.quadraticCurveTo(-1.0, 1.34, -0.68, 1.39); wn.lineTo(0.28, 1.4); wn.quadraticCurveTo(0.56, 1.36, 0.98, 1.03); wn.lineTo(-1.2, 1.03);
-    const glass = ex(wn, 1.66, 0.05);
+    const body = ex(sh, 1.62, 0.03);
+    const wn = new T.Shape(); wn.moveTo(-1.36, 1.0); wn.quadraticCurveTo(-1.1, 1.4, -0.7, 1.43); wn.lineTo(0.3, 1.43); wn.quadraticCurveTo(0.66, 1.42, 1.12, 0.98); wn.lineTo(-1.36, 1.0);
+    const glass = ex(wn, 1.70, 0.03);
     _carG = { body, glass, tyre: new T.CylinderGeometry(0.32, 0.32, 0.22, 18), rim: new T.CylinderGeometry(0.2, 0.2, 0.02, 14), lampR: new T.BoxGeometry(0.34, 0.12, 0.04), lampF: new T.BoxGeometry(0.3, 0.1, 0.04),
       wheels: [[-0.78, 1.3], [0.78, 1.3], [-0.78, -1.3], [0.78, -1.3]], mGlass: new T.MeshPhongMaterial({ color: 0x1a2227, shininess: 100, specular: 0x888888 }), mTyre: new T.MeshLambertMaterial({ color: 0x141414 }),
       mRim: new T.MeshPhongMaterial({ color: 0xbfc3c6, shininess: 60 }), mRed: new T.MeshBasicMaterial({ color: 0xb3161c }), mWhite: new T.MeshBasicMaterial({ color: 0xf3f1e6 }) };
