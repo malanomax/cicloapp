@@ -1129,7 +1129,8 @@ let gJob = null;
     const wn = new T.Shape(); wn.moveTo(-1.36, 1.0); wn.quadraticCurveTo(-1.1, 1.4, -0.7, 1.43); wn.lineTo(0.3, 1.43); wn.quadraticCurveTo(0.66, 1.42, 1.12, 0.98); wn.lineTo(-1.36, 1.0);
     const glass = ex(wn, 1.70, 0.03);
     _carG = { body, glass, tyre: new T.CylinderGeometry(0.32, 0.32, 0.22, 18), rim: new T.CylinderGeometry(0.2, 0.2, 0.02, 14), lampR: new T.BoxGeometry(0.34, 0.12, 0.04), lampF: new T.BoxGeometry(0.3, 0.1, 0.04),
-      wheels: [[-0.78, 1.3], [0.78, 1.3], [-0.78, -1.3], [0.78, -1.3]], mGlass: new T.MeshPhongMaterial({ color: 0x1a2227, shininess: 100, specular: 0x888888 }), mTyre: new T.MeshLambertMaterial({ color: 0x141414 }),
+      wheels: [[-0.78, 1.3], [0.78, 1.3], [-0.78, -1.3], [0.78, -1.3]], box: new T.BoxGeometry(1, 1, 1), plate: new T.PlaneGeometry(0.52, 0.12), arch: new T.CylinderGeometry(0.4, 0.4, 0.2, 18, 1, true, 0, Math.PI),
+      mDark: new T.MeshLambertMaterial({ color: 0x202224 }), mPlate: (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 30; const g = c.getContext('2d'); g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 128, 30); g.fillStyle = '#1f4fbf'; g.fillRect(0, 0, 14, 30); g.fillRect(114, 0, 14, 30); g.fillStyle = '#111'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('CL 019 MX', 64, 22); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t }); })(), mGlass: new T.MeshPhongMaterial({ color: 0x1a2227, shininess: 100, specular: 0x888888 }), mTyre: new T.MeshLambertMaterial({ color: 0x141414 }),
       mRim: new T.MeshPhongMaterial({ color: 0xbfc3c6, shininess: 60 }), mRed: new T.MeshBasicMaterial({ color: 0xb3161c }), mWhite: new T.MeshBasicMaterial({ color: 0xf3f1e6 }) };
     return _carG; }
   function zpPark(i, sd) { return ZP.on && sd > 0 && i >= ZP.i0 - 2 && i <= ZP.i0 + 16; }
@@ -1160,7 +1161,8 @@ let gJob = null;
             const A = [x0 - dz * (w + 0.4), y + 0.012, z0 + dx * (w + 0.4)], B = [x0 - dz * (w + D - 0.1), y + 0.012, z0 + dx * (w + D - 0.1)];
             q4(LN, [A[0] - dx * th, A[1], A[2] - dz * th], [B[0] - dx * th, B[1], B[2] - dz * th], [B[0] + dx * th, B[1], B[2] + dz * th], [A[0] + dx * th, A[1], A[2] + dz * th]);
             const xc = x0 + dx * 1.25 - dz * (w + 2.75), zc = z0 + dz * 1.25 + dx * (w + 2.75);
-            if (hsh(t * 0.71) > 0.28 && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6)]); } } }
+            const dd = t - RD[i0], slot = [15, 27.5, 40].some(v => Math.abs(dd - v) < 1.2) && !cars.some(c => Math.abs(c[5] - dd) < 8);
+            if (slot && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6), dd]); } } }
       const mesh = (A, U, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, mat); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); };
       mesh(PA, null, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       mesh(SW, sU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
@@ -1168,6 +1170,9 @@ let gJob = null;
       cars.forEach(([x, y, z, yaw, c], n) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[Math.floor(hsh(x * 0.37 + z * 1.1) * CC.length)], shininess: 80, specular: 0x666666 });
         const b = new T.Mesh(CG.body, bm), gl = new T.Mesh(CG.glass, CG.mGlass); [b, gl].forEach(o => { o.castShadow = true; g.add(o); });
         CG.wheels.forEach(([wx, wz]) => { const t = new T.Mesh(CG.tyre, CG.mTyre); t.rotation.z = Math.PI / 2; t.position.set(wx, 0.32, wz); g.add(t); const r = new T.Mesh(CG.rim, CG.mRim); r.rotation.z = Math.PI / 2; r.position.set(wx + Math.sign(wx) * 0.115, 0.32, wz); g.add(r); });
+        [[0, 0.5, 2.07, 1.78, 0.26, 0.16], [0, 0.5, -2.07, 1.78, 0.26, 0.16], [-0.84, 0.36, 0, 0.06, 0.12, 2.2], [0.84, 0.36, 0, 0.06, 0.12, 2.2]].forEach(([px, py, pz, sx, sy, sz]) => { const o = new T.Mesh(CG.box, CG.mDark); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); g.add(o); });
+        [-1, 1].forEach(sd => { const m2 = new T.Mesh(CG.box, bm); m2.scale.set(0.2, 0.1, 0.12); m2.position.set(sd * 0.92, 1.02, 0.78); g.add(m2); });
+        [[2.16, 0], [-2.16, Math.PI]].forEach(([pz, ry]) => { const pl = new T.Mesh(CG.plate, CG.mPlate); pl.position.set(0, 0.5, pz); pl.rotation.y = ry; g.add(pl); });
         [-0.58, 0.58].forEach(a => { const l = new T.Mesh(CG.lampR, CG.mRed); l.position.set(a, 0.8, -2.1); g.add(l); const f = new T.Mesh(CG.lampF, CG.mWhite); f.position.set(a, 0.7, 2.1); g.add(f); }); G.add(g); }); }
     // rotonda: aiuola con cordolo, prato, cespugli e fiori; cartelli di dare precedenza e rotatoria all'ingresso
     { const cx = X(ZP.rlo), cz = Z(ZP.rla); let dmin = 1e9, ic = -1; for (let i = i0; i < Math.min(RX.length, i0 + 150); i++) { const d = Math.hypot(RX[i] - cx, RZ[i] - cz); if (d < dmin) { dmin = d; ic = i; } }
