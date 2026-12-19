@@ -1128,13 +1128,13 @@ let gJob = null;
     // muretto con siepe a sinistra (dopo il marciapiede) per i primi ~45 m
     const wallG = new T.BoxGeometry(1, 0.55, 0.28), hedG = new T.BoxGeometry(1, 1.05, 0.75), walls = [], heds = [];
     for (let i = Math.max(0, i0 - 3); i < Math.min(RX.length - 1, i0 + 15); i++) { const [dx, dz] = segDir(i), off = w + 2.25, x = RX[i] + dz * off, z = RZ[i] - dx * off, x2 = RX[i + 1] + dz * off, z2 = RZ[i + 1] - dx * off;
-      if (onSide((x + x2) / 2, (z + z2) / 2, 0.6)) { ZP.why.ws++; continue; } if (nearBuilding((x + x2) / 2, (z + z2) / 2, 3) < 0.8) { ZP.why.wb++; continue; } const L = Math.hypot(x2 - x, z2 - z) + 0.05, yaw = Math.atan2(-(z2 - z), x2 - x), y = RY[i] + 0.19;
+      if (onSide((x + x2) / 2, (z + z2) / 2, 0.6)) { ZP.why.ws++; continue; } if (nearBldPoly((x + x2) / 2, (z + z2) / 2) < 0.5) { ZP.why.wb++; continue; } const L = Math.hypot(x2 - x, z2 - z) + 0.05, yaw = Math.atan2(-(z2 - z), x2 - x), y = RY[i] + 0.19;
       e.set(0, yaw, 0); q.setFromEuler(e); walls.push([(x + x2) / 2, y + 0.27, (z + z2) / 2, q.clone(), L]); heds.push([(x + x2) / 2, y + 0.55 + 0.52, (z + z2) / 2, q.clone(), L]); }
     const mk = (geo, mat, L, cast) => { if (!L.length) return; const im = new T.InstancedMesh(geo, mat, L.length); L.forEach(([x, y, z, qq, sx], k) => { m.compose(v.set(x, y, z), qq, new T.Vector3(sx, 1, 1)); im.setMatrixAt(k, m); }); im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; G.add(im); };
     mk(wallG, new T.MeshLambertMaterial({ color: 0xb9b4aa }), walls, true); mk(hedG, new T.MeshLambertMaterial({ color: 0x3f6b2e }), heds, true);
     // auto parcheggiate in fila sul lato destro
     const cars = []; for (let k = 2; k < 15; k += 2) { const i = i0 + k; if (i >= RX.length - 1) break; const [dx, dz] = segDir(i), off = w + 1.15, x = RX[i] - dz * off, z = RZ[i] + dx * off;
-      if (onSide(x, z, 1.2)) { ZP.why.cs++; continue; } if (nearBuilding(x, z, 4) < 1.5) { ZP.why.cb++; continue; } if (hsh(i * 1.7) < 0.2) continue; cars.push([x, RY[i] + 0.04, z, Math.atan2(dx, dz), Math.floor(hsh(i * 3.3) * 5)]); }
+      if (onSide(x, z, 1.2)) { ZP.why.cs++; continue; } if (nearBldPoly(x, z) < 1.2) { ZP.why.cb++; continue; } if (hsh(i * 1.7) < 0.2) continue; cars.push([x, RY[i] + 0.04, z, Math.atan2(dx, dz), Math.floor(hsh(i * 3.3) * 5)]); }
     if (cars.length) { const body = new T.BoxGeometry(1.75, 0.75, 4.1), cab = new T.BoxGeometry(1.6, 0.62, 2.1), wh = new T.CylinderGeometry(0.33, 0.33, 0.24, 14), glass = new T.MeshPhongMaterial({ color: 0x223038, shininess: 80 }), tyre = new T.MeshLambertMaterial({ color: 0x151515 });
       const CC = [0xc9c7c2, 0xd8cdb4, 0x8f9499, 0x2b3a55, 0x7a1f22];
       cars.forEach(([x, y, z, yaw, c]) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[c], shininess: 60 });
@@ -1286,7 +1286,7 @@ let gJob = null;
       im.castShadow = p.mat !== M.green; im.receiveShadow = true; im.frustumCulled = false; G.add(im); });
     sc.add(G); log('3D: ' + SEG.sem.length + ' semafori e ' + SEG.fuel.length + ' benzinai'); }
   // ---------- avvio ----------
-  C3.dbg = () => ({ rd, sun, sc, sH, T, cam, ZP, onSide, nearBuilding: (x, z) => nearBuilding(x, z, 20), RX, RZ }); C3.init = async function (o) {
+  C3.dbg = () => ({ rd, sun, sc, sH, T, cam, ZP, onSide, nearBuilding: (x, z) => nearBldPoly(x, z), RX, RZ }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
     T = THREE; cv = o.canvas; log = o.log || log; status = o.status || status;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];
