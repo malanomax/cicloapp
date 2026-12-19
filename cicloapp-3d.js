@@ -76,7 +76,7 @@
     if (base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
-    const flat = nr.y - 0.35; if (base == null) return flat;
+    const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
     if (nr.r < ROAD_W / 2 + 6) return flat;                 // fascia piatta: copre anche i triangoli del terreno a cavallo della strada
     const t = Math.min(1, (nr.r - ROAD_W / 2 - 6) / 30), s = t * t * (3 - 2 * t);
     return flat + (base - flat) * s;
@@ -88,6 +88,8 @@
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = bldHash.get((cx + i) + ',' + (cz + j)); if (!l) continue;
       for (const b of l) { const d = Math.hypot(b[0] - x, b[1] - z) - b[2]; if (d < best) best = d; } }
     return Math.max(0, best); }
+  // quota più bassa della strada lì vicino (incroci e ripassaggi): il terreno non deve mai coprirla
+  function roadMinY(x, z, R, y) { const cx = Math.floor(x / HC), cz = Math.floor(z / HC); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = hash.get((cx + a) + ',' + (cz + b)); if (l) for (const k of l) if (RY[k] < y && (RX[k] - x) ** 2 + (RZ[k] - z) ** 2 < R * R) y = RY[k]; } return y; }
   function fallbackY(x, z) { const nr = nearRoad(x, z, 600); return nr ? nr.y - 0.25 : 0; }
 
   // ---------- foto satellitari sul terreno ----------
@@ -478,7 +480,11 @@
         gp.set([RX[i] + nx * w0, RY[i] - 0.02, RZ[i] + nz * w0, RX[i] + nx * w1, RY[i] - 0.24, RZ[i] + nz * w1], i * 6); gu.set([0, RD[i] / 3, 1.2, RD[i] / 3], i * 4);
         if (i < n - 1) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(gp, 3)); g.setAttribute('uv', new T.BufferAttribute(gu, 2)); g.setIndex(gi); g.computeVertexNormals();
-      const gm = new T.Mesh(g, new T.MeshLambertMaterial({ map: gt, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); gm.frustumCulled = false; gm.receiveShadow = true; sc.add(gm); });
+      const gmat = new T.MeshLambertMaterial({ map: gt, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      gmat.onBeforeCompile = s => { s.uniforms.uAlt = SNOW; s.uniforms.dTex = { value: detailTex() }; s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        s.fragmentShader = 'uniform float uAlt; uniform sampler2D dTex; varying vec3 vWp;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float n1 = texture2D(dTex, vWp.xz * 0.31).r, n2 = texture2D(dTex, vWp.xz * 0.05).g; float sn = smoothstep(1950.0, 2550.0, vWp.y + uAlt + (n2 - 0.5) * 260.0) * (0.55 + 0.45 * smoothstep(0.05, 0.7, vUv.x)) * smoothstep(0.25, 0.55, n1 + 0.35);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.99) * (0.8 + 0.2 * n1), clamp(sn * 1.3, 0.0, 0.97)); }'); };
+      gmat.customProgramCacheKey = () => 'bordoNeve';
+      const gm = new T.Mesh(g, gmat); gm.frustumCulled = false; gm.receiveShadow = true; sc.add(gm); });
   }
 
   function normalFrom(c, k) { const w = c.width, h = c.height, s = c.getContext('2d').getImageData(0, 0, w, h).data, o = document.createElement('canvas'); o.width = w; o.height = h; const og = o.getContext('2d'), im = og.createImageData(w, h), d = im.data;
@@ -591,7 +597,7 @@ let gJob = null;
         if (townSide(i, sd) && off < ROAD_W / 2 + 2.6) continue;
         const nr = nearRoad(x, z, 8); if (nr && nr.r < ROAD_W / 2 + 0.15) continue;
         if (nearBuilding(x, z, 4) < 1.2) continue; const h = demH(LAT(z), LON(x)); if (h != null && h < 0.3) continue;
-        L.push([x, stripY(i, off, x, z), z, rnd() * 6.283, 0.55 + rnd() * 0.6, rnd()]); }
+        if (RY[i] + e0 < 2080 + rnd() * 200) L.push([x, stripY(i, off, x, z), z, rnd() * 6.283, 0.55 + rnd() * 0.6, rnd()]); }
       J.i++; if (performance.now() - t0 > budget) return false; }
     return true; }
   function grassMesh(L) { if (!L.length) return null;
@@ -624,10 +630,11 @@ let gJob = null;
     for (let i = 0; i < 9000; i++) { const v = 95 + Math.random() * 80 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.5)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 3); }
     for (let i = 0; i < 60; i++) { const v = 105 + Math.random() * 55 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.25)'; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 26, 0, 7); g.fill(); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return _dTex = t; }
+  const SNOW = { value: 0 };   // quota sul mare = y del mondo + SNOW (neve sopra i 2.000 m)
   function detailize(mat) {
     mat.onBeforeCompile = sh => { sh.uniforms.dTex = { value: detailTex() };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D dTex; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float dd = length(vWp - cameraPosition); float fd = clamp(1.0 - dd / 500.0, 0.0, 1.0);\n vec3 d1 = texture2D(dTex, vWp.xz * 0.37).rgb, d2 = texture2D(dTex, vWp.xz * 0.043).rgb;\n diffuseColor.rgb *= mix(vec3(1.0), (d1 * 0.55 + d2 * 0.45) * 1.92, 0.25 + 0.5 * fd);\n vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rock = smoothstep(0.82, 0.62, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.39, 0.34) * d1 * 1.92, rock * 0.7); }'); };
+      sh.fragmentShader = 'uniform sampler2D dTex; uniform float uAlt; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float dd = length(vWp - cameraPosition); float fd = clamp(1.0 - dd / 500.0, 0.0, 1.0);\n vec3 d1 = texture2D(dTex, vWp.xz * 0.37).rgb, d2 = texture2D(dTex, vWp.xz * 0.043).rgb;\n diffuseColor.rgb *= mix(vec3(1.0), (d1 * 0.55 + d2 * 0.45) * 1.92, 0.25 + 0.5 * fd);\n vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rock = smoothstep(0.82, 0.62, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.39, 0.34) * d1 * 1.92, rock * 0.7);\n float alt = vWp.y + uAlt; float nz = (d2.r - 0.5) * 300.0 + (d1.g - 0.5) * 80.0; float sn = smoothstep(1950.0, 2750.0, alt + nz) * smoothstep(0.3, 0.72, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.94, 0.98) * (0.78 + 0.22 * d1.r), clamp(sn * 1.2, 0.0, 0.96)); }'); sh.uniforms.uAlt = SNOW; };
     mat.customProgramCacheKey = () => 'terraFigo'; }
   // ---------- alberi: chiome fatte di ciuffi di foglie ----------
   const _leafTex = {}, _treeGeo = {}, _leafMat = {}, _leafDepth = {};
@@ -706,7 +713,7 @@ let gJob = null;
           if (Math.round(RD[i]) % 30 < 3 && (Math.floor(RD[i] / 30) % 2 ? 1 : -1) === sd) { const p = P(w + 1.3); if (offRoad(p[0], p[1], 0.8)) lamps.push([p[0], RY[i] + 0.16, p[1], nx * sd, nz * sd]); }
           return; }
         const sg = Math.floor(RD[i] / 70), hv = hsh(sg * 2 + (sd > 0 ? 1 : 0) + 0.5);
-        const ok = (x, z) => offRoad(x, z, 1.2) && nearBuilding(x, z, 6) > 2 && !((h => h != null && h < 0.3)(demH(LAT(z), LON(x))));
+        const ok = (x, z) => RY[i] + e0 < 2000 && offRoad(x, z, 1.2) && nearBuilding(x, z, 6) > 2 && !((h => h != null && h < 0.3)(demH(LAT(z), LON(x))));
         if (hv < 0.12) { [0, 1.5].forEach(u => { const p = P(w + 2.7, u); if (ok(p[0], p[1])) bushes.push([p[0], stripY(i, w + 2.7, p[0], p[1]), p[1], 0.95 + hsh(i * 3.1 + u) * 0.3, 0.8, hsh(i + u)]); }); }
         else if (hv < 0.22) { const p = P(w + 4.3); if (ok(p[0], p[1])) { const y = terrainY(p[0], p[1]); fposts.push([p[0], y, p[1]]);
             if (i + 1 < RX.length) { const [ex, ez] = dirAt(i + 1), q = [RX[i + 1] - ez * sd * (w + 4.3), RZ[i + 1] + ex * sd * (w + 4.3)], yq = terrainY(q[0], q[1]); if (offRoad(q[0], q[1], 1.2)) rails.push([p[0], y, p[1], q[0], yq, q[1]]); } } }
@@ -874,7 +881,7 @@ let gJob = null;
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
           return; }
         // campagna: chiazze di fiori nel bordo erboso
-        const patch = hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
+        const patch = RY[i] + e0 > 2100 ? 1 : hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
           for (let u = 0; u < nf; u++) { const off = w + 0.5 + hsh(i * 5 + u * 3 + sd) * 3, p = P(off, hsh(i * 7 + u) * 3 - 1.5); if (offRoad(p[0], p[1], 0.3) && nearBuilding(p[0], p[1], 4) > 1.5) flowers.push([p[0], stripY(i, off, p[0], p[1]), p[1], hsh(i * 11 + u), FCOL[Math.floor(patch * 100 + u) % FCOL.length]]); } }
         // qualche tifoso anche in salita (pendenza > 5%)
         if (i > 3 && (RY[i] - RY[i - 3]) / 9 > 0.05 && hsh(i * 3.3 + sd * 1.1) < 0.025) { const off = w + 1.4, p = P(off); if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.7 }); }
@@ -969,6 +976,15 @@ let gJob = null;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];
     for (let d = 0; d <= o.LEN; d += 3) { const p = o.at(d); RD.push(d); RX.push(X(p.lon)); RZ.push(Z(p.lat)); RY.push(o.sm[Math.min(o.sm.length - 1, Math.round(d))] - e0); }
     for (let i = 0; i < RX.length; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
+    // dove il percorso ripassa sulla stessa strada (andata e ritorno) il GPS la mette 5–10 m di lato e a quote diverse: il secondo passaggio si appoggia sul primo, raccordato su ±150 m
+    { const N = RX.length, DX = new Float32Array(N), DZ = new Float32Array(N), DY = new Float32Array(N); let nfix = 0;
+      for (let i = 0; i < N; i++) { const cx = Math.floor(RX[i] / HC), cz = Math.floor(RZ[i] / HC); let best = 144, bj = -1;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = hash.get((cx + a) + ',' + (cz + b)); if (l) for (const k of l) { if (k >= i - 60) continue; const q = (RX[k] + DX[k] - RX[i]) ** 2 + (RZ[k] + DZ[k] - RZ[i]) ** 2; if (q < best) { best = q; bj = k; } } }
+        if (bj >= 0) { DX[i] = RX[bj] + DX[bj] - RX[i]; DZ[i] = RZ[bj] + DZ[bj] - RZ[i]; DY[i] = RY[bj] + DY[bj] - RY[i]; nfix++; } }
+      if (nfix) { const W = 50, sm = D => { const S = new Float64Array(N + 1); for (let i = 0; i < N; i++) S[i + 1] = S[i] + D[i]; const O = new Float32Array(N); for (let i = 0; i < N; i++) { const a = Math.max(0, i - W), b = Math.min(N, i + W + 1); O[i] = (S[b] - S[a]) / (b - a); } return O; };
+        const sx = sm(DX), sz = sm(DZ), sy = sm(DY); for (let i = 0; i < N; i++) { RX[i] += sx[i]; RZ[i] += sz[i]; RY[i] += sy[i]; }
+        hash.clear(); hashC.clear(); for (let i = 0; i < N; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
+        log('3D: strada unita dove il percorso ripassa (' + Math.round(nfix * 3 / 1000) + ' km)'); } }
     rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, alpha: true }); rd.setPixelRatio(Math.min(1.3, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 0.8;
     rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
     sc = new T.Scene(); sc.fog = new T.Fog(0xc3d4e6, 250, 55000);
@@ -1008,7 +1024,7 @@ let gJob = null;
   // stessa telecamera dell'avatar: (0.75, 1.75, 5.6) che guarda (0.05, 1.25, -3) nel sistema del ciclista
   let wt = 0;
   C3.tick = function (dist, head, draw) {
-    if (!C3.ready) return; if (draw === undefined) draw = true;
+    if (!C3.ready) return; if (draw === undefined) draw = true; SNOW.value = e0 + (bias || 0);
     const p = roadAt(dist), h = head * Math.PI / 180, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
     const bx = p.x + rx * RIDE_OFF, bz = p.z + rz * RIDE_OFF, by = p.y + 0.04;
     cam.position.set(bx + rx * 0.75 - fx * 5.6, by + 1.75, bz + rz * 0.75 - fz * 5.6);
