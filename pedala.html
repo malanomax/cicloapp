@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0810';
+var CICLOAPP_BUILD='2026-12-19-0830';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -999,7 +999,14 @@ window.cicloPanoDbg=()=>({osm:{tratti:Array.from(CORSIA.st),vie:CORSIA.vie,error
 let phT=0,hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0,AVLAT=0,AVOPP=false; // AVLAT: metri a destra per l'avatar (panorami Google contromano)
 window.cicloCorsia=()=>({spostamento_m:+AVLAT.toFixed(2),contromano:AVOPP,panorama:gIdx+1,panorami:gList.length,osm_tratti:Array.from(CORSIA.st).join('')});
 // // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
-function render(){
+// portali dei segmenti ⭐ nella vista Satellite: cartello in piedi sulla mappa inclinata (19/12/2026)
+let GMK=null;
+function gateSat(){try{if(!navMap||typeof SEGS==='undefined'||!SEGS.length)return;
+ if(!GMK){GMK=[];if(!document.getElementById('gateCss')){const s=document.createElement('style');s.id='gateCss';s.textContent='.gateMk .gm{position:absolute;left:0;top:0;width:170px;height:80px;transform:translate(-50%,-100%) rotateZ(var(--gr,0deg)) scaleY(1.47);transform-origin:50% 100%;pointer-events:none}.gateMk .gb{position:absolute;left:0;right:0;top:0;height:22px;color:#fff;font:italic 900 10px "Arial Black",Arial,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.45)}.gateMk i{position:absolute;top:20px;bottom:0;width:4px;background:#1b1b1b}.gateMk i.a{left:8px}.gateMk i.b{right:8px}';document.head.appendChild(s);}
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  SEGS.forEach(q=>[[q.da,'⭐ INIZIO · ','#1f9d55'],[q.a,'🏁 FINE · ','#c8102e']].forEach(([d,t,c])=>{const p=at(d);GMK.push(L.marker([p.lat,p.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'gateMk',iconSize:[0,0],html:'<div class="gm"><div class="gb" style="background:'+c+'">'+esc(t+q.nome)+'</div><i class="a"></i><i class="b"></i></div>'})}).addTo(navMap));}));}
+ navMap.getContainer().style.setProperty('--gr',(hs==null?headAt(dist):hs)+'deg');}catch(e){}}
+function render(){gateSat();
   const now=performance.now(),rdt=lastR?Math.min(0.1,(now-lastR)/1000):0;lastR=now;
   if(LONG){lazyImgs();if(gDone)gMore();}
   mmTurn(hs);
@@ -1217,7 +1224,7 @@ if(window.THREE){
   const T=THREE,avc=$('av');
   const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true,powerPreference:'high-performance'});
   let pr=Math.min(1.5,devicePixelRatio||1);rd.setPixelRatio(pr);
-  const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,50);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,400);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);
   // luci: cielo, sole e luce di contorno da dietro (stacca la sagoma dalla foto)
   sc.add(new T.HemisphereLight(0xf4f7ff,0x3b4236,0.75));
   const sun=new T.DirectionalLight(0xfff4e6,1.15);sun.position.set(-2,4,3);sc.add(sun);
@@ -1227,6 +1234,24 @@ if(window.THREE){
   new ResizeObserver(resize).observe(avc);
   const M=(c,r=0.55,m=0.05)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const mTyre=M(0x161616,0.85),mRim=M(0xb8bfbc,0.3,0.8);
+  // ---------- portali dei segmenti ⭐ (19/12/2026): nella vista Foto un portale 3D leggero all'inizio e alla fine, da 160 m prima ----------
+  const GATE={list:null};
+  function gateTex(txt,bg){const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,1024,128);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,108,1024,20);g.fillStyle='#fff';g.font='italic 900 60px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt.length>32?txt.slice(0,31)+'…':txt,512,58);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
+  function gateMake(txt,bg){const g=new T.Group(),pm=M(0x222222,0.6),bm=new T.MeshBasicMaterial({map:gateTex(txt,bg)}),cm=M(new T.Color(bg).getHex(),0.5);
+    [-1,1].forEach(s=>{const p=new T.Mesh(new T.CylinderGeometry(0.09,0.11,4.4,10),pm);p.position.set(s*3.6,2.2,0);g.add(p);});
+    const b=new T.Mesh(new T.BoxGeometry(7.6,0.9,0.12),[cm,cm,cm,cm,bm,bm]);b.position.set(0,4.0,0);g.add(b);g.visible=false;sc.add(g);return g;}
+  function gateTick(){try{
+    if(typeof SEGS==='undefined'||!SEGS.length)return;
+    if(!GATE.list){GATE.list=[];SEGS.forEach(q=>{GATE.list.push({d:q.da,g:gateMake('⭐ INIZIO · '+q.nome,'#1f9d55')});GATE.list.push({d:q.a,g:gateMake('🏁 FINE · '+q.nome,'#c8102e')});});}
+    if(GATE.v==null){try{GATE.v=localStorage.getItem('rulli.vista')||'foto';}catch(e){GATE.v='foto';}}
+    const on=GATE.v==='foto'&&!(typeof W3OP!=='undefined'&&W3OP>0.5),p=at(dist),h=(hs==null?headAt(dist):hs)*Math.PI/180,kx=111320*Math.cos(p.lat*Math.PI/180),y0=sm[Math.round(dist)]||0;
+    GATE.list.forEach(G=>{const ahead=G.d-dist;if(!on||ahead<-8||ahead>160){G.g.visible=false;return;}
+      const q=at(G.d),dx=(q.lon-p.lon)*kx,dz=(q.lat-p.lat)*110540,f=dx*Math.sin(h)+dz*Math.cos(h),r=dx*Math.cos(h)-dz*Math.sin(h),gh=headAt(G.d)*Math.PI/180;
+      // la foto (Street View, 90° di larghezza, camera a ~2,4 m, orizzonte al centro) mostrerebbe la base del portale in (nx, ny): lo metto nella scena dell'avatar sullo stesso raggio, alla distanza che dà la stessa grandezza
+      const fz=Math.max(3,f),tH=1,asp=cam.aspect||1.8,tV=tH/asp,nx=r/fz/tH,ny=((sm[Math.round(G.d)]??y0)-y0-2.4)/fz/tV,tHa=Math.tan(cam.fov*Math.PI/360)*asp,D=fz*tH/tHa;
+      const dir=new T.Vector3(nx,ny,0.5).unproject(cam).sub(cam.position).normalize(),fw=cam.getWorldDirection(new T.Vector3()),t=D/Math.max(0.2,dir.dot(fw));
+      G.g.position.copy(cam.position).addScaledVector(dir,t);G.g.rotation.y=-(gh-h);G.g.visible=true;});
+  }catch(e){}}
   const root=new T.Group(),lean=new T.Group();root.add(lean);sc.add(root);
   const up=new T.Vector3(0,1,0);
   // tubo a sezione variabile: r1 in a, r2 in b
@@ -1412,7 +1437,7 @@ if(window.THREE){
     if(RID){const r=RID.pose({hip:H0.clone().add(V(0,-0.03,0.02)),sho:S0,head:hd,hands:HH,elbowBend:PAPA?V(0,-0.6,1):V(0,-1,0.2),
         ankles:FF.map(f=>f.clone().add(V(0,0.07,0.07))),toes:FF.map(f=>f.clone().add(V(0,0.0,-0.15))),look:PAPA?0:0.35*(1-st),fermo:st});
 }
-    rd.render(sc,cam);
+    gateTick();rd.render(sc,cam);
     const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
     {const gp=shadow.getWorldPosition(new T.Vector3());gp.project(cam);const nx=cr.left+(gp.x+1)/2*cr.width,ny=cr.top+(1-gp.y)/2*cr.height,k=AVGP&&performance.now()-AVGP.t<500?Math.min(1,dt*3):1; // smussato: il dondolio dell'avatar non fa tremare la mappa
      AVGP={x:AVGP&&k<1?AVGP.x+(nx-AVGP.x)*k:nx,y:AVGP&&k<1?AVGP.y+(ny-AVGP.y)*k:ny,t:performance.now()};} // punto a terra sotto la bici (per la vista satellite)
