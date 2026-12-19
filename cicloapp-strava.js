@@ -143,6 +143,71 @@
     return out.sort((x, y) => x.da - y.da);
   }
 
+
+  // ---------- Cancello (19/12/2026): la CICLOAPP si usa solo se il ponte dice che l'atleta è ammesso ----------
+  // Chi non è collegato a Strava, o non è nel foglio «CicloAPP ammessi», vede solo «Accedi con Strava».
+  // Chi è già stato riconosciuto non vede niente: il controllo si rifà in sottofondo.
+  // Sui file aperti in locale (file://) e su localhost il cancello non c'è, per le prove.
+  const AKEY = 'cicloapp.ammesso';
+  function cancello() {
+    if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    const leggiA = () => { try { return JSON.parse(localStorage.getItem(AKEY) || 'null'); } catch (e) { return null; } };
+    const t0 = leggi(), a0 = leggiA(), id0 = t0 && t0.athlete && t0.athlete.id;
+    const giaOk = !!(t0 && a0 && id0 && String(a0.id) === String(id0));
+    let box = null;
+    const blocca = e => { if (box) { e.preventDefault(); e.stopImmediatePropagation(); } };
+    ['drop', 'dragover', 'keydown', 'keyup', 'paste'].forEach(ev => window.addEventListener(ev, blocca, true));
+    function mostra(msg, bottone) {
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'cicloCancello';
+        box.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#111414;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;text-align:center;padding:24px');
+        box.innerHTML = '<div style="max-width:460px">' +
+          '<div style="font-weight:800;font-style:italic;font-size:42px;letter-spacing:1px;line-height:1">MALANOMAX<br><span style="color:#f43316">CICLOAPP</span></div>' +
+          '<p id="ccMsg" style="font-size:18px;line-height:1.45;margin:26px 0 22px"></p>' +
+          '<button id="ccBtn" type="button" style="background:#fc4c02;color:#fff;border:0;border-radius:10px;padding:14px 26px;font-size:18px;font-weight:700;cursor:pointer">Accedi con Strava</button>' +
+          '<p style="margin-top:26px;font-size:14px;opacity:.7">Info: <a href="https://www.malanomax.it" style="color:#fff">malanomax.it</a></p></div>';
+        document.body.appendChild(box);
+        box.querySelector('#ccBtn').addEventListener('click', entra);
+      }
+      box.querySelector('#ccMsg').textContent = msg;
+      const b = box.querySelector('#ccBtn'); b.style.display = bottone ? '' : 'none'; b.disabled = false; b.textContent = bottone === 'riprova' ? 'Riprova' : 'Accedi con Strava';
+      b.dataset.modo = bottone || '';
+    }
+    function togli() { if (box) { box.remove(); box = null; } }
+    function segna() { const t = leggi(); try { localStorage.setItem(AKEY, JSON.stringify({ id: t && t.athlete && t.athlete.id, t: Date.now() })); } catch (e) {} }
+    function fuori(msg) { scrivi(null); try { localStorage.removeItem(AKEY); } catch (e) {} mostra(msg, true); }
+    async function verifica(silenzioso) {
+      try { await chiavi(); segna(); togli(); return true; }
+      catch (e) {
+        const m = String((e && e.message) || '');
+        if (/invito/i.test(m)) { fuori('Accesso solo su invito: la CICLOAPP per ora è riservata.'); return false; }
+        if (!leggi()) { fuori('Per usare la CICLOAPP accedi con Strava.'); return false; }
+        if (silenzioso) return true; // problema di rete: chi era già ammesso continua
+        mostra('Non riesco a controllare l’accesso (' + m + '). Controlla la connessione e riprova.', 'riprova');
+        return false;
+      }
+    }
+    async function entra() {
+      const b = box && box.querySelector('#ccBtn');
+      if (b && b.dataset.modo === 'riprova') { mostra('Controllo l’accesso…', false); return verifica(false); }
+      if (b) b.disabled = true;
+      try {
+        await collega(m => mostra(m, false));
+        mostra('Controllo l’accesso…', false);
+        if (await verifica(false)) location.reload();
+      } catch (e) {
+        const m = String((e && e.message) || '');
+        if (/invito/i.test(m)) fuori('Accesso solo su invito: la CICLOAPP per ora è riservata.');
+        else mostra('Accesso non riuscito: ' + m, true);
+      }
+    }
+    if (giaOk) { verifica(true); return; }
+    if (!t0) { mostra('Per usare la CICLOAPP accedi con Strava.', true); return; }
+    mostra('Controllo l’accesso…', false);
+    verifica(false);
+  }
+
   window.CicloStrava = {
     profilo, chiavi, intervals, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
     collega, token, api,
@@ -150,4 +215,5 @@
     scollega: () => scrivi(null),
     atleta: () => (leggi() || {}).athlete || null
   };
+  cancello();
 })();
