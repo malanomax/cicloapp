@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1200';
+var CICLOAPP_BUILD='2026-12-19-1410';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -872,8 +872,10 @@ let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a 
 function step(dt){const gr=bstGr(gradeAt(dist))/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
   AS.ast=assistW();if(AS.b)AS.usedB=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
-  const MT=M+KIT+(AS.eb?15:MB); // atleta + vestiti/borracce + bici (e-bike: 15 kg)
-  const F=potenza()*ETA/vv-(MT*G*CRR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
+  // 19/12/2026: col Boost (= livello realtà di Rouvy) fisica come Rouvy: senza i 2 kg di vestiti/borracce e gomme 0,004
+  // (tarata sul Passo Sella del papà: Rouvy 50% del 13/12 contro CICLOAPP Boost 50% del 19/12, scarto ~+0,5%). Senza Boost resta la taratura sul giro vero.
+  const RV=AS.b&&!AS.eb,MT=M+(RV?0:KIT)+(AS.eb?15:MB),CR=RV?0.004:CRR; // atleta + vestiti/borracce + bici (e-bike: 15 kg)
+  const F=potenza()*ETA/vv-(MT*G*CR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
   v=Math.max(0,v+F/(MT+2)*dt);if(VPROVA>0)v=VPROVA/3.6;
   let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
   const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
