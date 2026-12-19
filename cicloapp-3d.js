@@ -179,6 +179,12 @@
   };
   // acqua: blu con riflessi, la trama si muove piano (onde)
   let _water = null;
+  let _pz = null;
+  function piazzaMat() { if (_pz) return _pz; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#6f6763'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 16) for (let x = (y / 16 % 2) * 8; x < 264; x += 16) { const v = Math.random() * 40 - 20; g.fillStyle = 'rgb(' + (150 + v | 0) + ',' + (128 + v * 0.8 | 0) + ',' + (118 + v * 0.7 | 0) + ')'; g.beginPath(); g.ellipse(x, y + 8, 7, 6.5, 0, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(230,225,215,.7)'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 250);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+    return _pz = new T.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); }
   function waterMat() { if (_water) return _water; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
     g.fillStyle = '#2f6f97'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 900; i++) { const l = 120 + Math.random() * 110 | 0; g.fillStyle = `rgba(${l},${l + 20},${l + 35},${0.08 + Math.random() * 0.18})`; g.fillRect(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 18, 1.5); }
@@ -218,7 +224,7 @@
         const step = Math.max(1, Math.floor((sg.b - sg.a) / 150)), pts = [];
         for (let i = sg.a; i <= sg.b; i += step) pts.push(LAT(RZ[i]).toFixed(5) + ',' + LON(RX[i]).toFixed(5));
         const line = pts.join(',');
-        const q = `[out:json][timeout:60];(way["building"](around:220,${line});relation["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line});way["natural"="water"](around:900,${line});way["waterway"="riverbank"](around:900,${line}););out geom;`;
+        const q = `[out:json][timeout:60];(way["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line});way["natural"="water"](around:900,${line});way["waterway"="riverbank"](around:900,${line}););out geom;`;
         if (!nb && !nt) status('Carico case e boschi da OpenStreetMap…');
         const j = await osmFetch(q);
         if (!j) { log('3D: OpenStreetMap non risponde per un tratto (riprovo più tardi)'); sg.done = false; status(''); setTimeout(() => { osmBusy = false; loadOSM(); }, 30000); return; }
@@ -226,6 +232,9 @@
         for (const el of j.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); }
         { const q2 = `[out:json][timeout:60];(way["landuse"="vineyard"](around:450,${line});way["barrier"="hedge"](around:60,${line}););out geom;`; const j2 = await osmFetch(q2);
           if (j2) for (const el of j2.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); } }
+        // edifici fatti di più pezzi (chiese, palazzi grandi): richiesta a parte, così le case già in memoria arrivano subito
+        { const q3 = `[out:json][timeout:60];(relation["building"](around:220,${line});way["highway"="pedestrian"]["area"="yes"](around:220,${line});way["place"="square"](around:220,${line});relation["place"="square"](around:220,${line});relation["highway"="pedestrian"](around:220,${line}););out geom;`; const j3 = await osmFetch(q3);
+          if (j3) for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, touched); } }
         status('');
         let rebuilt = 0;
         touched.forEach(k => { const ch = chunks.get(k); if (!ch) return; if (ch.sea) { dropChunk(k); rebuilt++; } else if (ch.near) decoQ.add(ch); });
@@ -242,6 +251,8 @@
       const lv = parseFloat(tg['building:levels']) || (tg.building === 'garage' || tg.building === 'shed' || tg.building === 'roof' ? 1 : 2), h = parseFloat(tg.height) || lv * 3 + 0.5;
       const _ch = /^(church|chapel|cathedral)$/.test(tg.building) || tg.amenity === 'place_of_worship'; bucket(cx, cz).bld.push({ P, cx, cz, h: _ch ? Math.max(h, 11) : h, lv: parseFloat(tg['building:levels']) || 0, ty: _ch ? 'church' : tg.building, farm: !_ch && /farm|barn|shed|greenhouse|agricultural/.test(tg.building) });
       { let rr = 0; P.forEach(p => { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cz)); }); const hk = Math.floor(cx / 50) + ',' + Math.floor(cz / 50); let l = bldHash.get(hk); if (!l) bldHash.set(hk, l = []); l.push([cx, cz, rr, P]); } touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
+    if (tg.place === 'square' || (tg.highway === 'pedestrian' && (tg.area === 'yes' || el.type === 'way' && P.length > 3 && P[0][0] === P[P.length - 1][0] && P[0][1] === P[P.length - 1][1]))) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;   // piazze
+      const bk = bucket(cx, cz); (bk.piazze = bk.piazze || []).push({ P, cx, cz }); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
     if (tg.natural === 'water' || tg.waterway === 'riverbank') { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       bucket(cx, cz).lakes = (bucket(cx, cz).lakes || []).concat([{ P }]); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
     if (tg.barrier === 'hedge') { for (let k = 0; k < P.length - 1; k++) { const a = P[k], c = P[k + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]); for (let s = 0; s < L; s += 1.1) { const x = a[0] + (c[0] - a[0]) * s / L, z = a[1] + (c[1] - a[1]) * s / L, nr = nearRoad(x, z, 60);
@@ -286,6 +297,25 @@
         all.forEach(([x, z, s, fy, yc, c, hue], i) => { const y = terrainY(x, z); e4.set(0, c * 6.28, 0); q4.setFromEuler(e4); m4.compose(new T.Vector3(x, y + yc * s, z), q4, new T.Vector3(s * 0.75, s * fy, s * 0.75)); vm.setMatrixAt(i, m4); col.setHSL(hue + c * 0.05, 0.45, 0.24 + c * 0.08); col.multiplyScalar(1.7); vm.setColorAt(i, col); });
         vm.castShadow = vm.receiveShadow = true; vm.customDepthMaterial = leafDepth('vine'); vm.frustumCulled = false; vm.userData.hi = true; ch.grp.add(vm); ch.decoObjs.push(vm); }
       const posts = V.filter(v => v.post); if (posts.length) { const pm = new T.InstancedMesh(S.fpost, S.wood, posts.length); posts.forEach((v, i) => { m4.compose(new T.Vector3(v.x, terrainY(v.x, v.z) + 0.75, v.z), q4.identity(), new T.Vector3(0.7, 1.35, 0.7)); pm.setMatrixAt(i, m4); }); pm.frustumCulled = false; pm.castShadow = true; ch.grp.add(pm); ch.decoObjs.push(pm); } }
+    if (b.piazze) b.piazze.forEach(Q => { // piazze: pavimento in porfido sul terreno, lampioni, panchine e qualche persona
+      const pts = Q.P[0][0] === Q.P[Q.P.length - 1][0] && Q.P[0][1] === Q.P[Q.P.length - 1][1] ? Q.P.slice(0, -1) : Q.P; if (pts.length < 3) return;
+      let tri; try { tri = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []); } catch (e) { return; } if (!tri.length) return;
+      const Pp = [], Uv = []; tri.forEach(t => [t[0], t[2], t[1]].forEach(k => { const [x, z] = pts[k]; Pp.push(x, terrainY(x, z) + 0.06, z); Uv.push(x / 4, z / 4); }));
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Pp, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2)); g.computeVertexNormals();
+      const ms = new T.Mesh(g, piazzaMat()); ms.receiveShadow = true; ch.grp.add(ms); ch.decoObjs.push(ms);
+      let a = 1e9, bb = -1e9, c = 1e9, d = -1e9; pts.forEach(p => { a = Math.min(a, p[0]); bb = Math.max(bb, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
+      const S = shared(), lamps = [], benches = [], ppl = []; let seed = Math.floor(Q.cx * 7 + Q.cz * 13) % 9973 + 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const free = (x, z) => pip(x, z, pts) && offRoad(x, z, 0.8) && nearBuilding(x, z, 4) > 1.2;
+      const area = (bb - a) * (d - c), nL = Math.min(8, Math.max(1, Math.round(area / 400))), nB = Math.min(8, Math.round(area / 300)), nP = Math.min(30, Math.round(area / 70));
+      for (let i = 0, t = 0; i < nL && t < 200; t++) { const x = a + rnd() * (bb - a), z = c + rnd() * (d - c); if (free(x, z)) { lamps.push([x, terrainY(x, z), z]); i++; } }
+      for (let i = 0, t = 0; i < nB && t < 200; t++) { const x = a + rnd() * (bb - a), z = c + rnd() * (d - c); if (free(x, z)) { benches.push([x, terrainY(x, z), z, rnd() * 6.283]); i++; } }
+      for (let i = 0, t = 0; i < nP && t < 300; t++) { const x = a + rnd() * (bb - a), z = c + rnd() * (d - c); if (free(x, z)) { ppl.push({ x, y: terrainY(x, z) + 0.06, z, a: rnd() * 6.283, wave: 0.08 }); i++; } }
+      const m4 = new T.Matrix4(), q4 = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
+      if (lamps.length) { const pl = new T.InstancedMesh(S.pole, S.dark, lamps.length), hd = new T.InstancedMesh(S.head, S.lamp, lamps.length); lamps.forEach(([x, y, z], k) => { m4.compose(new T.Vector3(x, y + 3.25, z), q4.identity(), new T.Vector3(1, 0.7, 1)); pl.setMatrixAt(k, m4); m4.compose(new T.Vector3(x, y + 4.6, z), q4.identity(), new T.Vector3(1.4, 1.4, 0.8)); hd.setMatrixAt(k, m4); });
+        [pl, hd].forEach(o => { o.castShadow = true; o.frustumCulled = false; ch.grp.add(o); ch.decoObjs.push(o); }); }
+      if (benches.length) { const bg = new T.BoxGeometry(1.8, 0.45, 0.5), bm = new T.InstancedMesh(bg, S.wood, benches.length), e4 = new T.Euler(); benches.forEach(([x, y, z, r], k) => { e4.set(0, r, 0); q4.setFromEuler(e4); m4.compose(new T.Vector3(x, y + 0.25, z), q4, one); bm.setMatrixAt(k, m4); }); bm.castShadow = true; bm.frustumCulled = false; ch.grp.add(bm); ch.decoObjs.push(bm); }
+      if (ppl.length && VITA.ok) crowdMeshes(ppl).forEach(o => { ch.grp.add(o); ch.decoObjs.push(o); });
+    });
     if (b.lakes) b.lakes.forEach(L => { // laghi e fiumi larghi: superficie d'acqua alla quota più bassa della riva
       const pts = L.P[0][0] === L.P[L.P.length - 1][0] && L.P[0][1] === L.P[L.P.length - 1][1] ? L.P.slice(0, -1) : L.P; if (pts.length < 3) return;
       let y = 1e9; pts.forEach(p => { const h = demH(LAT(p[1]), LON(p[0])); if (h != null) y = Math.min(y, h - (bias || 0) - e0); }); if (y > 1e8) return;
