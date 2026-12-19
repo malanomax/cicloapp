@@ -73,6 +73,7 @@
   // altezza del terreno: altitudine vera, spianata vicino alla strada
   function terrainY(x, z) {
     const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
+    if (base != null && !sea) { const pm = plainAt(Math.floor(x / CH), Math.floor(z / CH)); if (pm != null) { const cap = pm - (bias || 0) - e0 + 1.5; if (base > cap) base = cap + (base - cap) * 0.08; } if (base < seaY() + 0.3) base = seaY() + 0.3; }   // la terra non va mai sotto il mare
     if (sea && base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
@@ -100,10 +101,13 @@
   // --- mare: poligoni ocean delle tessere z10 attorno al percorso ---
   const ocean = new Map();   // 'x,y' z10 → [{a,b,c,d,R}] anelli con riquadro
   let oceanOK = false;
-  function oceanAt(x, z) { const lo = LON(x), la = LAT(z), k = Math.floor(lon2tx(lo, OZ)) + ',' + Math.floor(lat2ty(la, OZ)); const L = ocean.get(k); if (L === undefined) return undefined;
+  const ocean14 = new Map();   // mare preciso dalle tessere z14 lungo la strada
+  function oceanAt(x, z) { const lo = LON(x), la = LAT(z), k14 = Math.floor(lon2tx(lo, VTZ)) + ',' + Math.floor(lat2ty(la, VTZ)), L14 = ocean14.get(k14), k = Math.floor(lon2tx(lo, OZ)) + ',' + Math.floor(lat2ty(la, OZ)); if (L14 === undefined && nearRoute(x, z, 900)) return undefined;   // vicino alla strada solo la tessera precisa (la z10 è troppo grossolana: allagava il centro di Cervia)
+    const L = L14 !== undefined ? L14 : ocean.get(k); if (L === undefined) return undefined;
     let ins = false; for (const r of L) { if (x < r.a || x > r.b || z < r.c || z > r.d) continue; if (pip(x, z, r.R)) ins = !ins; } return ins; }
   function isSea(x, z, h) {
     if (h == null) return false;
+    { const nr = nearRoad(x, z, 26); if (nr && nr.r < 25) return false; }   // si pedala sempre sulla terra
     const o = oceanAt(x, z);
     if (o === undefined) return h < -4 && !nearRoute(x, z, 400);   // tessera del mare non ancora arrivata: la bonifica (0…−3 m) resta terra
     return o;
@@ -117,7 +121,7 @@
       ocean.set(tx + ',' + ty, L); })().catch(e => log('3D: mare non caricato per una tessera (' + e.message + ')')));
     await Promise.all(jobs); oceanOK = true; window.__MARE = ocean.size;
     log(`3D: mare da OpenFreeMap (${ocean.size} tessere)`);
-    let rf = 0; [...chunks.keys()].forEach(k => { const ch = chunks.get(k); if (ch && !ch.pending && (ch.sea || ch.seaNear || ch.lowLand)) { dropChunk(k); rf++; } });
+    let rf = 0; [...chunks.keys()].forEach(k => { const ch = chunks.get(k); if (ch && !ch.pending && seaNow(ch.ci, ch.cj) !== !!ch.sea) { dropChunk(k); rf++; } });
     horAt = null; if (rf) plan(true);
   }
   // vicino al mare (entro ~3 km): niente fiori a chiazze sul lungomare, per celle di 250 m
@@ -137,15 +141,42 @@
     const LC = vt.layers.landcover; if (LC) for (let i = 0; i < LC.length; i++) { const f = LC.feature(i), c = f.properties.class, sc = f.properties.subclass;
       const tg = c === 'wood' ? { natural: 'wood' } : sc === 'orchard' ? { landuse: 'orchard' } : sc === 'vineyard' ? { landuse: 'vineyard' } : null; if (!tg) continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 450)) way(P[0], tg); }); }
-    const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { const f = WA.feature(i), c = f.properties.class; if (c === 'ocean' || c === 'swimming_pool') continue;
+    const O14 = [], ring = R => { let ra = 1e9, rb = -1e9, rc = 1e9, rd = -1e9; R.forEach(p => { ra = Math.min(ra, p[0]); rb = Math.max(rb, p[0]); rc = Math.min(rc, p[1]); rd = Math.max(rd, p[1]); }); return { a: ra, b: rb, c: rc, d: rd, R }; };
+    let nu = 0; const LU = vt.layers.landuse; if (LU) for (let i = 0; i < LU.length; i++) { const f = LU.feature(i); if (!/^(residential|commercial|retail|industrial)$/.test(f.properties.class)) continue;
+      vtPolys(f, VTZ, tx, ty).forEach(P => { const r = ring(P[0]); if (r.b - r.a < 3) return; for (let i2 = Math.floor(r.a / 250); i2 <= Math.floor(r.b / 250); i2++) for (let j2 = Math.floor(r.c / 250); j2 <= Math.floor(r.d / 250); j2++) { const kk = i2 + ',' + j2; let l = urbH.get(kk); if (!l) urbH.set(kk, l = []); l.push(r); } nu++; }); }
+    const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { const f = WA.feature(i), c = f.properties.class; if (c === 'ocean') { vtPolys(f, VTZ, tx, ty).forEach(P => P.forEach(R => O14.push(ring(R)))); continue; } if (c === 'swimming_pool') continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 900)) way(P[0], { natural: 'water' }); }); }
+    vtAfter(tx, ty, O14, nu);
   }
+  // dopo una tessera z14: mare preciso (rifaccio i pezzi di costa lì sotto) e zone urbane (erba rifatta)
+  const urbH = new Map(), vtRedo = new Set();
+  function seaNow(ci, cj) { const x0 = ci * CH, z0 = cj * CH; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const xx = x0 + i * CH / 8, zz = z0 + j * CH / 8; if (isSea(xx, zz, demH(LAT(zz), LON(xx)))) return true; } return false; }
+  function urbanAt(x, z) { const l = urbH.get(Math.floor(x / 250) + ',' + Math.floor(z / 250)); if (!l) return false; for (const r of l) if (x >= r.a && x <= r.b && z >= r.c && z <= r.d && pip(x, z, r.R)) return true; return false; }
+  function vtAfter(tx, ty, O14, nu) { const k = tx + ',' + ty, had = ocean.size > 0; ocean14.set(k, O14); nsC.clear();
+    const n = 2 ** VTZ, lonA = tx / n * 360 - 180, lonB = (tx + 1) / n * 360 - 180, latA = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / n))) * 180 / Math.PI, latB = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 1) / n))) * 180 / Math.PI;
+    const xa = X(lonA), xb = X(lonB), za = Z(latA), zb = Z(latB); let rf = 0;
+    [...chunks.keys()].forEach(kc => { const ch = chunks.get(kc); if (kc.endsWith('…')) { const [ci, cj] = kc.slice(0, -1).split(',').map(Number), x0 = ci * CH, z0 = cj * CH; if (!(x0 > xb || x0 + CH < xa || z0 > zb || z0 + CH < za)) vtRedo.add(kc.slice(0, -1)); return; }   // in costruzione: lo rifaccio appena finito
+      if (!ch || ch.pending) return; const x0 = ch.ci * CH, z0 = ch.cj * CH; if (x0 > xb || x0 + CH < xa || z0 > zb || z0 + CH < za) return;
+      if (seaNow(ch.ci, ch.cj) !== !!ch.sea) { dropChunk(kc); rf++; } });   // rifaccio solo se il mare nel pezzo cambia davvero (prima sparivano pezzi di continuo)
+    if (rf) plan(true);
+    if (nu) { grassP.forEach(im => { if (im) { sc.remove(im); im.dispose && im.dispose(); } }); grassP.clear();   // l'erba si rifà senza i quartieri
+      chunks.forEach(ch => { if (!ch || ch.pending || !ch.near || !ch.mesh || ch.urbT) return; const x0 = ch.ci * CH, z0 = ch.cj * CH; if (x0 > xb || x0 + CH < xa || z0 > zb || z0 + CH < za) return; if (urbFrac(x0, z0) <= 0.35) return; ch.urbT = 1;
+        chunkTexture(x0, z0, SAT_NEAR, 1024).then(t => { if (!t) return; const m = ch.mesh.material; if (m.map) m.map.dispose(); m.map = t; m.color.set(0xffffff); m.needsUpdate = true; }); }); }
+  }
+  function urbFrac(x0, z0) { let n = 0; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) if (urbanAt(x0 + (i + 0.5) * CH / 6, z0 + (j + 0.5) * CH / 6)) n++; return n / 36; }
   async function vtSeg(sg, touched) { const T2 = new Set();
     for (let i = sg.a; i <= sg.b; i += 15) for (const [dx, dz] of [[0, 0], [900, 0], [-900, 0], [0, 900], [0, -900]]) { const lo = LON(RX[i] + dx), la = LAT(RZ[i] + dz); T2.add(Math.floor(lon2tx(lo, VTZ)) + ',' + Math.floor(lat2ty(la, VTZ))); }
     const todo = [...T2].filter(k => !vtDone.has(k)); let ok = true;
     for (let q = 0; q < todo.length; q += 6) await Promise.all(todo.slice(q, q + 6).map(async k => { const [tx, ty] = k.split(',').map(Number);
       try { await vtLoadTile(tx, ty, touched); vtDone.add(k); } catch (e) { ok = false; log('3D: tessera OpenFreeMap ' + k + ' non arrivata (' + e.message + ')'); } }));
     return ok; }
+  // quota più bassa della strada in un pezzo di terreno (il mare non deve mai coprirla)
+  function roadMinChunk(x0, z0) { let m = Infinity; for (let i = Math.floor((x0 - 20) / HCC); i <= Math.floor((x0 + CH + 20) / HCC); i++) for (let j = Math.floor((z0 - 20) / HCC); j <= Math.floor((z0 + CH + 20) / HCC); j++) { const l = hashC.get(i + ',' + j); if (l) for (const k of l) if (RX[k] > x0 - 20 && RX[k] < x0 + CH + 20 && RZ[k] > z0 - 20 && RZ[k] < z0 + CH + 20) m = Math.min(m, RY[k]); } return m; }
+  // pianura bassa (pezzo di 500 m con quote tutte sotto 35 m e meno di 30 m di dislivello): il terreno non sale oltre 1,5 m sopra il punto più basso
+  const plainMap = new Map();
+  function plainAt(ci, cj) { const k = ci + ',' + cj; if (plainMap.has(k)) return plainMap.get(k); const x0 = ci * CH, z0 = cj * CH; let mn = 1e9, mx = -1e9;
+    for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) { const xx = x0 + i * CH / 8, zz = z0 + j * CH / 8, h = demH(LAT(zz), LON(xx)); if (h == null) return null; if (h < 0.5 || oceanAt(xx, zz)) continue; mn = Math.min(mn, h); mx = Math.max(mx, h); }   // solo terraferma (niente spiaggia né mare)
+    const v = mn < 1e9 && mx < 35 && mx - mn < 30 ? mn : null; plainMap.set(k, v); return v; }
   // case vicine (celle di 50 m): servono a capire che sulla costa lì c'è terra anche se le altitudini dicono mare
   const bldHash = new Map();
   function nearBuilding(x, z, maxR) { const cx = Math.floor(x / 50), cz = Math.floor(z / 50); let best = 1e9;
@@ -169,7 +200,7 @@
     const sx = size / (gx1 - gx0), sy = size / (gy1 - gy0), L = [];
     for (let tx = Math.floor(gx0 / 256); tx <= Math.floor(gx1 / 256); tx++) for (let ty = Math.floor(gy0 / 256); ty <= Math.floor(gy1 / 256); ty++)
       L.push(satImg(zoom, tx, ty).then(im => { if (im) g.drawImage(im, (tx * 256 - gx0) * sx, (ty * 256 - gy0) * sy, 256 * sx + 0.6, 256 * sy + 0.6); }));
-    await Promise.all(L); g.filter = 'saturate(1.25) contrast(1.08) brightness(1.03)'; g.drawImage(c, 0, 0); g.filter = 'none';
+    await Promise.all(L); g.filter = urbFrac(x0, z0) > 0.35 ? 'saturate(0.3) sepia(0.18) contrast(0.9) brightness(1.4)' : 'saturate(1.25) contrast(1.08) brightness(1.03)'; g.drawImage(c, 0, 0); g.filter = 'none';
     try { g.getImageData(0, 0, 1, 1); } catch (e) { return null; } // tessere senza permesso CORS: niente foto
     const t = new T.CanvasTexture(c); t.anisotropy = Math.min(4, rd.capabilities.getMaxAnisotropy()); t.encoding = T.sRGBEncoding; return t;
   }
@@ -194,7 +225,14 @@
     const ch = { grp, mesh, near, ci, cj, deco: false }; chunks.set(ci + ',' + cj, ch);
     // mare: piano d'acqua a quota 0 se nel pezzo c'è terreno sotto 0,5 m
     let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const xx = x0 + i * CH / 8, zz = z0 + j * CH / 8, h = demH(LAT(zz), LON(xx)); if (h != null && h < 0) ch.lowLand = true; if (isSea(xx, zz, h)) { sea = true; break; } }
-    if (sea) { const w = new T.Mesh(new T.PlaneGeometry(CH, CH), waterMat()); w.rotation.x = -Math.PI / 2; w.position.set(x0 + CH / 2, seaY(), z0 + CH / 2); w.receiveShadow = true; grp.add(w); }
+    // 19/12: acqua solo sui quadretti di 15 m dove c'è davvero mare (prima un piano su tutto il pezzo allagava la città), sempre sotto la strada
+    if (sea) { const N = 32, st2 = CH / N, yW = Math.min(seaY(), roadMinChunk(x0, z0) - 0.8), S = [];
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const xx = x0 + i * st2, zz = z0 + j * st2; S.push(isSea(xx, zz, demH(LAT(zz), LON(xx))) ? 1 : 0); }
+      const WP = [], WU = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; if (!(S[a] || S[a + 1] || S[a + N + 1] || S[a + N + 2])) continue;
+        const xa = x0 + i * st2, za = z0 + j * st2, xb = xa + st2, zb = za + st2; WP.push(xa, yW, za, xa, yW, zb, xb, yW, za, xb, yW, za, xa, yW, zb, xb, yW, zb);
+        WU.push(i / N, j / N, i / N, (j + 1) / N, (i + 1) / N, j / N, (i + 1) / N, j / N, i / N, (j + 1) / N, (i + 1) / N, (j + 1) / N); }
+      if (WP.length) { const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(WP, 3)); wg.setAttribute('uv', new T.Float32BufferAttribute(WU, 2)); wg.computeVertexNormals();
+        const w = new T.Mesh(wg, waterMat()); w.receiveShadow = true; grp.add(w); } }
     ch.sea = sea; ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return isSea(x0 + CH / 2 + dx, z0 + CH / 2 + dz, h); });
     if (near) roadside(ch, x0, z0);
     chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
@@ -413,20 +451,26 @@
       const ar = (x1 - x0) * (z1 - z0); if (!best || ar < best.ar) best = { ar, ang, u: (x0 + x1) / 2, w: (z0 + z1) / 2, L: x1 - x0, Wd: z1 - z0 }; }
     if (best.Wd > best.L) { best.ang += Math.PI / 2; [best.L, best.Wd] = [best.Wd, best.L]; const u = best.u; best.u = -best.w; best.w = u; }
     const co = Math.cos(best.ang), si = Math.sin(best.ang); best.cx = best.u * co - best.w * si; best.cz = best.u * si + best.w * co; return best; }
+  function roadThrough(o, co, si, hl, hw) { const R = Math.hypot(hl, hw) + ROAD_W, m = ROAD_W / 2 + 0.3;
+    for (let a = Math.floor((o.cx - R) / HC); a <= Math.floor((o.cx + R) / HC); a++) for (let b = Math.floor((o.cz - R) / HC); b <= Math.floor((o.cz + R) / HC); b++) { const l = hash.get(a + ',' + b); if (l) for (const k of l) { const dx = RX[k] - o.cx, dz = RZ[k] - o.cz, u = dx * co + dz * si, w = -dx * si + dz * co; if (Math.abs(u) < hl + m && Math.abs(w) < hw + m) return true; } }
+    return false; }
+  // case di riviera (entro ~3 km dal mare): intonaci chiari, tetti piani, palazzine e hotel
+  const RIVIERA = ['#f4f1ea', '#ece6d8', '#f6ecd6', '#e6edf0', '#f2dcc8', '#dde8e0', '#f7f2e4', '#efe3cf', '#e4e9ee', '#f3e7d9'];
   const PLASTER = ['#e8c15e', '#e39a72', '#d9844f', '#efe1c2', '#c76a52', '#f2d2a6', '#b5c2a0', '#e4cc92', '#d39a52', '#f3ede2', '#c4ab92', '#e7ad9b', '#dcb36a', '#cfd4c8', '#e9c9a3', '#b9785c'];
   function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) { if (monNear(B.cx, B.cz)) return;
     const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
     const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
     const church = B.ty === 'church', big = o.ar > 700 && !church, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
-    const hb = hsh(B.cx * 0.137 + B.cz * 0.713), condo = !church && !big && (B.lv >= 4 || B.ty === 'apartments'), sty = church ? 5 : B.farm ? 4 : condo ? 3 : hb < 0.4 ? 0 : hb < 0.68 ? 1 : 2;
+    const hb = hsh(B.cx * 0.137 + B.cz * 0.713), riv = !church && !B.farm && !big && nearSea(B.cx, B.cz), rivF = [2, 3, 4, 5, 3, 6, 4, 2, 7, 3][Math.floor(hb * 10) % 10], condo = !church && !big && (B.lv >= 4 || B.ty === 'apartments' || (riv && (B.h === 6.5 ? rivF : B.h / 2.9) >= 3.5)), sty = church ? 5 : B.farm ? 4 : condo ? 3 : hb < 0.4 ? 0 : hb < 0.68 ? 1 : 2;
     const W = WS && !big ? WS[sty] : W0, nR = nearRoad(o.cx, o.cz, 25), Gd = WS && !church && !B.farm && !big && !condo && nR && nR.r < 16 && hsh(hb * 31) < 0.3 ? GS[Math.floor(hsh(hb * 5) * 3)] : Gd0, wsp = condo ? 3.2 : church ? 4.5 : 2.6 + hsh(hb * 7) * 1.0;
     const at = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co];
     const cs = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
     // niente case sopra la strada (OSM a volte le disegna a cavallo del bordo)
     if ([...cs, [o.cx, o.cz]].some(c => { const nr = nearRoad(c[0], c[1], 8); return nr && nr.r < ROAD_W / 2 + 0.3; })) return;
-    const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5) * (B.h === 6.5 ? [0.62, 1, 1.25, 0.85, 1.5, 1, 0.75][bi % 7] : 1), top = base + 0.3 + hW;
-    const pitch = big ? 0.12 : condo ? 0.28 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
-    const wc = new T.Color(church ? '#efe2c8' : big ? '#c9c6bf' : B.farm ? '#f4ece2' : PLASTER[Math.floor(hb * 997) % PLASTER.length]).convertSRGBToLinear(), rc = new T.Color(big ? '#8d8f90' : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
+    if (roadThrough(o, co, si, hl, hw)) return;   // 19/12: anche se la strada taglia la casa a metà
+    const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : riv && B.h === 6.5 ? rivF * 2.9 + 0.4 : Math.max(2.8, B.h - 0.5) * (B.h === 6.5 ? [0.62, 1, 1.25, 0.85, 1.5, 1, 0.75][bi % 7] : 1), top = base + 0.3 + hW;
+    const pitch = riv ? 0.04 : big ? 0.12 : condo ? 0.28 : 0.5, ov = riv ? 0.2 : big ? 0.3 : 0.45, ridge = top + hw * pitch;
+    const wc = new T.Color(church ? '#efe2c8' : big ? '#c9c6bf' : B.farm ? '#f4ece2' : (riv ? RIVIERA[Math.floor(hb * 997) % RIVIERA.length] : PLASTER[Math.floor(hb * 997) % PLASTER.length])).convertSRGBToLinear(), rc = new T.Color(big ? '#8d8f90' : riv ? ['#b8b2a6', '#c9c3b8', '#a9a49b'][bi % 3] : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
     const quad = (G, a, b, c, d, ua, va, ub, vb, cc) => { // a-b in basso, c-d in alto
       [[a, ua, va], [b, ub, va], [c, ub, vb], [a, ua, va], [c, ub, vb], [d, ua, vb]].forEach(([p, u, v]) => { G.P.push(p[0], p[1], p[2]); G.U.push(u, v); G.C.push(cc.r, cc.g, cc.b); }); };
     const small = !big && !B.farm && !church, gTop = base + 3.3, cc2 = new T.Color();
@@ -465,8 +509,8 @@
       [-1, 1].forEach(s => addBox(Xd, at(0, s * (hw + ov)), ye - 0.06, U, N, o.L + 2 * ov, 0.12, 0.14, new T.Color('#7d5b46')));
       // comignolo
       const wq = hw * 0.25, cy = ridge - wq * pitch + 0.45; cc2.copy(wc).multiplyScalar(0.78);
-      addBox(Xd, at(hl * (bi % 2 ? 0.45 : -0.35), wq), cy, U, N, 0.55, 1.7, 0.55, cc2);
-      addBox(Xd, at(hl * (bi % 2 ? 0.45 : -0.35), wq), cy + 0.9, U, N, 0.8, 0.12, 0.8, new T.Color('#6e6a64')); }
+      if (!riv) addBox(Xd, at(hl * (bi % 2 ? 0.45 : -0.35), wq), cy, U, N, 0.55, 1.7, 0.55, cc2);
+      if (!riv) addBox(Xd, at(hl * (bi % 2 ? 0.45 : -0.35), wq), cy + 0.9, U, N, 0.8, 0.12, 0.8, new T.Color('#6e6a64')); }
   }
   let _wm = null, _rm = null;
   function wallMat() { if (_wm) return _wm; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -663,6 +707,7 @@ let gJob = null;
     while (J.i < J.i1) { const i = J.i; let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
       for (let k = 0; k < 150; k++) { const sd = rnd() < 0.5 ? -1 : 1, u = rnd(), off = ROAD_W / 2 + 0.2 + Math.pow(rnd(), 1.7) * 17;
         const x = RX[i] + dx * u * Ls - dz * sd * off, z = RZ[i] + dz * u * Ls + dx * sd * off;
+        if (urbanAt(x, z)) continue;
         if (townSide(i, sd) && off < ROAD_W / 2 + 2.6) continue;
         const nr = nearRoad(x, z, 8); if (nr && nr.r < ROAD_W / 2 + 0.15) continue;
         if (nearBuilding(x, z, 4) < 1.2) continue; const h = demH(LAT(z), LON(x)); if (h != null && h < 0.3) continue;
@@ -742,7 +787,7 @@ let gJob = null;
     return best; }
   function townSide(i, sd) { const key = i * 2 + (sd > 0 ? 1 : 0); if (townC.has(key)) return townC.get(key);
     const a = Math.max(0, i - 1), b = Math.min(RX.length - 1, i + 1); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    const off = ROAD_W / 2 + 5, v = nearBldPoly(RX[i] - dz * sd * off, RZ[i] + dx * sd * off) < 5; return v; }
+    const off = ROAD_W / 2 + 5, px = RX[i] - dz * sd * off, pz = RZ[i] + dx * sd * off, v = nearBldPoly(px, pz) < 5 || urbanAt(px, pz); return v; }
   // ---------- cartelli di curva (calcolati una volta) ----------
   const SIGNS = [];
   function findCurves() { const dirv = (a, b) => { const dx = RX[b] - RX[a], dz = RZ[b] - RZ[a], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
@@ -1085,7 +1130,7 @@ let gJob = null;
   }
   function pump() { while (building < 3 && queue.length) { const q = queue.shift(), k = q.i + ',' + q.j; if (chunks.has(k) || chunks.has(k + '…')) continue;
       chunks.set(k + '…', { pending: true }); building++;
-      buildChunk(q.i, q.j).catch(e => log('3D: ' + e.message)).finally(() => { chunks.delete(k + '…'); building--; if (!queue.length && building === 0) status(''); }); } }
+      buildChunk(q.i, q.j).catch(e => log('3D: ' + e.message)).finally(() => { chunks.delete(k + '…'); building--; if (vtRedo.has(k)) { vtRedo.delete(k); dropChunk(k); plan(true); } if (!queue.length && building === 0) status(''); }); } }
   let roadIdx = 0;
   function roadAt(d) { // punto e altezza della strada alla distanza d (interpolati)
     const i = Math.max(0, Math.min(RD.length - 2, Math.floor(d / 3))), t = Math.max(0, Math.min(1, (d - RD[i]) / 3));
