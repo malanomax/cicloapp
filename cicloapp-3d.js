@@ -19,6 +19,8 @@
   let lat0, lon0, KX, KZ, e0 = 0, bias = null;
   const RX = [], RZ = [], RY = [], RD = [];   // campioni della strada ogni 3 m
   const DUP = [];                             // 1 = punto di un ripasso appoggiato su un passaggio di prima (niente doppioni)
+  const BR = [];                              // 1 = punto del percorso su un ponte (da OpenFreeMap)
+  const STRIPS = [];                          // bordi erbosi (si rifanno senza i ponti)
   const hash = new Map(), HC = 40;            // celle di 40 m con i campioni vicini
   const hashC = new Map(), HCC = 250;         // celle di 250 m (campioni ogni 30 m) per «vicino al percorso»
   const chunks = new Map(), queue = [];
@@ -65,7 +67,7 @@
     for (const k of [bi - 1, bi]) { if (k < 0 || k + 1 >= RX.length) continue; const ax = RX[k], az = RZ[k], bx = RX[k + 1] - ax, bz = RZ[k + 1] - az, L2 = bx * bx + bz * bz || 1;
       const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)), px = ax + bx * t - x, pz = az + bz * t - z, q = Math.sqrt(px * px + pz * pz);
       if (q < r) { r = q; y = RY[k] + (RY[k + 1] - RY[k]) * t; } }
-    return { r, y };
+    return { r, y, k: bi };
   }
   function nearRoute(x, z, maxR) { const cx = Math.floor(x / HCC), cz = Math.floor(z / HCC), n = Math.ceil(maxR / HCC);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const l = hashC.get((cx + i) + ',' + (cz + j)); if (!l) continue;
@@ -79,6 +81,7 @@
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
+    if (BR[nr.k]) return Math.min(base, flat - 1.5);        // ponte: sotto resta la valle (o il fiume)
     if (nr.r < ROAD_W / 2 + 6) return flat;                 // fascia piatta: copre anche i triangoli del terreno a cavallo della strada
     const t = Math.min(1, (nr.r - ROAD_W / 2 - 6) / 30), s = t * t * (3 - 2 * t);
     return flat + (base - flat) * s;
@@ -136,9 +139,14 @@
   async function vtLoadTile(tx, ty, touched) { const vt = await vtTile(VTZ, tx, ty);
     const near = (P, R) => { for (let i = 0; i < P.length; i += Math.max(1, Math.floor(P.length / 12))) if (nearRoute(P[i][0], P[i][1], R)) return true; return false; };
     const way = (P, tags) => osmElement({ type: 'way', id: ++vtId, geometry: P.map(p => ({ lat: LAT(p[1]), lon: LON(p[0]) })), tags }, touched);
+    // 19/12 sera: chiese dai punti «place_of_worship» di OpenFreeMap (prima solo da Overpass): la casa che contiene il punto diventa chiesa
+    const PW = []; try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); if (f.properties.class !== 'place_of_worship') continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') PW.push([X(g.coordinates[0]), Z(g.coordinates[1])]); } } catch (e) {}
     const B = vt.layers.building; if (B) for (let i = 0; i < B.length; i++) { const f = B.feature(i), rh = f.properties.render_height;
       vtPolys(f, VTZ, tx, ty).forEach(P => { const R = P[0]; if (R.length < 4) return; let cx = 0, cz = 0; R.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R.length; cz /= R.length;
-        if (!nearRoute(cx, cz, 220)) { if (nearRoute(cx, cz, 800)) farAdd(R, cx, cz, rh, touched); return; } const tg = { building: 'yes' }; if (rh && rh !== 5) tg.height = String(rh); way(R, tg); }); }
+        const isCh = PW.length && PW.some(p => Math.abs(p[0] - cx) < 60 && Math.abs(p[1] - cz) < 60 && pip(p[0], p[1], R));
+        if (!nearRoute(cx, cz, 220)) { if (nearRoute(cx, cz, 800)) farAdd(R, cx, cz, isCh ? Math.max(rh || 0, 14) : rh, touched); return; } const tg = { building: isCh ? 'church' : 'yes' }; if (rh && rh !== 5) tg.height = String(rh); way(R, tg); }); }
+    // piazze e zone pedonali (poligoni del livello transportation)
+    try { const TRp = vt.layers.transportation; if (TRp) for (let i = 0; i < TRp.length; i++) { const f = TRp.feature(i); if (f.type !== 3) continue; vtPolys(f, VTZ, tx, ty).forEach(P => { if (P[0].length > 3 && near(P[0], 220)) way(P[0], { highway: 'pedestrian', area: 'yes' }); }); } } catch (e) {}
     const LC = vt.layers.landcover; if (LC) for (let i = 0; i < LC.length; i++) { const f = LC.feature(i), c = f.properties.class, sc = f.properties.subclass;
       const tg = c === 'wood' ? { natural: 'wood' } : sc === 'orchard' ? { landuse: 'orchard' } : sc === 'vineyard' ? { landuse: 'vineyard' } : null; if (!tg) continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 450)) way(P[0], tg); }); }
@@ -244,7 +252,7 @@
   }
   // bordo strada di questo pezzo: paletti ogni 50 m e guardrail dove il terreno scende ripido o nelle curve in collina
   function roadside(ch, x0, z0) {
-    const idx = []; for (let i = 0; i < RX.length; i++) if (!DUP[i] && RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
+    const idx = []; for (let i = 0; i < RX.length; i++) if (!DUP[i] && !BR[i] && RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
     if (!idx.length) return;
     const posts = [], rails = [], w = ROAD_W / 2;
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
@@ -605,7 +613,7 @@
       gmat.onBeforeCompile = s => { s.uniforms.uAlt = SNOW; s.uniforms.dTex = { value: detailTex() }; s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         s.fragmentShader = 'uniform float uAlt; uniform sampler2D dTex; varying vec3 vWp;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float n1 = texture2D(dTex, vWp.xz * 0.31).r, n2 = texture2D(dTex, vWp.xz * 0.05).g; float sn = smoothstep(1950.0, 2550.0, vWp.y + uAlt + (n2 - 0.5) * 260.0) * (0.55 + 0.45 * smoothstep(0.05, 0.7, vUv.x)) * smoothstep(0.25, 0.55, n1 + 0.35);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.99) * (0.8 + 0.2 * n1), clamp(sn * 1.3, 0.0, 0.97)); }'); };
       gmat.customProgramCacheKey = () => 'bordoNeve';
-      const gm = new T.Mesh(g, gmat); gm.frustumCulled = false; gm.receiveShadow = true; sc.add(gm); });
+      const gm = new T.Mesh(g, gmat); gm.frustumCulled = false; gm.receiveShadow = true; sc.add(gm); STRIPS.push(g); });
   }
 
   function normalFrom(c, k) { const w = c.width, h = c.height, s = c.getContext('2d').getImageData(0, 0, w, h).data, o = document.createElement('canvas'); o.width = w; o.height = h; const og = o.getContext('2d'), im = og.createImageData(w, h), d = im.data;
@@ -712,7 +720,7 @@ let gJob = null;
   function grassJob(p) { const i0 = p * GP, i1 = Math.min(RX.length - 1, i0 + GP); if (i0 >= RX.length - 1) return null; let seed = p * 7919 + 13; return { p, i: i0, i1, L: [], rnd: () => (seed = seed * 16807 % 2147483647) / 2147483647 }; }
   // l'erba di un tratto si costruisce a pezzetti (al massimo ~2,5 ms per fotogramma), così non scatta
   function grassStep(J, budget) { const t0 = performance.now(), rnd = J.rnd, L = J.L;
-    while (J.i < J.i1) { const i = J.i; if (DUP[i]) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
+    while (J.i < J.i1) { const i = J.i; if (DUP[i] || BR[i]) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
       for (let k = 0; k < 150; k++) { const sd = rnd() < 0.5 ? -1 : 1, u = rnd(), off = ROAD_W / 2 + 0.2 + Math.pow(rnd(), 1.7) * 17;
         const x = RX[i] + dx * u * Ls - dz * sd * off, z = RZ[i] + dz * u * Ls + dx * sd * off;
         if (urbanAt(x, z)) continue;
@@ -828,7 +836,7 @@ let gJob = null;
     if (!idx.length) return; const S = shared(), w = ROAD_W / 2, add = o => { ch.grp.add(o); ch.figoObjs.push(o); };
     const walk = [], lamps = [], bushes = [], fposts = [], rails = [];
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
-    idx.forEach(i => { if (DUP[i]) return; const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
+    idx.forEach(i => { if (DUP[i] || BR[i]) return; const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)];
         if (townSide(i, sd)) {
           if (i + 1 < RX.length && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3) && !onSide(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 1.0)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w, RZ[i + 1] + mz * sd * w], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w + 1.8), RZ[i + 1] + mz * sd * (w + 1.8)];
@@ -999,7 +1007,7 @@ let gJob = null;
             if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.55 }); }
           if (i % 7 === 0) { const p = P(w + 2.9, 0.5); if (free(p[0], p[1], 1.5)) flags.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 2.9, p[0], p[1]), p[1], Math.atan2(-dz, dx), i]); }
           return; }
-        if (DUP[i]) return;
+        if (DUP[i] || BR[i]) return;
         if (town) { // paese: gruppetti sul marciapiede
           if (hsh(i * 2.3 + sd * 5.7) < 0.2) { const nG = 1 + Math.floor(hsh(i * 4.1 + sd) * 3); for (let u = 0; u < nG; u++) { const off = w + 0.9 + hsh(i * 9 + u) * 0.6, p = P(off, u * 0.55);
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
@@ -1107,13 +1115,65 @@ let gJob = null;
       const ry = y1 + (riv || B.h > 14 ? 0.05 : 0.6); tri.forEach(t => t.forEach(i => { P.push(pts[i][0], ry, pts[i][1]); C.push(rc.r, rc.g, rc.b); })); }
     if (!P.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
     const ms = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); ms.receiveShadow = true; ch.grp.add(ms); ch.decoObjs.push(ms); }
+  // ---------- PONTI (19/12/2026 sera): dove il percorso passa su un ponte di OpenStreetMap: impalcato, parapetti, ringhiere e piloni fino alla valle vera ----------
+  const BRG = { grp: null, t: 0 };
+  function brMark(lines) { const w = ROAD_W / 2; let n = 0;
+    for (const Ln of lines) for (let k = 0; k + 1 < Ln.length; k++) { const ax = X(Ln[k][0]), az = Z(Ln[k][1]), bx = X(Ln[k + 1][0]), bz = Z(Ln[k + 1][1]), L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L;
+      for (let t = 0; t <= L; t += 2) { const x = ax + ux * t, z = az + uz * t, i = segNearIdx(x, z, w + 5); if (i < 0) continue; const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) < 0.8) continue;
+        if (!BR[i]) { BR[i] = 1; n++; } } }
+    if (n) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); } }
+  function baseY(x, z) { const h = demH(LAT(z), LON(x)); return h == null ? null : h - (bias || 0) - e0; }
+  function brBuild() { if (!sc) return; const N = RX.length;
+    // buchi di 1-2 punti chiusi, ponticelli sotto i 12 m tolti
+    for (let i = 1; i < N - 2; i++) if (!BR[i] && BR[i - 1] && (BR[i + 1] || BR[i + 2])) BR[i] = 1;
+    const runs = []; for (let i = 0; i < N; i++) { if (!BR[i]) continue; let j = i; while (j + 1 < N && BR[j + 1]) j++; if ((j - i) * 3 < 12) { for (let k = i; k <= j; k++) BR[k] = 0; } else runs.push([i, j]); i = j; }
+    // bordi erbosi rifatti senza i ponti
+    STRIPS.forEach(g => { const gi = []; for (let i = 0; i < N - 1; i++) if (!(DUP[i] && DUP[i + 1]) && !BR[i] && !BR[i + 1]) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } g.setIndex(gi); });
+    if (BRG.grp) { sc.remove(BRG.grp); BRG.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } const G = new T.Group(); BRG.grp = G;
+    const mC = new T.MeshLambertMaterial({ color: 0xb9b6ae }), mS = new T.MeshLambertMaterial({ color: 0x8a959c }), mR = new T.MeshPhongMaterial({ color: 0x5e6a72, specular: 0x666666, shininess: 30 });
+    const w = ROAD_W / 2, P = { c: [], s: [], r: [] }, quad = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const box = (A, cx, cy, cz, sx, sy, sz, yaw) => { const co = Math.cos(yaw), si = Math.sin(yaw), V = [];
+      for (const [u, v, h] of [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { const lx = u * sx / 2, lz = v * sz / 2; V.push([cx + lx * co + lz * si, cy + h * sy / 2, cz - lx * si + lz * co]); }
+      [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7], [3, 2, 1, 0]].forEach(f => quad(A, V[f[0]], V[f[1]], V[f[2]], V[f[3]])); };
+    let nb = 0;
+    runs.forEach(([a, b]) => { nb++; const a0 = Math.max(0, a - 1), b0 = Math.min(N - 1, b + 1);
+      for (let i = a0; i < b0; i++) { const [dx, dz] = segDir(i), [ex, ez] = segDir(i + 1), n0 = [-dz, dx], n1 = [-ez, ex], y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04;
+        [-1, 1].forEach(sd => { const p = o => [RX[i] + n0[0] * sd * o, RZ[i] + n0[1] * sd * o], q = o => [RX[i + 1] + n1[0] * sd * o, RZ[i + 1] + n1[1] * sd * o];
+          const A0 = p(w), A1 = p(w + 0.55), B0 = q(w), B1 = q(w + 0.55);
+          // cordolo in cemento (sopra e fuori) e trave laterale sotto l'impalcato
+          quad(P.c, [A0[0], y0 + 0.35, A0[1]], [B0[0], y1 + 0.35, B0[1]], [B1[0], y1 + 0.35, B1[1]], [A1[0], y0 + 0.35, A1[1]]);
+          quad(P.c, [A0[0], y0 - 0.02, A0[1]], [B0[0], y1 - 0.02, B0[1]], [B0[0], y1 + 0.35, B0[1]], [A0[0], y0 + 0.35, A0[1]]);
+          quad(P.c, [A1[0], y0 - 1.5, A1[1]], [B1[0], y1 - 1.5, B1[1]], [B1[0], y1 + 0.35, B1[1]], [A1[0], y0 + 0.35, A1[1]]);
+          // ringhiera: corrimano e montanti
+          const R0 = p(w + 0.35), R1 = q(w + 0.35); quad(P.r, [R0[0], y0 + 1.12, R0[1]], [R1[0], y1 + 1.12, R1[1]], [R1[0], y1 + 1.2, R1[1]], [R0[0], y0 + 1.2, R0[1]]);
+          quad(P.r, [R0[0], y0 + 0.7, R0[1]], [R1[0], y1 + 0.7, R1[1]], [R1[0], y1 + 0.75, R1[1]], [R0[0], y0 + 0.75, R0[1]]);
+          if (i % 1 === 0) box(P.r, R0[0], y0 + 0.77, R0[1], 0.07, 0.85, 0.07, 0); });
+        // sotto dell'impalcato
+        const L0 = [RX[i] - n0[0] * (w + 0.55), RZ[i] - n0[1] * (w + 0.55)], L1 = [RX[i + 1] - n1[0] * (w + 0.55), RZ[i + 1] - n1[1] * (w + 0.55)], Q0 = [RX[i] + n0[0] * (w + 0.55), RZ[i] + n0[1] * (w + 0.55)], Q1 = [RX[i + 1] + n1[0] * (w + 0.55), RZ[i + 1] + n1[1] * (w + 0.55)];
+        quad(P.c, [L0[0], y0 - 1.5, L0[1]], [Q0[0], y0 - 1.5, Q0[1]], [Q1[0], y1 - 1.5, Q1[1]], [L1[0], y1 - 1.5, L1[1]]);
+        quad(P.c, [L0[0], y0 - 0.02, L0[1]], [L1[0], y1 - 0.02, L1[1]], [Q1[0], y1 - 0.02, Q1[1]], [Q0[0], y0 - 0.02, Q0[1]]); }
+      // piloni ogni ~30 m (non alle teste), a coppie
+      const len = (b - a) * 3, np = Math.max(0, Math.round(len / 30) - 1);
+      for (let k = 1; k <= np; k++) { const i = a + Math.round((b - a) * k / (np + 1)), [dx, dz] = segDir(i), yaw = Math.atan2(dx, dz), top = RY[i] - 1.5;
+        [-1, 1].forEach(sd => { const x = RX[i] - dz * sd * (w - 0.6), z = RZ[i] + dx * sd * (w - 0.6), by = baseY(x, z), bot = Math.min(top - 1, by == null ? top - 8 : by - 1.5);
+          if (top - bot > 0.5) box(P.s, x, (top + bot) / 2, z, 1.1, top - bot, 1.1, yaw); });
+        box(P.s, RX[i], top - 0.45, RZ[i], ROAD_W + 1.6, 0.9, 1.4, Math.atan2(dx, dz)); } });
+    [[P.c, mC], [P.s, mS], [P.r, mR]].forEach(([A, m]) => { if (!A.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); g.computeVertexNormals();
+      const ms = new T.Mesh(g, m); m.side = T.DoubleSide; ms.castShadow = ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
+    sc.add(G);
+    // pezzi di terreno sotto i ponti rifatti con la valle vera
+    const ks = new Set(); runs.forEach(([a, b]) => { for (let i = a; i <= b; i += 3) for (const [ox, oz] of [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]]) ks.add(Math.floor((RX[i] + ox) / CH) + ',' + Math.floor((RZ[i] + oz) / CH)); });
+    let rf = 0; ks.forEach(k => { const ch = chunks.get(k); if (ch && !ch.pending) { dropChunk(k); rf++; } }); if (rf) plan(true);
+    if (nb) log('3D: ' + nb + ' ponti sul percorso'); }
   // ---------- STRADE LATERALI (19/12/2026 sera): le altre strade da OpenFreeMap (livello transportation), fino a 300 m dal percorso ----------
   // non si pedalano: asfalto (o sterrato) appoggiato sul terreno, sotto la strada del percorso agli incroci; marciapiedi e arredo si interrompono dove entrano
   const SRW = { motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6, minor: 5, service: 3.5, track: 3, path: 1.6 };
   const SR = { byCh: new Map(), cell: new Map() };
   function srAddTile(vt, tx, ty, touched) { const TR = vt.layers.transportation; if (!TR) return; const w = ROAD_W / 2;
-    for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties, hw0 = SRW[pr.class]; if (!hw0) continue; if (pr.brunnel === 'tunnel' || pr.brunnel === 'bridge') continue;
+    for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties, hw0 = SRW[pr.class]; if (!hw0) continue; if (pr.brunnel === 'tunnel') continue;
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+      if (pr.brunnel === 'bridge') { if (pr.class !== 'path') brMark(lines); continue; }
       const hw = hw0 / 2, kind = pr.class === 'track' ? 1 : pr.class === 'path' ? 2 : 0;
       for (const Ln of lines) for (let k = 0; k + 1 < Ln.length; k++) { const ax = X(Ln[k][0]), az = Z(Ln[k][1]), bx = X(Ln[k + 1][0]), bz = Z(Ln[k + 1][1]), L = Math.hypot(bx - ax, bz - az); if (L < 0.2) continue;
         const ux = (bx - ax) / L, uz = (bz - az) / L, np = Math.ceil(L / 4);
