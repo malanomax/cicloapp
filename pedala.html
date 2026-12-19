@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0905';
+var CICLOAPP_BUILD='2026-12-19-0915';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -95,6 +95,18 @@ button.go:hover,.strava-btn:hover{animation:none}
 @media (prefers-reduced-motion:reduce){button,button::after,.item,.item::before,.item::after,.strava-btn svg{animation:none!important;transition:none!important}}
 </style>
 <script>/* Pedala pulsa solo da fermo */(function(){function f(){var b=document.getElementById('play');if(!b)return;var s=function(){b.classList.toggle('corre',/pausa/i.test(b.textContent));};s();new MutationObserver(s).observe(b,{childList:true,characterData:true,subtree:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f();})();</script>
+<style>
+/* 19/12: bottoni in alto piu' 3D */
+#ctl button{background-image:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.08) 45%,rgba(0,0,0,.12) 55%,rgba(0,0,0,.32) 100%)!important;border:1px solid rgba(255,255,255,.3)!important;border-bottom:1px solid rgba(0,0,0,.8)!important;border-radius:9px;box-shadow:0 5px 0 #0b0d0d,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25)!important;transform:translateY(-2px);transition:transform .08s,box-shadow .08s,filter .15s}
+#ctl button:not(.go):not(.erg):not([aria-pressed=true]){background-color:#2a3030}
+#ctl button.go{box-shadow:0 5px 0 #8a1a08,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.5),0 0 14px rgba(255,70,30,.35)!important}
+#ctl button.erg{box-shadow:0 5px 0 #7d0f14,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.45)!important}
+#ctl .w button{border-radius:7px}
+#ctl button:hover{filter:brightness(1.12)}
+#ctl button:active{transform:translateY(3px)!important;box-shadow:0 0 0 #0b0d0d,0 2px 5px rgba(0,0,0,.4),inset 0 2px 5px rgba(0,0,0,.4)!important}
+.lg{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;margin-right:8px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+.lg svg{width:15px;height:15px;fill:#fff}.lg.st{background:#fc4c02}
+</style>
 </head>
 <body>
 <style>
@@ -1139,7 +1151,7 @@ function asTxt(html){const a=[];
 function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
   $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}${r.aiu&&r.aiu.size?` <small style="color:#ffc400">${[...r.aiu].join(' · ')}</small>`:''}</span></div>`).join('')}</div>`:''}
-  <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02">Salva su Strava</button>':''}</div>
+  <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02"><span class="lg st"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg></span>Salva su Strava</button>':''}</div>
   <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
   $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});
   $('finHome').addEventListener('click',()=>{location.href=ELENCO;});

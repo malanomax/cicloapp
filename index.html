@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-0900';
+var CICLOAPP_BUILD='2026-12-19-0915';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -342,6 +342,18 @@ button.go:hover,.strava-btn:hover{animation:none}
 #list{padding:12px 8px 24px!important;margin-top:-10px}
 @media (prefers-reduced-motion:reduce){button,button::after,.item,.item::before,.item::after,.strava-btn svg{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* 19/12: loghi Strava/Intervals e bottoni 3D nel pannello utente */
+.lg{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;margin-right:8px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.5)}
+.lg svg{width:16px;height:16px;fill:#fff}
+.lg.st{background:#fc4c02}.lg.iv{background:#e0004d}
+.icuBtn .lg.iv{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+#icuBox .icuL{display:inline-flex;align-items:center}
+#athPop button:not(.esci),#who{background-image:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.07) 45%,rgba(0,0,0,.1) 55%,rgba(0,0,0,.3) 100%);border:1px solid rgba(255,255,255,.28);border-bottom-color:rgba(0,0,0,.8);border-radius:9px;box-shadow:0 5px 0 #0b0d0d,0 8px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.42);transition:transform .08s,box-shadow .08s,filter .15s}
+#athPop button.ghost{background-color:#272d2d}
+#athPop button:not(.esci):hover,#who:hover{filter:brightness(1.12)}
+#athPop button:not(.esci):active,#who:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.4),inset 0 2px 4px rgba(0,0,0,.35)}
+</style>
 </head>
 <body>
 <section id="intro" aria-label="Schermata iniziale">
@@ -517,7 +529,7 @@ function trackStats(T){const e=smoothEle(T);let g=0,mx=0;for(let i=1;i<T.length;
  $('bici').addEventListener('change',e=>{const v=Math.max(5,Math.min(25,+e.target.value||8));e.target.value=v;try{localStorage.setItem('rulli.bici',v)}catch(_){}});})();
 
 // ---------- Strava: stato e collegamento ----------
-const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg>';
+const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg>';const IV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h4.5l2.2-5 3.3 10 3.2-13 2.3 8H22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';const SVB='<span class="lg st">'+SV+'</span>';const IVB='<span class="lg iv">'+IV+'</span>';
 // Zone di potenza (stesse soglie della pedalata) e di frequenza cardiaca (da Strava, oppure stimate dalla FC max)
 const PZ=[['Z1','Recupero',0,0.55,'#9aa3a8'],['Z2','Resistenza',0.55,0.75,'#3f8cff'],['Z3','Medio',0.75,0.9,'#3ccf6b'],['Z4','Soglia',0.9,1.05,'#ffd23f'],['Z5','VO2max',1.05,1.2,'#ff8a3d'],['Z6','Anaerobico',1.2,0,'#ff4d4d']];
 const HZ=[['Z1','Recupero','#9aa3a8'],['Z2','Aerobico','#3f8cff'],['Z3','Medio','#3ccf6b'],['Z4','Soglia','#ff8a3d'],['Z5','Massimale','#ff3b3b']];
@@ -544,7 +556,7 @@ function drawChip(){drawZones();const a=CicloStrava.atleta(),pf=ls.get('cicloapp
 function drawStrava(busy){
   const a=CicloStrava.atleta(),on=!!CicloStrava.stato();
   if(on){const nome=a?esc(((a.firstname||'')+' '+(a.lastname||'')).trim()):'atleta';
-    $('stBox').innerHTML=`<p>Strava collegato: <b style="color:#fff">${nome}</b></p><div class="row"><button type="button" id="stReload" class="ghost" style="flex:1">Aggiorna elenco</button><button type="button" id="stOff" class="ghost">Scollega Strava</button></div>`;
+    $('stBox').innerHTML=`<p>Strava collegato: <b style="color:#fff">${nome}</b></p><div class="row"><button type="button" id="stReload" class="ghost" style="flex:1">${SVB}Aggiorna elenco</button><button type="button" id="stOff" class="ghost">${SVB}Scollega Strava</button></div>`;
     $('stOff').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}$('atSrc').textContent='';cache.att=null;cache.per=null;drawStrava();render();toast('Strava scollegato da questo browser.');};
     $('stReload').onclick=()=>{cache.att=null;cache.per=null;for(const k in yearCache)delete yearCache[k];for(const k in rangeCache)delete rangeCache[k];attAll=null;$('athPop').hidden=true;load();leggiProfilo();};
   }else{
@@ -562,10 +574,10 @@ document.addEventListener('click',e=>{const p=$('athPop');if(!p.hidden&&!p.conta
 let WKS=null,WKERR='';
 const durTxt=s=>{s=Math.round(s/60);return s>=60?Math.floor(s/60)+'h'+String(s%60).padStart(2,'0'):s+'′';};
 function drawIcu(busy){const b=$('icuBox');if(!b||!window.CicloICU)return;const c=CicloICU.conn();if(!busy)setTimeout(drawChip,0);
-  if(c){b.innerHTML=`<div class="icuH"><span class="icuL">Intervals.icu</span><span class="icuOk">● collegato</span></div><p>Atleta: <b style="color:#fff">${esc(c.nome)}</b>${c.ftp?` · FTP <b style="color:#fff">${c.ftp} W</b> <span class="note">(per i watt degli allenamenti)</span>`:''}</p><div class="row"><button type="button" id="icuRe" class="ghost" style="flex:1">Aggiorna</button><button type="button" id="icuOff" class="ghost">Scollega Intervals</button></div>`;
+  if(c){b.innerHTML=`<div class="icuH"><span class="icuL">${IVB}Intervals.icu</span><span class="icuOk">● collegato</span></div><p>Atleta: <b style="color:#fff">${esc(c.nome)}</b>${c.ftp?` · FTP <b style="color:#fff">${c.ftp} W</b> <span class="note">(per i watt degli allenamenti)</span>`:''}</p><div class="row"><button type="button" id="icuRe" class="ghost" style="flex:1">${IVB}Aggiorna</button><button type="button" id="icuOff" class="ghost">${IVB}Scollega Intervals</button></div>`;
     $('icuOff').onclick=e=>{e.stopPropagation();CicloICU.scollega();WKS=null;drawIcu();wkDraw();toast('Intervals scollegato da questo browser.');};
     $('icuRe').onclick=async e=>{e.stopPropagation();try{await CicloICU.aggiornaFtp();WKS=null;drawIcu();await wkLoad();toast('Intervals aggiornato ✔');}catch(e){toast('Intervals: '+esc(e.message));}};}
-  else{b.innerHTML=`<div class="icuH"><span class="icuL">Intervals.icu</span><span class="icuNo">non collegato</span></div><p class="note">Per fare gli allenamenti in ERG: su intervals.icu → Settings → Developer Settings copia la <b>API Key</b> e l’ID atleta (quello che inizia con «i»). Restano solo in questo browser.</p><div class="row"><label class="s" style="flex:2 1 160px">API Key<input id="icuKey" type="password" autocomplete="off" spellcheck="false"></label><label class="s">ID atleta<input id="icuId" placeholder="i123456" autocomplete="off" spellcheck="false"></label></div><button type="button" id="icuOn" class="icuBtn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> Collego…':'Collega Intervals'}</button><p id="icuMsg" class="note"></p>`;
+  else{b.innerHTML=`<div class="icuH"><span class="icuL">${IVB}Intervals.icu</span><span class="icuNo">non collegato</span></div><p class="note">Per fare gli allenamenti in ERG: su intervals.icu → Settings → Developer Settings copia la <b>API Key</b> e l’ID atleta (quello che inizia con «i»). Restano solo in questo browser.</p><div class="row"><label class="s" style="flex:2 1 160px">API Key<input id="icuKey" type="password" autocomplete="off" spellcheck="false"></label><label class="s">ID atleta<input id="icuId" placeholder="i123456" autocomplete="off" spellcheck="false"></label></div><button type="button" id="icuOn" class="icuBtn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> Collego…':IVB+'Collega Intervals'}</button><p id="icuMsg" class="note"></p>`;
     $('icuOn').onclick=async e=>{e.stopPropagation();const k=$('icuKey').value,i=$('icuId').value;drawIcu(true);
       try{const c=await CicloICU.collega(k,i);toast('Intervals collegato ✔ '+esc(c.nome));WKS=null;drawIcu();wkLoad();}
       catch(e){drawIcu();$('icuKey').value=k;$('icuId').value=i;$('icuMsg').textContent='Non riuscito: '+e.message;}};}}
