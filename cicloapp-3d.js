@@ -239,7 +239,7 @@
     const P = el.geometry.map(g => [X(g.lon), Z(g.lat)]), tg = el.tags || {};
     if (tg.building) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       const lv = parseFloat(tg['building:levels']) || (tg.building === 'garage' || tg.building === 'shed' || tg.building === 'roof' ? 1 : 2), h = parseFloat(tg.height) || lv * 3 + 0.5;
-      bucket(cx, cz).bld.push({ P, cx, cz, h, farm: /farm|barn|shed|greenhouse|agricultural/.test(tg.building) });
+      const _ch = /^(church|chapel|cathedral)$/.test(tg.building) || tg.amenity === 'place_of_worship'; bucket(cx, cz).bld.push({ P, cx, cz, h: _ch ? Math.max(h, 11) : h, lv: parseFloat(tg['building:levels']) || 0, ty: _ch ? 'church' : tg.building, farm: !_ch && /farm|barn|shed|greenhouse|agricultural/.test(tg.building) });
       { let rr = 0; P.forEach(p => { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cz)); }); const hk = Math.floor(cx / 50) + ',' + Math.floor(cz / 50); let l = bldHash.get(hk); if (!l) bldHash.set(hk, l = []); l.push([cx, cz, rr, P]); } touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
     if (tg.natural === 'water' || tg.waterway === 'riverbank') { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       bucket(cx, cz).lakes = (bucket(cx, cz).lakes || []).concat([{ P }]); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
@@ -294,9 +294,9 @@
       const uv = []; for (let i = 0; i < P.length; i += 3) uv.push(P[i] / 12, P[i + 2] / 12); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       const w = new T.Mesh(g, waterMat()); w.receiveShadow = true; ch.grp.add(w); ch.decoObjs.push(w); });
     if (b.bld.length) {
-      const W = { P: [], U: [], C: [] }, R = { P: [], U: [], C: [] }, Gd = { P: [], U: [], C: [] }, Xd = { P: [], U: [], C: [] }, col = new T.Color();
-      b.bld.forEach((B, bi) => houseGeo(B, bi, W, R, col, Gd, Xd));
-      [[W, wallMat()], [R, roofMat()], [Gd, groundMat()], [Xd, detailMat()]].forEach(([G, m]) => { if (!G.P.length) return; const g = new T.BufferGeometry();
+      const W = { P: [], U: [], C: [] }, WS = [0, 1, 2, 3, 4, 5].map(() => ({ P: [], U: [], C: [] })), GS = [0, 1, 2].map(() => ({ P: [], U: [], C: [] })), R = { P: [], U: [], C: [] }, Gd = { P: [], U: [], C: [] }, Xd = { P: [], U: [], C: [] }, col = new T.Color();
+      b.bld.forEach((B, bi) => houseGeo(B, bi, W, R, col, Gd, Xd, WS, GS));
+      [[W, wallMat()], ...WS.map((G, k) => [G, wallMatS(k)]), ...GS.map((G, k) => [G, shopMat(k)]), [R, roofMat()], [Gd, groundMat()], [Xd, detailMat()]].forEach(([G, m]) => { if (!G.P.length) return; const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); g.computeVertexNormals();
         const ms = new T.Mesh(g, m); ms.castShadow = ms.receiveShadow = true; ch.grp.add(ms); ch.decoObjs.push(ms); });
     }
@@ -309,36 +309,44 @@
     if (best.Wd > best.L) { best.ang += Math.PI / 2; [best.L, best.Wd] = [best.Wd, best.L]; const u = best.u; best.u = -best.w; best.w = u; }
     const co = Math.cos(best.ang), si = Math.sin(best.ang); best.cx = best.u * co - best.w * si; best.cz = best.u * si + best.w * co; return best; }
   const PLASTER = ['#e9d3a6', '#f2e3c4', '#e6b98d', '#d9a27a', '#efcfb6', '#e8c36e', '#f4efe3', '#d8bd96', '#c98f6b', '#e3d6b0', '#f0c98a', '#bfa48a'];
-  function houseGeo(B, bi, W, R, col, Gd, Xd) {
+  function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) {
     const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
     const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
-    const big = o.ar > 700, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
+    const church = B.ty === 'church', big = o.ar > 700 && !church, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
+    const hb = hsh(B.cx * 0.137 + B.cz * 0.713), condo = !church && !big && (B.lv >= 4 || B.ty === 'apartments'), sty = church ? 5 : B.farm ? 4 : condo ? 3 : hb < 0.4 ? 0 : hb < 0.68 ? 1 : 2;
+    const W = WS && !big ? WS[sty] : W0, nR = nearRoad(o.cx, o.cz, 25), Gd = WS && !church && !B.farm && !big && !condo && nR && nR.r < 16 && hsh(hb * 31) < 0.3 ? GS[Math.floor(hsh(hb * 5) * 3)] : Gd0, wsp = condo ? 3.2 : church ? 4.5 : 2.6 + hsh(hb * 7) * 1.0;
     const at = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co];
     const cs = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
     // niente case sopra la strada (OSM a volte le disegna a cavallo del bordo)
     if ([...cs, [o.cx, o.cz]].some(c => { const nr = nearRoad(c[0], c[1], 8); return nr && nr.r < ROAD_W / 2 + 0.3; })) return;
     const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5) * (B.h === 6.5 ? [0.62, 1, 1.25, 0.85, 1.5, 1, 0.75][bi % 7] : 1), top = base + 0.3 + hW;
-    const pitch = big ? 0.12 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
-    const wc = new T.Color(big || B.farm ? (B.farm ? '#cdb795' : '#c9c6bf') : PLASTER[bi % PLASTER.length]), rc = new T.Color(big ? '#8d8f90' : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
+    const pitch = big ? 0.12 : condo ? 0.28 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
+    const wc = new T.Color(church ? '#efe2c8' : big ? '#c9c6bf' : B.farm ? '#f4ece2' : PLASTER[Math.floor(hb * 997) % PLASTER.length]), rc = new T.Color(big ? '#8d8f90' : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
     const quad = (G, a, b, c, d, ua, va, ub, vb, cc) => { // a-b in basso, c-d in alto
       [[a, ua, va], [b, ub, va], [c, ub, vb], [a, ua, va], [c, ub, vb], [d, ua, vb]].forEach(([p, u, v]) => { G.P.push(p[0], p[1], p[2]); G.U.push(u, v); G.C.push(cc.r, cc.g, cc.b); }); };
-    const small = !big && !B.farm, gTop = base + 3.3, cc2 = new T.Color();
+    const small = !big && !B.farm && !church, gTop = base + 3.3, cc2 = new T.Color();
     // muri: piano terra con portone e finestra con inferriata, sopra una finestra ogni 3 m e un piano ogni 2,9 m
-    for (let i = 0; i < 4; i++) { const p = cs[i], q = cs[(i + 1) % 4], len = Math.hypot(q[0] - p[0], q[1] - p[1]), nb = Math.max(1, Math.round(len / 3)); col.copy(wc).multiplyScalar(0.86 + 0.14 * Math.abs(Math.cos(Math.atan2(q[1] - p[1], q[0] - p[0]) - 0.8)));
+    for (let i = 0; i < 4; i++) { const p = cs[i], q = cs[(i + 1) % 4], len = Math.hypot(q[0] - p[0], q[1] - p[1]), nb = Math.max(1, Math.round(len / wsp)); col.copy(wc).multiplyScalar(0.86 + 0.14 * Math.abs(Math.cos(Math.atan2(q[1] - p[1], q[0] - p[0]) - 0.8)));
       if (small && top - gTop > 0.6) { quad(Gd, [p[0], base, p[1]], [q[0], base, q[1]], [q[0], gTop, q[1]], [p[0], gTop, p[1]], 0, 0, nb / 2, 1, col);
         quad(W, [p[0], gTop, p[1]], [q[0], gTop, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0, 0, nb, (top - gTop) / 2.9, col); }
       else if (small) quad(Gd, [p[0], base, p[1]], [q[0], base, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0, 0, nb / 2, (top - base) / 3.3, col);
-      else quad(W, [p[0], base, p[1]], [q[0], base, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0, 0, nb, hW / 2.9, col);
+      else quad(W, [p[0], base, p[1]], [q[0], base, q[1]], [q[0], top, q[1]], [p[0], top, p[1]], 0, 0, nb, church ? 1 : hW / 2.9, col);
       // balconi sui lati lunghi, a finestre alterne, su ogni piano sopra il terreno
       const floors = Math.floor((top - gTop) / 2.9 + 0.2);
-      if (small && Xd && (i === 0 || i === 2) && floors > 0 && bi % 3 !== 0) { const u = [(q[0] - p[0]) / len, (q[1] - p[1]) / len]; let n = [-u[1], u[0]]; const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (n[0] * (mx - o.cx) + n[1] * (mz - o.cz) < 0) n = [-n[0], -n[1]];
+      if (small && Xd && (i === 0 || i === 2) && floors > 0 && (condo || bi % 3 !== 0)) { const u = [(q[0] - p[0]) / len, (q[1] - p[1]) / len]; let n = [-u[1], u[0]]; const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (n[0] * (mx - o.cx) + n[1] * (mz - o.cz) < 0) n = [-n[0], -n[1]];
         cc2.copy(wc).multiplyScalar(0.8); const iron = new T.Color('#2b2b2b');
-        for (let f = 0; f < floors; f++) for (let k = 1; k < nb; k += 2) { const t = (k + 0.5) / nb, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = gTop + f * 2.9 + 0.06;
+        for (let f = 0; f < floors; f++) for (let k = condo ? 0 : 1; k < nb; k += condo ? 1 : 2) { const t = (k + 0.5) / nb, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], y = gTop + f * 2.9 + 0.06;
           addBox(Xd, [c[0] + n[0] * 0.45, c[1] + n[1] * 0.45], y, u, n, 1.7, 0.12, 0.9, cc2);
           addBox(Xd, [c[0] + n[0] * 0.88, c[1] + n[1] * 0.88], y + 0.95, u, n, 1.7, 0.05, 0.05, iron);
           for (let b = -0.8; b <= 0.81; b += 0.2) addBox(Xd, [c[0] + n[0] * 0.88 + u[0] * b, c[1] + n[1] * 0.88 + u[1] * b], y + 0.5, u, n, 0.03, 0.9, 0.03, iron);
           [-0.83, 0.83].forEach(b => addBox(Xd, [c[0] + n[0] * 0.45 + u[0] * b, c[1] + n[1] * 0.45 + u[1] * b], y + 0.95, u, n, 0.05, 0.05, 0.9, iron)); } }
     }
+    if (church && Xd) { const s = Math.min(4.6, Math.max(3, hw * 1.1)), U = [co, si], N = [-si, co], c = at(hl - s / 2 - 0.2, hw + s / 2 - 0.4), th = top + 9 + hsh(hb * 3) * 6, cc = new T.Color().copy(wc).multiplyScalar(0.92), dk = new T.Color('#2a2622');
+      addBox(Xd, c, base + (th - base) / 2, U, N, s, th - base, s, cc);
+      [[U, N], [N, U]].forEach(([a, b]) => [-1, 1].forEach(sg => addBox(Xd, [c[0] + b[0] * sg * s / 2, c[1] + b[1] * sg * s / 2], th - 2.2, a, b, s * 0.45, 2.2, 0.14, dk)));
+      addBox(Xd, c, th + 0.15, U, N, s + 0.4, 0.3, s + 0.4, cc);
+      const ap = [c[0], th + 0.3 + s * 0.9, c[1]], q4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [c[0] + U[0] * a * s / 2 + N[0] * b * s / 2, th + 0.3, c[1] + U[1] * a * s / 2 + N[1] * b * s / 2]);
+      col.copy(rc); for (let k = 0; k < 4; k++) { const p = q4[k], q = q4[(k + 1) % 4]; R.P.push(p[0], p[1], p[2], q[0], q[1], q[2], ap[0], ap[1], ap[2]); R.U.push(0, 0, 1, 0, 0.5, 1); R.C.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b); } }
     // timpani sui lati corti
     [[cs[3], cs[0]], [cs[1], cs[2]]].forEach(([p, q]) => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; col.copy(wc).multiplyScalar(0.9);
       [[p, 0, 0], [q, 1, 0], [m, 0.5, hw * pitch / 2.9]].forEach(([c, u, v], k) => { const y = k < 2 ? top : ridge; W.P.push(c[0], y, c[1]); W.U.push(0.05, 0.5); W.C.push(col.r, col.g, col.b); }); });
@@ -364,6 +372,38 @@
     g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 120, 128, 8);                            // zoccolo/marcapiano
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
     return _wm = new T.MeshLambertMaterial({ map: t, vertexColors: true, side: T.DoubleSide }); }
+  // ---------- facciate diverse (19/12/2026): 0 persiane verdi, 1 persiane marroni, 2 cornici in pietra, 3 condominio, 4 mattoni (cascine), 5 chiesa ----------
+  const _wms = [];
+  function wallMatS(k) { if (_wms[k]) return _wms[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const noise = (n, a, b) => { for (let i = 0; i < n; i++) { const v = a + Math.random() * (b - a) | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); } };
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    if (k === 4) { g.fillStyle = '#a4553a'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 8) for (let x = (y / 8 % 2) * 8; x < 128; x += 16) { const v = Math.random() * 30 - 15; g.fillStyle = 'rgb(' + (168 + v | 0) + ',' + (84 + v * .6 | 0) + ',' + (58 + v * .4 | 0) + ')'; g.fillRect(x + 1, y + 1, 14, 6); }
+      g.fillStyle = '#e8e0d0'; g.fillRect(44, 40, 40, 4); g.fillStyle = '#5a3a24'; g.fillRect(46, 44, 36, 40); g.fillStyle = '#2b2f33'; g.fillRect(50, 48, 28, 32); g.fillStyle = '#5a3a24'; g.fillRect(63, 48, 2, 32); g.fillStyle = '#d8d0c0'; g.fillRect(44, 84, 40, 4); }
+    else noise(600, 222, 255);
+    if (k === 0 || k === 1) { g.fillStyle = k ? '#6b4a2e' : '#4b5a46'; g.fillRect(34, 34, 12, 54); g.fillRect(82, 34, 12, 54); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 38; y < 86; y += 5) { g.fillRect(35, y, 10, 1); g.fillRect(83, y, 10, 1); }
+      g.fillStyle = '#2d3439'; g.fillRect(46, 36, 36, 50); g.fillStyle = '#f4f1ea'; g.fillRect(44, 86, 40, 5); g.fillRect(62, 36, 3, 50); }
+    if (k === 2) { g.fillStyle = '#e4ddd0'; g.fillRect(38, 26, 52, 70); g.fillStyle = '#d2c9b8'; g.beginPath(); g.moveTo(34, 28); g.lineTo(64, 14); g.lineTo(94, 28); g.closePath(); g.fill();
+      g.fillStyle = '#8e989b'; g.fillRect(28, 32, 10, 58); g.fillRect(90, 32, 10, 58); g.fillStyle = '#2a3036'; g.fillRect(44, 32, 40, 58); g.fillStyle = '#ece6da'; g.fillRect(63, 32, 3, 58); g.fillRect(44, 58, 40, 2); g.fillRect(36, 92, 56, 6); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 118, 128, 6); }
+    if (k === 3) { g.fillStyle = '#c9cccc'; g.fillRect(26, 26, 76, 10); g.fillStyle = '#d6d9da'; g.fillRect(26, 36, 76, 52); g.fillStyle = '#34404a'; g.fillRect(30, 40, 68, 44); g.fillStyle = '#b8bcbd'; g.fillRect(30, 40, 68, 16); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 42; y < 56; y += 3) g.fillRect(30, y, 68, 1);
+      g.fillStyle = '#d6d9da'; g.fillRect(63, 40, 3, 44); g.fillStyle = '#e2e2de'; g.fillRect(24, 88, 80, 4); }
+    if (k === 5) { g.fillStyle = '#2b2a2c'; g.fillRect(52, 34, 24, 70); g.beginPath(); g.arc(64, 34, 12, Math.PI, 0); g.fill(); g.fillStyle = '#6d5f8a'; g.fillRect(55, 40, 18, 60); g.fillStyle = 'rgba(255,220,120,.35)'; g.fillRect(55, 40, 9, 60);
+      g.fillStyle = '#ddd3bf'; g.fillRect(48, 104, 32, 4); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, 0, 4, 128); g.fillRect(124, 0, 4, 128); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return _wms[k] = new T.MeshLambertMaterial({ map: t, vertexColors: true, side: T.DoubleSide }); }
+  const _shm = [];
+  function shopMat(k) { if (_shm[k]) return _shm[k]; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), aw = ['#c8102e', '#2e7d4a', '#1f4fa8'][k], sg = ['#efe9dd', '#2b2b2b', '#efe9dd'][k];
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 128); for (let i = 0; i < 700; i++) { const v = 222 + Math.random() * 33 | 0; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
+    // metà sinistra: negozio con vetrina e tenda
+    g.fillStyle = '#3a3330'; g.fillRect(10, 40, 108, 80); g.fillStyle = '#9fb1bb'; g.fillRect(14, 44, 70, 70); g.fillStyle = 'rgba(255,214,150,.55)'; g.fillRect(14, 70, 70, 44);
+    g.fillStyle = '#5a4a3c'; g.fillRect(90, 48, 24, 72); g.fillStyle = '#9fb1bb'; g.fillRect(94, 52, 16, 40);
+    for (let s = 0; s < 9; s++) { g.fillStyle = s % 2 ? '#f4f1ea' : aw; g.beginPath(); g.moveTo(6 + s * 13, 18); g.lineTo(19 + s * 13, 18); g.lineTo(21 + s * 13, 38); g.lineTo(4 + s * 13, 38); g.closePath(); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(4, 38, 120, 3); g.fillStyle = sg; g.fillRect(8, 4, 112, 12); g.fillStyle = aw; g.fillRect(8, 14, 112, 2);
+    // metà destra: portone di casa e finestra con inferriata
+    g.fillStyle = '#e9e4da'; g.fillRect(166, 22, 52, 106); g.fillStyle = '#5b3a22'; g.fillRect(172, 30, 40, 98); g.beginPath(); g.arc(192, 30, 20, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(176, 40, 14, 36); g.fillRect(194, 40, 14, 36); g.fillRect(176, 84, 14, 36); g.fillRect(194, 84, 14, 36);
+    g.fillStyle = 'rgba(95,88,80,.6)'; g.fillRect(0, 118, 256, 10);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return _shm[k] = new T.MeshLambertMaterial({ map: t, vertexColors: true, side: T.DoubleSide }); }
   function roofMat() { if (_rm) return _rm; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
     for (let y = 0; y < 64; y += 16) { g.fillStyle = 'rgba(70,20,10,.35)'; g.fillRect(0, y + 13, 64, 3); for (let x = (y / 16 % 2) * 8; x < 64; x += 16) { g.fillStyle = 'rgba(60,20,10,.25)'; g.fillRect(x, y, 2, 14); } }
@@ -457,7 +497,7 @@
       const rt = rd.capabilities.isWebGL2 ? new T.WebGLMultisampleRenderTarget(W, H, { format: T.RGBAFormat, samples: 4 }) : new T.WebGLRenderTarget(W, H, { format: T.RGBAFormat });
       const comp = new T.EffectComposer(rd, rt);
       const p1 = new T.RenderPass(sH, cam), p2 = new T.RenderPass(sc, cam); p2.clear = false; p2.clearDepth = true;
-      const bloom = new T.UnrealBloomPass(new T.Vector2(W, H), 0.22, 0.45, 0.86);
+      const bloom = new T.UnrealBloomPass(new T.Vector2(W, H), 0.3, 0.5, 0.82);
       const grade = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 1.08 }, vig: { value: 0.30 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
         fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat, vig; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(.2126,.7152,.0722)); c.rgb = mix(vec3(l), c.rgb, sat); vec2 d = vUv - .5; c.rgb *= 1. - vig * dot(d, d) * 2.2; gl_FragColor = c; }' });
@@ -481,7 +521,7 @@
   }
   function figoPerf() { FX.fc = (FX.fc || 0) + 1; const now = performance.now(); if (!FX.ft) { FX.ft = now; FX.pr = rd.getPixelRatio(); return; }
     if (now - FX.ft < 2500) return; const fps = FX.fc * 1000 / (now - FX.ft); FX.fc = 0; FX.ft = now; FX.fps = Math.round(fps);
-    let pr = FX.pr; const max = Math.min(1.5, devicePixelRatio || 1); if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
+    let pr = FX.pr; const max = Math.min(1.3, devicePixelRatio || 1); if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
     if (Math.abs(pr - FX.pr) > 0.01) { FX.pr = pr; rd.setPixelRatio(pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(pr); FX.cw = 0; } }
   C3.perf = () => ({ fps: FX.fps, risoluzione: FX.pr });
   function figoRender() {
@@ -657,6 +697,7 @@ let gJob = null;
     if (rails.length) { const rl = new T.InstancedMesh(S.rail, S.wood, rails.length * 2); rails.forEach(([ax, ay, az, bx, by, bz], k) => { const L = Math.hypot(bx - ax, bz - az); e.set(0, Math.atan2(-(bz - az), bx - ax), Math.atan2(by - ay, L)); qt.setFromEuler(e);
         [0.55, 1.0].forEach((hh, j) => { m.compose(new T.Vector3((ax + bx) / 2, (ay + by) / 2 + hh, (az + bz) / 2), qt, new T.Vector3(L, 1, 1)); rl.setMatrixAt(k * 2 + j, m); }); });
       rl.castShadow = true; rl.frustumCulled = false; add(rl); }
+    try { vitaChunk(ch, idx, add); } catch (e) { log('3D vita: ' + e.message); }
     SIGNS.filter(s => idx.includes(s.i)).forEach(s => { const i = s.i, [dx, dz] = dirAt(i), x = RX[i] - dz * (w + 1.0), z = RZ[i] + dx * (w + 1.0), y = RY[i]; if (!offRoad(x, z, 0.6)) return;
       const po = new T.Mesh(S.spole, S.grey); po.position.set(x, y + 1.2, z); po.castShadow = true; add(po);
       const pl = new T.Mesh(S.plate, new T.MeshLambertMaterial({ map: signTex(s.right), alphaTest: 0.5, side: T.DoubleSide })); pl.position.set(x, y + 2.25, z); pl.rotation.y = Math.atan2(-dx, -dz); pl.castShadow = true; add(pl); });
@@ -679,6 +720,147 @@ let gJob = null;
     const p = [V(-hu, -hy, -hn), V(hu, -hy, -hn), V(hu, -hy, hn), V(-hu, -hy, hn), V(-hu, hy, -hn), V(hu, hy, -hn), V(hu, hy, hn), V(-hu, hy, hn)];
     [[0, 1, 2, 3], [7, 6, 5, 4], [3, 2, 6, 7], [1, 0, 4, 5], [0, 3, 7, 4], [2, 1, 5, 6]].forEach(f => { [f[0], f[1], f[2], f[0], f[2], f[3]].forEach(k => { G.P.push(p[k][0], p[k][1], p[k][2]); G.U.push(0, 0); G.C.push(cc.r, cc.g, cc.b); }); }); }
 
+  // ---------- VITA (19/12/2026): pubblico (paesi, cime, fine segmenti ⭐), transenne, bandiere, archi, fiori ----------
+  const VITA = { cime: [], fin: [], ok: false };
+  function vitaInit(o) {
+    // cime: punto più alto entro ±450 m, con almeno 40 m di salita nei 3 km prima
+    const N = RY.length, W = 150;
+    for (let i = W; i < N - 5; i++) { let top = true; for (let k = Math.max(0, i - W); k <= Math.min(N - 1, i + W); k++) if (RY[k] > RY[i]) { top = false; break; } if (!top) continue;
+      let mn = RY[i]; for (let k = Math.max(0, i - 1000); k < i; k++) mn = Math.min(mn, RY[k]); if (RY[i] - mn >= 40 && (!VITA.cime.length || i - VITA.cime[VITA.cime.length - 1] > W)) VITA.cime.push(i); }
+    try { ((o && o.segs) || []).forEach(q => { const i = Math.round(q.a / 3); if (i > 0 && i < N) VITA.fin.push(i); }); } catch (e) {}
+    VITA.ok = true; vitaGLB(); log('3D: pubblico — cime ' + VITA.cime.length + ', fine segmenti ' + VITA.fin.length);
+  }
+  // quota della strada più alta lì vicino (dove il percorso ripassa due volte con quote GPS diverse)
+  function vY(x, z, y) { const cx = Math.floor(x / HC), cz = Math.floor(z / HC); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = hash.get((cx + i) + ',' + (cz + j)); if (l) for (const k of l) if (RY[k] > y && Math.hypot(RX[k] - x, RZ[k] - z) < ROAD_W / 2 + 4) y = RY[k]; } return y; }
+  C3.vita = () => VITA;
+  // persone vere (MakeHuman CC0, 8 pose già cotte, colori per zona) da immagini/pubblico.glb; finché non arriva si usano le figure semplici
+  async function vitaGLB() { try { if (!T.GLTFLoader) await loadJS(J3 + 'loaders/GLTFLoader.js');
+      const url = window.CICLO3D_PUBBLICO || 'immagini/pubblico.glb?v=2026-12-19';
+      const g = await new Promise((res, rej) => new T.GLTFLoader().load(url, res, null, rej)); const L = {};
+      g.scene.traverse(o => { if (o.isMesh) L[o.name] = o.geometry; });
+      const N = ['p_m_giu', 'p_m_fianchi', 'p_f_giu', 'p_f_fianchi', 'p_m_saluta', 'p_f_saluta', 'p_m_esulta', 'p_f_esulta'];
+      if (N.some(n => !L[n])) throw new Error('figure mancanti');
+      VITA.geo = N.map(n => L[n]); log('3D: pubblico con persone vere');
+      chunks.forEach(ch => { if (ch.grp && ch.figoObjs) roadsideFigo(ch); });
+    } catch (e) { log('3D: pubblico semplice (' + e.message + ')'); } }
+  let _hm = null;
+  function humanMat() { if (_hm) return _hm; const m = new T.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = s => { s.uniforms.uT = FX.time;
+      s.vertexShader = 'uniform float uT; attribute vec3 iSkin, iShirt, iPants, iHair; attribute vec2 iWave;\n' + s.vertexShader
+        .replace('#include <color_vertex>', 'vColor = color.r > .5 && color.g > .5 ? iHair : color.r > .5 ? iSkin : color.g > .5 ? iShirt : color.b > .5 ? iPants : vec3(.08);')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += iWave.x * max(0., sin(uT * 5. + iWave.y * 9.)) * .06;'); };
+    return _hm = m; }
+  // 0 uomo braccia giù, 1 uomo mani sui fianchi, 2-3 donna, 4-5 saluto (uomo/donna), 6-7 esulta
+  function crowdMeshes(L) { if (!VITA.geo) return [crowdMesh(L)]; const by = VITA.geo.map(() => []);
+    L.forEach(p => { const r = hsh(p.x * 0.53 + p.z * 0.29), sx = hsh(r * 41) < 0.5 ? 1 : 0, wave = hsh(r * 31) < p.wave;
+      const k = wave ? (hsh(r * 17) < 0.55 ? 4 : 6) + sx : sx * 2 + (hsh(r * 23) < 0.7 ? 0 : 1); by[k].push({ x: p.x, y: p.y, z: p.z, a: p.a, wave: wave ? 1 : 0 }); });
+    return by.map((l, k) => l.length ? crowdMesh(l, VITA.geo[k], humanMat()) : null).filter(Boolean); }
+  function vitaZone(i) { for (const c of VITA.cime) if (i > c - 55 && i < c + 8) return { t: 'cima', k: c }; for (const f of VITA.fin) if (i > f - 55 && i < f + 8) return { t: 'fin', k: f }; return null; }
+  // --- una persona (scatole), colori e braccio che saluta nello shader ---
+  let _pp = null;
+  function personGeo() { if (_pp) return _pp; const P = [], Nn = [], A = [], R = [];
+    const put = (geo, x, y, z, part, arm, sx, sz) => { const g = geo.toNonIndexed(); if (sx) g.scale(sx, 1, sz || sx); g.translate(x, y, z); const p = g.attributes.position.array, n = g.attributes.normal.array;
+      for (let k = 0; k < p.length; k++) { P.push(p[k]); Nn.push(n[k]); } for (let k = 0; k < p.length / 3; k++) { A.push(part); R.push(arm); } g.dispose(); geo.dispose(); };
+    const cyl = (r0, r1, h) => new T.CylinderGeometry(r0, r1, h, 9), sph = r => new T.SphereGeometry(r, 10, 8);
+    put(cyl(0.075, 0.06, 0.8), -0.09, 0.46, 0, 2, 0); put(cyl(0.075, 0.06, 0.8), 0.09, 0.46, 0, 2, 0);          // gambe
+    put(new T.BoxGeometry(0.11, 0.07, 0.25), -0.09, 0.035, 0.04, 4, 0); put(new T.BoxGeometry(0.11, 0.07, 0.25), 0.09, 0.035, 0.04, 4, 0); // scarpe
+    put(cyl(0.2, 0.17, 0.56), 0, 1.13, 0, 1, 0, 1, 0.62); put(sph(0.2), 0, 1.4, 0, 1, 0, 1, 0.62);                  // busto e spalle
+    put(cyl(0.18, 0.17, 0.14), 0, 0.86, 0, 2, 0, 1, 0.7);                                                            // bacino
+    put(cyl(0.05, 0.042, 0.58), -0.25, 1.12, 0, 1, 0); put(cyl(0.05, 0.042, 0.58), 0.25, 1.12, 0, 1, 1);           // braccia
+    put(sph(0.05), -0.25, 0.8, 0, 0, 0); put(sph(0.05), 0.25, 0.8, 0, 0, 1);                                         // mani
+    put(cyl(0.05, 0.055, 0.1), 0, 1.55, 0, 0, 0); put(sph(0.115), 0, 1.68, 0, 0, 0, 0.9, 1);                         // collo e testa
+    put(new T.SphereGeometry(0.122, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 1.69, -0.008, 3, 0, 0.92, 1.02);   // capelli / cappellino
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
+    g.setAttribute('part', new T.Float32BufferAttribute(A, 1)); g.setAttribute('arm', new T.Float32BufferAttribute(R, 1)); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(P.length), 3));
+    return _pp = g; }
+  let _pm = null;
+  function personMat() { if (_pm) return _pm; const m = new T.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = s => { s.uniforms.uT = FX.time;
+      s.vertexShader = 'uniform float uT; attribute float part, arm; attribute vec3 iSkin, iShirt, iPants, iHair; attribute vec2 iWave;\n' + s.vertexShader
+        .replace('#include <color_vertex>', '#include <color_vertex>\n vColor = part < .5 ? iSkin : part < 1.5 ? iShirt : part < 2.5 ? iPants : part < 3.5 ? iHair : vec3(.12);')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n if (arm > .5 && iWave.x > 0.) { float a = iWave.x * (2.2 + .45 * sin(uT * 7. + iWave.y * 6.283)); vec2 q = transformed.xy - vec2(.25, 1.4); transformed.xy = vec2(.25, 1.4) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); }\n transformed.y += iWave.x * max(0., sin(uT * 5. + iWave.y * 9.)) * .05;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>'); };
+    return _pm = m; }
+  const PAL = { shirt: [0xd7262e, 0xffffff, 0x1f4fa8, 0xf2c230, 0xf07c22, 0x2e8b4a, 0x222222, 0xe85a9a, 0x6cc0e6, 0x8a2be2, 0xc8102e, 0xf5f0e6],
+    pants: [0x2c4a78, 0x1d2430, 0x1a1a1a, 0xb9a27c, 0x6b6f73, 0x3a5a8a, 0x5a4636], skin: [0xf1c9a5, 0xe0ac85, 0xc68863, 0x8d5a3b, 0xf6d6bc], hair: [0x2b1d14, 0x14110f, 0x6b4a2b, 0xc9a35a, 0x9a9a9a, 0xd7262e, 0xffffff, 0x1f4fa8] };
+  function crowdMesh(L, G, M) { const g = (G || personGeo()).clone(), n = L.length;
+    const at = k => new T.InstancedBufferAttribute(new Float32Array(n * k), k); const sk = at(3), sh = at(3), pa = at(3), ha = at(3), wv = at(2), c = new T.Color();
+    const mesh = new T.InstancedMesh(g, M || personMat(), n), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
+    L.forEach((p, k) => { const r = hsh(p.x * 0.37 + p.z * 1.13), pick = (arr, s) => c.setHex(arr[Math.floor(hsh(r * 97 + s) * arr.length) % arr.length]).convertSRGBToLinear();
+      pick(PAL.skin, 1); sk.setXYZ(k, c.r, c.g, c.b); pick(PAL.shirt, 2); sh.setXYZ(k, c.r, c.g, c.b); pick(PAL.pants, 3); pa.setXYZ(k, c.r, c.g, c.b);
+      if (hsh(r * 13) < 0.3) pick(PAL.shirt, 5); else pick(PAL.hair.slice(0, 5), 4); ha.setXYZ(k, c.r, c.g, c.b);
+      wv.setXY(k, hsh(r * 31) < p.wave ? 0.85 + hsh(r * 7) * 0.3 : 0, hsh(r * 53));
+      e.set(0, p.a + (hsh(r * 3) - 0.5) * 0.7, 0); q.setFromEuler(e); const s = 0.9 + hsh(r * 19) * 0.2; m.compose(new T.Vector3(p.x, p.y, p.z), q, new T.Vector3(s, s, s)); mesh.setMatrixAt(k, m); });
+    g.setAttribute('iSkin', sk); g.setAttribute('iShirt', sh); g.setAttribute('iPants', pa); g.setAttribute('iHair', ha); g.setAttribute('iWave', wv);
+    mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.own = true; return mesh; }
+  // --- transenne, bandiere, arco ---
+  let _tr = null;
+  function barrierGeo() { if (_tr) return _tr; const P = [], Nn = []; const box = (w, h, d, x, y, z) => { const g = new T.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z); P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); g.dispose(); };
+    box(2.3, 0.05, 0.05, 0, 1.08, 0); box(2.3, 0.05, 0.05, 0, 0.32, 0); [-1.15, 1.15].forEach(x => { box(0.05, 1.1, 0.05, x, 0.55, 0); box(0.05, 0.04, 0.6, x, 0.02, 0); });
+    for (let x = -1.0; x <= 1.01; x += 0.16) box(0.025, 0.76, 0.025, x, 0.7, 0);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); return _tr = g; }
+  const _vt = {};
+  function bannerTex(txt, bg, fg) { const k = txt + bg; if (_vt[k]) return _vt[k]; const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 128); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 112, 1024, 16); g.fillStyle = fg; g.font = 'italic 900 78px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 62);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return _vt[k] = t; }
+  let _fm = null;
+  function flagMat() { if (_fm) return _fm; const m = new T.MeshLambertMaterial({ vertexColors: false, side: T.DoubleSide });
+    m.onBeforeCompile = s => { s.uniforms.uT = FX.time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float u = uv.x; transformed.z += sin(uT * 4. + u * 6. + position.y * 2.) * .12 * u;'); };
+    return _fm = m; }
+  const FLAGS = [[0xd7262e, 0xffffff], [0x009246, 0xffffff, 0xce2b37], [0x1f4fa8, 0xf2c230], [0xf07c22, 0x222222], [0xffffff, 0xd7262e], [0xf2c230, 0x1d2430]];
+  function flagTex(k) { const key = 'f' + k; if (_vt[key]) return _vt[key]; const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d'), cols = FLAGS[k % FLAGS.length];
+    cols.forEach((h, j) => { g.fillStyle = '#' + h.toString(16).padStart(6, '0'); g.fillRect(j * 96 / cols.length, 0, 96 / cols.length + 1, 64); });
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return _vt[key] = t; }
+  // --- fiori nell'erba (croci di due quadrati con trasparenza) ---
+  let _fl = null;
+  function flowerAssets() { if (_fl) return _fl; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.strokeStyle = '#3f6a26'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const x = 8 + i * 9 + Math.random() * 4; g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 3, 40, x + (Math.random() - .5) * 6, 18 + Math.random() * 20); g.stroke(); }
+    for (let i = 0; i < 9; i++) { const x = 6 + Math.random() * 52, y = 12 + Math.random() * 30; g.fillStyle = '#ffffff'; for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(x + Math.cos(a * 1.257) * 3, y + Math.sin(a * 1.257) * 3, 2.6, 0, 7); g.fill(); } g.fillStyle = '#f2c230'; g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+    const a = new T.PlaneGeometry(0.55, 0.42), b = a.clone(); a.translate(0, 0.21, 0); b.translate(0, 0.21, 0); b.rotateY(Math.PI / 2);
+    const P = [...a.toNonIndexed().attributes.position.array, ...b.toNonIndexed().attributes.position.array], U = [...a.toNonIndexed().attributes.uv.array, ...b.toNonIndexed().attributes.uv.array];
+    const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g2.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g2.computeVertexNormals();
+    return _fl = { g: g2, m: new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }) }; }
+  const FCOL = [0xffffff, 0xf2d43a, 0xe0453a, 0xb07ad8, 0xf29ac0, 0xffffff, 0xf2d43a];
+  function vitaChunk(ch, idx, add) {
+    if (!VITA.ok || !idx.length) return; const w = ROAD_W / 2, people = [], bars = [], flags = [], arcs = [], flowers = [];
+    const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
+    idx.forEach(i => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx, zn = vitaZone(i);
+      if (zn && i === zn.k) arcs.push({ i, t: zn.t });
+      [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)], face = Math.atan2(-nx * sd, -nz * sd);
+        const town = townSide(i, sd), free = (x, z, m) => offRoad(x, z, m) && nearBuilding(x, z, 4) > 0.6;
+        if (zn) { // tifo: transenna e due-tre file di persone
+          if (i % 1 === 0) { const p = P(w + 0.55, 0); if (free(p[0], p[1], 0.4)) bars.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 0.55, p[0], p[1]), p[1], Math.atan2(-dz, dx)]); }
+          for (let r = 0; r < 3; r++) for (let u = 0; u < 3; u++) { if (hsh(i * 7.1 + sd * 3 + r * 11 + u * 5) < 0.18) continue; const off = w + 1.05 + r * 0.62 + hsh(i + r + u) * 0.2, p = P(off, u * 1.0 - 1 + hsh(i * 3 + u) * 0.4);
+            if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.55 }); }
+          if (i % 7 === 0) { const p = P(w + 2.9, 0.5); if (free(p[0], p[1], 1.5)) flags.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 2.9, p[0], p[1]), p[1], Math.atan2(-dz, dx), i]); }
+          return; }
+        if (town) { // paese: gruppetti sul marciapiede
+          if (hsh(i * 2.3 + sd * 5.7) < 0.2) { const nG = 1 + Math.floor(hsh(i * 4.1 + sd) * 3); for (let u = 0; u < nG; u++) { const off = w + 0.9 + hsh(i * 9 + u) * 0.6, p = P(off, u * 0.55);
+              if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
+          return; }
+        // campagna: chiazze di fiori nel bordo erboso
+        const patch = hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
+          for (let u = 0; u < nf; u++) { const off = w + 0.5 + hsh(i * 5 + u * 3 + sd) * 3, p = P(off, hsh(i * 7 + u) * 3 - 1.5); if (offRoad(p[0], p[1], 0.3) && nearBuilding(p[0], p[1], 4) > 1.5) flowers.push([p[0], stripY(i, off, p[0], p[1]), p[1], hsh(i * 11 + u), FCOL[Math.floor(patch * 100 + u) % FCOL.length]]); } }
+        // qualche tifoso anche in salita (pendenza > 5%)
+        if (i > 3 && (RY[i] - RY[i - 3]) / 9 > 0.05 && hsh(i * 3.3 + sd * 1.1) < 0.025) { const off = w + 1.4, p = P(off); if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.7 }); }
+      }); });
+    const m = new T.Matrix4(), qt = new T.Quaternion(), e = new T.Euler(), one = new T.Vector3(1, 1, 1), col = new T.Color();
+    if (people.length) crowdMeshes(people).forEach(add);
+    if (bars.length) { const bm = new T.InstancedMesh(barrierGeo(), SH.grey || new T.MeshLambertMaterial({ color: 0x9aa0a4 }), bars.length);
+      bars.forEach(([x, y, z, a], k) => { e.set(0, a, 0); qt.setFromEuler(e); m.compose(new T.Vector3(x, y, z), qt, one); bm.setMatrixAt(k, m); }); bm.castShadow = true; bm.frustumCulled = false; add(bm); }
+    flags.forEach(([x, y, z, a, i]) => { const po = new T.Mesh(shared().spole, shared().grey); po.scale.y = 1.9; po.position.set(x, y + 2.25, z); po.castShadow = true; add(po);
+      const fg = new T.Mesh(new T.PlaneGeometry(1.2, 0.8, 8, 1), flagMat().clone()); fg.material.map = flagTex(Math.floor(hsh(i) * 60)); fg.material.onBeforeCompile = flagMat().onBeforeCompile;
+      fg.geometry.translate(0.6, 0, 0); fg.position.set(x, y + 4.0, z); fg.rotation.y = a; fg.userData.own = true; add(fg); });
+    arcs.forEach(({ i, t }) => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx, y = RY[i], span = ROAD_W + 2.2, txt = t === 'cima' ? 'GPM · MALANOMAX | CICLOAPP' : '⭐ FINE SEGMENTO · CICLOAPP';
+      const red = new T.MeshLambertMaterial({ color: 0xc8102e }); [-1, 1].forEach(sd => { const p = new T.Mesh(new T.BoxGeometry(0.7, 5.2, 0.7), red); p.position.set(RX[i] + nx * sd * span / 2, y + 2.6, RZ[i] + nz * sd * span / 2); p.castShadow = true; p.userData.own = true; add(p); });
+      const bm = new T.MeshLambertMaterial({ map: bannerTex(txt, '#111111', '#ffffff') }), beam = new T.Mesh(new T.BoxGeometry(span + 0.7, 1.1, 0.5), [red, red, red, red, bm, bm]);
+      beam.position.set(RX[i], y + 5.6, RZ[i]); beam.rotation.y = Math.atan2(-nz, nx); beam.castShadow = true; beam.userData.own = true; add(beam); });
+    if (flowers.length) { const F = flowerAssets(), fm = new T.InstancedMesh(F.g, F.m, flowers.length);
+      flowers.forEach(([x, y, z, r, c], k) => { e.set(0, r * 6.283, 0); qt.setFromEuler(e); const s = 0.7 + r * 0.6; m.compose(new T.Vector3(x, y, z), qt, new T.Vector3(s, s, s)); fm.setMatrixAt(k, m); col.setHex(c); fm.setColorAt(k, col); });
+      fm.frustumCulled = false; add(fm); }
+  }
+
   // ---------- avvio ----------
   C3.dbg = () => ({ rd, sun, sc, sH, T, cam }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
@@ -686,16 +868,16 @@ let gJob = null;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];
     for (let d = 0; d <= o.LEN; d += 3) { const p = o.at(d); RD.push(d); RX.push(X(p.lon)); RZ.push(Z(p.lat)); RY.push(o.sm[Math.min(o.sm.length - 1, Math.round(d))] - e0); }
     for (let i = 0; i < RX.length; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
-    rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, alpha: true }); rd.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 0.8;
+    rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, alpha: true }); rd.setPixelRatio(Math.min(1.3, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 0.8;
     rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
-    sc = new T.Scene(); sc.fog = new T.Fog(0xccdded, 1500, 30000);
+    sc = new T.Scene(); sc.fog = new T.Fog(0xc3d4e6, 250, 55000);
     sH = new T.Scene(); sH.fog = sc.fog; sH.add(new T.HemisphereLight(0xc6dcff, 0x4e4a34, 0.55)); { const d = new T.DirectionalLight(0xffe2bc, 1.55); d.position.set(-160, 140, 90); sH.add(d); }
     rd.autoClear = false;
     cam = new T.PerspectiveCamera(42, 1, 0.3, 60000);
     sc.add(new T.HemisphereLight(0xc6dcff, 0x4e4a34, 0.55)); sun = new T.DirectionalLight(0xffe2bc, 1.55); sun.position.set(-160, 140, 90);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sh = sun.shadow.camera; sh.left = sh.bottom = -70; sh.right = sh.top = 70; sh.near = 10; sh.far = 600; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     sc.add(sun, sun.target);
-    buildSky(); buildRoad(); findCurves();
+    buildSky(); buildRoad(); findCurves(); vitaInit(o);
     sun.shadow.mapSize.set(4096, 4096); { const s2 = sun.shadow.camera; s2.left = s2.bottom = -110; s2.right = s2.top = 110; s2.far = 800; }
     figoFX();
     const rs = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };

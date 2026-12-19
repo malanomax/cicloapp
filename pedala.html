@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-18-2355';
+var CICLOAPP_BUILD='2026-12-19-0700';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -441,7 +441,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-18-2300"></script>
+<script src="cicloapp-3d.js?v=2026-12-19-0700"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
@@ -1970,7 +1970,7 @@ $('v3dBtn').addEventListener('click',()=>{if(running){log('La vista si cambia a 
 function start3D(overlay){if(!window.Ciclo3D||!window.THREE){log('3D non disponibile: torno alle foto');V3D=false;G3D=false;return false;}
   if(!overlay)['cv','gsv','nav'].forEach(id=>$(id).style.display='none');$('w3d').style.display='block';if(overlay)$('w3d').style.opacity=0;
   const st=overlay?(t=>{if(t)log(t);}):(t=>{if(t){$('msg').hidden=false;$('msg').textContent=t;}else $('msg').hidden=true;});
-  Ciclo3D.init({canvas:$('w3d'),RAW,LEN,sm,at,log,status:st}).catch(e=>{log('3D: '+e.message);st('3D non riuscito: '+e.message);});return true;}
+  Ciclo3D.init({canvas:$('w3d'),RAW,LEN,sm,at,log,status:st,segs:typeof SEGS!=='undefined'?SEGS:[]}).catch(e=>{log('3D: '+e.message);st('3D non riuscito: '+e.message);});return true;}
 window.ciclo3D=()=>window.Ciclo3D&&Ciclo3D.stato();
 setTimeout(async()=>{
   if(V3D&&start3D())return;
