@@ -147,6 +147,7 @@
       vtPolys(f, VTZ, tx, ty).forEach(P => { const r = ring(P[0]); if (r.b - r.a < 3) return; for (let i2 = Math.floor(r.a / 250); i2 <= Math.floor(r.b / 250); i2++) for (let j2 = Math.floor(r.c / 250); j2 <= Math.floor(r.d / 250); j2++) { const kk = i2 + ',' + j2; let l = urbH.get(kk); if (!l) urbH.set(kk, l = []); l.push(r); } nu++; }); }
     const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { const f = WA.feature(i), c = f.properties.class; if (c === 'ocean') { vtPolys(f, VTZ, tx, ty).forEach(P => P.forEach(R => O14.push(ring(R)))); continue; } if (c === 'swimming_pool') continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 900)) way(P[0], { natural: 'water' }); }); }
+    try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); if (f.properties.class !== 'fuel') continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') fuelAdd(X(g.coordinates[0]), Z(g.coordinates[1])); } } catch (e) {}
     vtAfter(tx, ty, O14, nu);
   }
   // dopo una tessera z14: mare preciso (rifaccio i pezzi di costa lì sotto) e zone urbane (erba rifatta)
@@ -348,6 +349,10 @@
           osmX3 = osmX3.then(async () => { const j3 = await osmFetch(q3); if (!j3) return; const t3 = new Set();
             for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, t3); }
             t3.forEach(k => { const ch = chunks.get(k); if (ch && !ch.sea && ch.near) decoQ.add(ch); }); }).catch(() => {}); }
+        { const q4 = `[out:json][timeout:60];(node["highway"="traffic_signals"](around:18,${line});node["amenity"="fuel"](around:70,${line});way["amenity"="fuel"](around:70,${line}););out center;`;
+          osmX3 = osmX3.then(async () => { const j4 = await osmFetch(q4); if (!j4) return;
+            for (const el of j4.elements || []) { const la = el.lat != null ? el.lat : el.center && el.center.lat, lo = el.lon != null ? el.lon : el.center && el.center.lon; if (la == null) continue;
+              const tg = el.tags || {}; if (tg.highway === 'traffic_signals') semAdd(X(lo), Z(la)); else if (tg.amenity === 'fuel') fuelAdd(X(lo), Z(la)); } }).catch(() => {}); }
         status('');
         let rebuilt = 0;
         touched.forEach(k => { const ch = chunks.get(k); if (!ch) return; if (ch.sea) { dropChunk(k); rebuilt++; } else if (ch.near) decoQ.add(ch); });
@@ -1085,6 +1090,47 @@ let gJob = null;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.BoxGeometry(dz ? 2.2 : 0.3, 4, dz ? 0.3 : 2.2), dark, -14 + dx * 4.6, 39, -16 + dz * 4.6);
     add(new T.BoxGeometry(18, 16, 14), dstone, -30, 8, 12); add(new T.CylinderGeometry(4, 4.5, 22, 10), stone, 30, 12, 18);   // monastero nuovo e torre della Bell'Alda
     return G; }
+  // ---------- SEMAFORI e BENZINAI (19/12/2026 sera): da OpenStreetMap, semafori sempre verdi, benzinai generici senza marchi ----------
+  const SEG = { sem: [], fuel: [], grp: null, t: 0 };
+  function segNearIdx(x, z, R) { const cx = Math.floor(x / HC), cz = Math.floor(z / HC); let best = R * R, bi = -1;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = hash.get((cx + a) + ',' + (cz + b)); if (l) for (const k of l) { const q = (RX[k] - x) ** 2 + (RZ[k] - z) ** 2; if (q < best) { best = q; bi = k; } } }
+    return bi; }
+  function segDir(i) { const a = Math.max(0, i - 3), b = Math.min(RX.length - 1, i + 3); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; }
+  function semAdd(x, z) { if (!C3.ready) return; const i = segNearIdx(x, z, 16); if (i < 0) return; if (SEG.sem.some(p => Math.abs(p.i - i) < 6 || Math.hypot(RX[p.i] - RX[i], RZ[p.i] - RZ[i]) < 12)) return;
+    SEG.sem.push({ i }); segSoon(); }
+  function fuelAdd(x, z) { if (!C3.ready || monNear(x, z)) return; const i = segNearIdx(x, z, 70); if (i < 0) return; if (SEG.fuel.some(p => Math.hypot(p.x0 - x, p.z0 - z) < 45 || Math.abs(p.i - i) < 15)) return;
+    const [dx, dz] = segDir(i), nx = -dz, nz = dx, w = ROAD_W / 2, sd = ((x - RX[i]) * nx + (z - RZ[i]) * nz) >= 0 ? 1 : -1;
+    for (const off of [w + 8, w + 11, w + 14]) { const cx = RX[i] + nx * sd * off, cz = RZ[i] + nz * sd * off;
+      if (!offRoad(cx, cz, 6.5) || nearBuilding(cx, cz, 8) < 4.5) continue;
+      SEG.fuel.push({ i, x0: x, z0: z, x: cx, z: cz, y: RY[i], yaw: Math.atan2(dx, dz) }); segSoon(); return; } }
+  function segSoon() { clearTimeout(SEG.t); SEG.t = setTimeout(segBuild, 600); }
+  let _segM = null;
+  function segMats() { if (_segM) return _segM; const tc = document.createElement('canvas'); tc.width = 128; tc.height = 512; const g = tc.getContext('2d');
+    g.fillStyle = '#1d6b3a'; g.fillRect(0, 0, 128, 512); g.fillStyle = '#f4f4ee'; g.fillRect(8, 8, 112, 120); g.fillStyle = '#1d6b3a'; g.font = 'bold 74px sans-serif'; g.textAlign = 'center'; g.fillText('⛽', 64, 100);
+    g.fillStyle = '#f4f4ee'; g.font = 'bold 26px sans-serif'; ['BENZINA', 'DIESEL', 'GPL'].forEach((t, k) => { g.fillText(t, 64, 190 + k * 70); g.fillStyle = '#ffd54a'; g.fillRect(14, 210 + k * 70, 100, 24); g.fillStyle = '#1b1b1b'; g.font = 'bold 20px monospace'; g.fillText(['1,8', '1,7', '0,7'][k] + '29', 64, 229 + k * 70); g.fillStyle = '#f4f4ee'; g.font = 'bold 26px sans-serif'; });
+    const tt = new T.CanvasTexture(tc); tt.encoding = T.sRGBEncoding;
+    return _segM = { pole: new T.MeshLambertMaterial({ color: 0x5d6266 }), box: new T.MeshLambertMaterial({ color: 0x1c1d1f }), off: new T.MeshLambertMaterial({ color: 0x2a2626 }),
+      green: new T.MeshBasicMaterial({ color: 0x35ff7a }), white: new T.MeshLambertMaterial({ color: 0xf2f2ee }), stripe: new T.MeshLambertMaterial({ color: 0x1d6b3a }), steel: new T.MeshLambertMaterial({ color: 0xc8ccd0 }),
+      pump: new T.MeshLambertMaterial({ color: 0xe9ebe6 }), asph: new T.MeshLambertMaterial({ color: 0x55585b }), totem: new T.MeshLambertMaterial({ map: tt }) }; }
+  function segBuild() { if (!sc) return; if (SEG.grp) { sc.remove(SEG.grp); SEG.grp.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); } const G = new T.Group(); SEG.grp = G; const M = segMats();
+    const parts = new Map(), put = (key, geo, mat, x, y, z, yaw, lx, ly, lz, sx, sy, sz) => { let p = parts.get(key); if (!p) parts.set(key, p = { geo, mat, L: [] }); const c = Math.cos(yaw), s2 = Math.sin(yaw);
+      p.L.push([x + lx * c + lz * s2, y + ly, z - lx * s2 + lz * c, yaw, sx || 1, sy || 1, sz || 1]); };
+    const box = new T.BoxGeometry(1, 1, 1), cyl = new T.CylinderGeometry(0.5, 0.5, 1, 10), disk = new T.CircleGeometry(0.11, 14), w = ROAD_W / 2;
+    SEG.sem.forEach(({ i }) => { const [dx, dz] = segDir(i), nx = -dz, nz = dx;
+      [1, -1].forEach(sd => { const x = RX[i] + nx * sd * (w + 0.8), z = RZ[i] + nz * sd * (w + 0.8); if (!offRoad(x, z, 0.4)) return; const y = RY[i] + 0.05, yaw = sd > 0 ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
+        put('sp', cyl, M.pole, x, y, z, yaw, 0, 1.6, 0, 0.11, 3.2, 0.11);
+        put('sb', box, M.box, x, y, z, yaw, 0, 3.55, 0.05, 0.34, 0.98, 0.26);
+        put('sr', disk, M.off, x, y, z, yaw, 0, 3.85, 0.185); put('sa', disk, M.off, x, y, z, yaw, 0, 3.55, 0.185); put('sg', disk, M.green, x, y, z, yaw, 0, 3.25, 0.185); }); });
+    SEG.fuel.forEach(({ x, z, y, yaw }) => { // yaw: asse lungo parallelo alla strada
+      put('fa', box, M.asph, x, y, z, yaw, 0, -0.08, 0, 13, 0.24, 18);
+      put('fc', box, M.white, x, y, z, yaw, 0, 4.9, 0, 8, 0.55, 12); put('fs', box, M.stripe, x, y, z, yaw, 0, 4.72, 0, 8.06, 0.2, 12.06);
+      [[-2.6, -4.2], [2.6, -4.2], [-2.6, 4.2], [2.6, 4.2]].forEach(([a, b]) => put('fp', box, M.steel, x, y, z, yaw, a, 2.3, b, 0.3, 4.6, 0.3));
+      [-3, 3].forEach(b => { put('fi', box, M.white, x, y, z, yaw, 0, 0.1, b, 1.1, 0.2, 3.2); [-1, 1].forEach(u => put('fu', box, M.pump, x, y, z, yaw, 0, 1.0, b + u * 0.9, 0.6, 1.6, 0.5)); });
+      put('ft', box, M.totem, x, y, z, yaw, -5.8, 2.6, -8.2, 1.1, 5.2, 0.35); });
+    const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sv = new T.Vector3();
+    parts.forEach(p => { const im = new T.InstancedMesh(p.geo, p.mat, p.L.length); p.L.forEach((r, k) => { e.set(0, r[3], 0); q.setFromEuler(e); m.compose(v.set(r[0], r[1], r[2]), q, sv.set(r[4], r[5], r[6])); im.setMatrixAt(k, m); });
+      im.castShadow = p.mat !== M.green; im.receiveShadow = true; im.frustumCulled = false; G.add(im); });
+    sc.add(G); log('3D: ' + SEG.sem.length + ' semafori e ' + SEG.fuel.length + ' benzinai'); }
   // ---------- avvio ----------
   C3.dbg = () => ({ rd, sun, sc, sH, T, cam }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
