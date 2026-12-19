@@ -308,7 +308,7 @@
       const ar = (x1 - x0) * (z1 - z0); if (!best || ar < best.ar) best = { ar, ang, u: (x0 + x1) / 2, w: (z0 + z1) / 2, L: x1 - x0, Wd: z1 - z0 }; }
     if (best.Wd > best.L) { best.ang += Math.PI / 2; [best.L, best.Wd] = [best.Wd, best.L]; const u = best.u; best.u = -best.w; best.w = u; }
     const co = Math.cos(best.ang), si = Math.sin(best.ang); best.cx = best.u * co - best.w * si; best.cz = best.u * si + best.w * co; return best; }
-  const PLASTER = ['#e9d3a6', '#f2e3c4', '#e6b98d', '#d9a27a', '#efcfb6', '#e8c36e', '#f4efe3', '#d8bd96', '#c98f6b', '#e3d6b0', '#f0c98a', '#bfa48a'];
+  const PLASTER = ['#e8c15e', '#e39a72', '#d9844f', '#efe1c2', '#c76a52', '#f2d2a6', '#b5c2a0', '#e4cc92', '#d39a52', '#f3ede2', '#c4ab92', '#e7ad9b', '#dcb36a', '#cfd4c8', '#e9c9a3', '#b9785c'];
   function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) {
     const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
     const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
@@ -321,7 +321,7 @@
     if ([...cs, [o.cx, o.cz]].some(c => { const nr = nearRoad(c[0], c[1], 8); return nr && nr.r < ROAD_W / 2 + 0.3; })) return;
     const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : Math.max(2.8, B.h - 0.5) * (B.h === 6.5 ? [0.62, 1, 1.25, 0.85, 1.5, 1, 0.75][bi % 7] : 1), top = base + 0.3 + hW;
     const pitch = big ? 0.12 : condo ? 0.28 : 0.5, ov = big ? 0.3 : 0.45, ridge = top + hw * pitch;
-    const wc = new T.Color(church ? '#efe2c8' : big ? '#c9c6bf' : B.farm ? '#f4ece2' : PLASTER[Math.floor(hb * 997) % PLASTER.length]), rc = new T.Color(big ? '#8d8f90' : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
+    const wc = new T.Color(church ? '#efe2c8' : big ? '#c9c6bf' : B.farm ? '#f4ece2' : PLASTER[Math.floor(hb * 997) % PLASTER.length]).convertSRGBToLinear(), rc = new T.Color(big ? '#8d8f90' : ['#b9583a', '#a8492f', '#c47a52', '#9c5b44', '#b56a4a'][bi % 5]).multiplyScalar(0.9 + (bi % 4) * 0.05);
     const quad = (G, a, b, c, d, ua, va, ub, vb, cc) => { // a-b in basso, c-d in alto
       [[a, ua, va], [b, ub, va], [c, ub, vb], [a, ua, va], [c, ub, vb], [d, ua, vb]].forEach(([p, u, v]) => { G.P.push(p[0], p[1], p[2]); G.U.push(u, v); G.C.push(cc.r, cc.g, cc.b); }); };
     const small = !big && !B.farm && !church, gTop = base + 3.3, cc2 = new T.Color();
