@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1700';
+var CICLOAPP_BUILD='2026-12-19-1720';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -466,7 +466,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-3d.js?v=2026-12-19-1700"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
-<script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
+<script src="cicloapp-strava.js?v=2026-12-19-1720"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
@@ -1232,13 +1232,28 @@ function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,
   const n=out.length,b=new Uint8Array(14+n+2);b[0]=14;b[1]=0x20;b[2]=0x5C;b[3]=0x08;b[4]=n&255;b[5]=(n>>8)&255;b[6]=(n>>16)&255;b[7]=(n>>>24)&255;b[8]=46;b[9]=70;b[10]=73;b[11]=84;
   let c=fitCrc(b,0,12);b[12]=c&255;b[13]=c>>8;b.set(out,14);c=fitCrc(b,0,14+n);b[14+n]=c&255;b[15+n]=c>>8;return b;}
 window.cicloFIT=()=>buildFIT();
+// 19/12/2026: titolo dell'attività «gg/mm/aaaa PAESE : CICLOAPP - Nome percorso» (solo le nuove uscite)
+function titoloAtt(){const d=recT0||new Date(),z=n=>String(n).padStart(2,'0'),data=z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear();
+  let pa='';try{pa=String((JSON.parse(localStorage.getItem('cicloapp.profilo')||'null')||{}).citta||'').trim();}catch(e){}
+  pa=pa.toUpperCase();return data+' '+(pa?pa+' : ':'')+'CICLOAPP - '+pulisciNome(PERC?(PERC.nome||PERC.info||''):NOME,pa);}
+function pulisciNome(n,pa){n=String(n||'')
+  .replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g,' ').replace(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g,' ')
+  .replace(/\b\d{1,2}\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?\s+\d{2,4}\b/gi,' ')
+  .replace(/\bkm\s*\d+(?:[.,]\d+)?(?:\s*[–\-]\s*\d+(?:[.,]\d+)?)?/gi,' ').replace(/\b\d+(?:[.,]\d+)?\s*km\b/gi,' ')
+  .replace(/\b(rouvy|zwift|strava|cicloapp)\b/gi,' ');
+  if(pa)n=n.replace(new RegExp('(^|[^\\p{L}])'+pa.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','giu'),'$1 ');
+  n=n.split(/\s+[–\-|·:]+\s+|\s*[|·:]\s*/).map(t=>t.replace(/^[\s\-–,.]+|[\s\-–,.]+$/g,'').replace(/\s+/g,' ')).filter(Boolean).join(' - ');
+  return n||'Percorso';}
+// città dal profilo Strava (se non è già nel browser la chiedo a Strava; se non c'è, titolo senza paese)
+async function cittaStrava(){try{const pf=JSON.parse(localStorage.getItem('cicloapp.profilo')||'null')||{};if(pf.citta!==undefined||!window.CicloStrava||!CicloStrava.stato())return;
+  const a=await CicloStrava.api('/athlete');pf.citta=(a&&a.city)||'';localStorage.setItem('cicloapp.profilo',JSON.stringify(pf));}catch(e){}}
 async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.textContent='Uscita già salvata su Strava.';return;}
   if(rec.length<10){m.textContent='Uscita troppo breve da salvare.';return;}
-  b.disabled=true;m.textContent='Carico su Strava…';
+  b.disabled=true;m.textContent='Carico su Strava…';await cittaStrava();
   const FIT=buildFIT(),DESC='Ho pedalato con MALANOMAX|CICLOAPP'+(AS.usedE?'\nVirtual E-bike':'')+(asTxt()?'\n'+asTxt()+' · potenza registrata: quella vera':''),EXT='cicloapp-'+(recT0||new Date()).getTime();
   saveIntervals(FIT,DESC,EXT); // in parallelo: Intervals non riceve i dati delle uscite che arrivano da Strava
   try{const fd=new FormData();fd.append('file',new Blob([FIT],{type:'application/octet-stream'}),'cicloapp.fit');
-    fd.append('data_type','fit');fd.append('name','CICLOAPP - '+NOME);fd.append('description',DESC); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
+    fd.append('data_type','fit');fd.append('name',titoloAtt());fd.append('description',DESC); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
     fd.append('external_id',EXT);
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
@@ -1254,7 +1269,7 @@ let savedI=null;
 async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT)return;if(window.CicloICU&&CicloICU.conn())return saveIcu(FIT,DESC,EXT);if(!window.CicloStrava||!CicloStrava.intervals)return;
   let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
   el.textContent='Carico su Intervals…';
-  try{const j=await CicloStrava.intervals(FIT,{name:'CICLOAPP - '+NOME,description:DESC,external_id:EXT});
+  try{const j=await CicloStrava.intervals(FIT,{name:titoloAtt(),description:DESC,external_id:EXT});
     if(j.skip){el.remove();return;}
     if(!j.ok)throw new Error(j.error||'risposta non valida');
     savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
@@ -1962,7 +1977,7 @@ if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtMS(WK.d
 // uscita su Intervals con la chiave di questo browser, abbinata all'allenamento del calendario
 async function saveIcu(FIT,DESC,EXT){let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
   el.textContent='Carico su Intervals…';
-  try{const j=await CicloICU.carica(FIT,{name:'CICLOAPP - '+NOME,description:DESC,external_id:EXT,paired_event_id:WK&&WK.t>120?WK.id:'',file:'CICLOAPP.fit'});
+  try{const j=await CicloICU.carica(FIT,{name:titoloAtt(),description:DESC,external_id:EXT,paired_event_id:WK&&WK.t>120?WK.id:'',file:'CICLOAPP.fit'});
     savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(WK&&WK.t>120?' (abbinata a «'+esc(WK.nome)+'»)':'')+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
     log('Uscita salvata su Intervals: '+(j.id||''));}
   catch(e){el.textContent='Intervals: non salvata ('+e.message+')';log('Intervals non salvata: '+e.message);}}

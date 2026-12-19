@@ -68,7 +68,7 @@
     try { await chiavi(); } catch (e) {} // se il ponte non le ha, restano quelle di chiavi.txt
     const t = leggi();
     if (t) { t.athlete = Object.assign({}, t.athlete || {}, { id: a.id, firstname: a.firstname, lastname: a.lastname, profile: a.profile_medium || a.profile }); scrivi(t); }
-    return { nome: a.firstname || '', cognome: a.lastname || '', foto: a.profile_medium || a.profile || '', peso: a.weight || null, ftp: a.ftp || null, hr, hrErr, hrMax, hrN };
+    return { nome: a.firstname || '', cognome: a.lastname || '', foto: a.profile_medium || a.profile || '', peso: a.weight || null, ftp: a.ftp || null, citta: a.city || '', hr, hrErr, hrMax, hrN };
   }
 
   // Chiavi delle foto (Mapillary e Google): le dà il ponte, solo a chi ha un accesso Strava valido.
