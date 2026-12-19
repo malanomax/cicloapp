@@ -72,8 +72,8 @@
     return false; }
   // altezza del terreno: altitudine vera, spianata vicino alla strada
   function terrainY(x, z) {
-    const h = demH(LAT(z), LON(x)); let base = h == null ? null : (h < 0 ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
-    if (base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
+    const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
+    if (sea && base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
@@ -82,6 +82,70 @@
     return flat + (base - flat) * s;
   }
   const seaY = () => -(bias || 0) - e0;   // quota del mare nel mondo 3D
+
+  // ===== OPENFREEMAP (19/12/2026): tessere vettoriali di OpenStreetMap (gratis, senza chiave, file statici) =====
+  // case (con altezza), boschi, frutteti, vigneti, laghi e MARE (poligoni «ocean»). Overpass resta solo come riserva e per siepi/piazze.
+  let VTL = null; const VTZ = 14, OZ = 10;
+  async function vtLib() { if (VTL) return VTL; VTL = (async () => {
+      const tj = await fetch('https://tiles.openfreemap.org/planet').then(r => r.json());
+      const VectorTile = (await import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm')).VectorTile;
+      const Pbf = (await import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')).default;
+      return { url: tj.tiles[0], VectorTile, Pbf }; })(); try { return await VTL; } catch (e) { VTL = null; throw e; } }
+  async function vtTile(z, x, y) { const L = await vtLib(); const r = await fetch(L.url.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    if (!r.ok) throw new Error('tessera ' + r.status); return new L.VectorTile(new L.Pbf(await r.arrayBuffer())); }
+  // anelli di un oggetto della tessera in coordinate del mondo 3D: [[poligono = [anello esterno, buchi…]], …]
+  function vtPolys(f, z, x, y) { const g = f.toGeoJSON(x, y, z).geometry; if (!g) return [];
+    const one = rings => rings.map(R => R.map(c => [X(c[0]), Z(c[1])]));
+    return g.type === 'Polygon' ? [one(g.coordinates)] : g.type === 'MultiPolygon' ? g.coordinates.map(one) : []; }
+  // --- mare: poligoni ocean delle tessere z10 attorno al percorso ---
+  const ocean = new Map();   // 'x,y' z10 → [{a,b,c,d,R}] anelli con riquadro
+  let oceanOK = false;
+  function oceanAt(x, z) { const lo = LON(x), la = LAT(z), k = Math.floor(lon2tx(lo, OZ)) + ',' + Math.floor(lat2ty(la, OZ)); const L = ocean.get(k); if (L === undefined) return undefined;
+    let ins = false; for (const r of L) { if (x < r.a || x > r.b || z < r.c || z > r.d) continue; if (pip(x, z, r.R)) ins = !ins; } return ins; }
+  function isSea(x, z, h) {
+    if (h == null) return false;
+    const o = oceanAt(x, z);
+    if (o === undefined) return h < -4 && !nearRoute(x, z, 400);   // tessera del mare non ancora arrivata: la bonifica (0…−3 m) resta terra
+    return o;
+  }
+  async function loadOcean() {
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < RX.length; i += 50) { a = Math.min(a, RX[i]); b = Math.max(b, RX[i]); c = Math.min(c, RZ[i]); d = Math.max(d, RZ[i]); }
+    const M = 42000, x0 = Math.floor(lon2tx(LON(a - M), OZ)), x1 = Math.floor(lon2tx(LON(b + M), OZ)), y0 = Math.floor(lat2ty(LAT(c - M), OZ)), y1 = Math.floor(lat2ty(LAT(d + M), OZ)), jobs = [];
+    for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) jobs.push((async () => { const vt = await vtTile(OZ, tx, ty); const L = [], W = vt.layers.water;
+      if (W) for (let i = 0; i < W.length; i++) { const f = W.feature(i); if (f.properties.class !== 'ocean') continue;
+        vtPolys(f, OZ, tx, ty).forEach(P => P.forEach(R => { let ra = 1e9, rb = -1e9, rc = 1e9, rd = -1e9; R.forEach(p => { ra = Math.min(ra, p[0]); rb = Math.max(rb, p[0]); rc = Math.min(rc, p[1]); rd = Math.max(rd, p[1]); }); L.push({ a: ra, b: rb, c: rc, d: rd, R }); })); }
+      ocean.set(tx + ',' + ty, L); })().catch(e => log('3D: mare non caricato per una tessera (' + e.message + ')')));
+    await Promise.all(jobs); oceanOK = true; window.__MARE = ocean.size;
+    log(`3D: mare da OpenFreeMap (${ocean.size} tessere)`);
+    let rf = 0; [...chunks.keys()].forEach(k => { const ch = chunks.get(k); if (ch && !ch.pending && (ch.sea || ch.seaNear || ch.lowLand)) { dropChunk(k); rf++; } });
+    horAt = null; if (rf) plan(true);
+  }
+  // vicino al mare (entro ~3 km): niente fiori a chiazze sul lungomare, per celle di 250 m
+  const nsC = new Map();
+  function nearSea(x, z) { const k = Math.floor(x / 250) + ',' + Math.floor(z / 250); if (nsC.has(k)) return nsC.get(k); let r = false, all = true;
+    for (const R of [0, 1000, 2000, 3000]) for (let a = 0; a < 8 && !r; a++) { const xx = x + Math.cos(a * 0.785) * R, zz = z + Math.sin(a * 0.785) * R, o = oceanAt(xx, zz);
+      if (o === undefined) { all = false; const h = demH(LAT(zz), LON(xx)); if (h != null && h < -4) r = true; } else if (o) r = true; }
+    if (all || r) nsC.set(k, r); return r; }
+  // --- case, boschi, frutteti, vigneti, laghi da una tessera z14 → stessi oggetti di Overpass ---
+  const vtDone = new Set(); let vtId = 9e15;
+  async function vtLoadTile(tx, ty, touched) { const vt = await vtTile(VTZ, tx, ty);
+    const near = (P, R) => { for (let i = 0; i < P.length; i += Math.max(1, Math.floor(P.length / 12))) if (nearRoute(P[i][0], P[i][1], R)) return true; return false; };
+    const way = (P, tags) => osmElement({ type: 'way', id: ++vtId, geometry: P.map(p => ({ lat: LAT(p[1]), lon: LON(p[0]) })), tags }, touched);
+    const B = vt.layers.building; if (B) for (let i = 0; i < B.length; i++) { const f = B.feature(i), rh = f.properties.render_height;
+      vtPolys(f, VTZ, tx, ty).forEach(P => { const R = P[0]; if (R.length < 4) return; let cx = 0, cz = 0; R.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= R.length; cz /= R.length;
+        if (!nearRoute(cx, cz, 220)) return; const tg = { building: 'yes' }; if (rh && rh !== 5) tg.height = String(rh); way(R, tg); }); }
+    const LC = vt.layers.landcover; if (LC) for (let i = 0; i < LC.length; i++) { const f = LC.feature(i), c = f.properties.class, sc = f.properties.subclass;
+      const tg = c === 'wood' ? { natural: 'wood' } : sc === 'orchard' ? { landuse: 'orchard' } : sc === 'vineyard' ? { landuse: 'vineyard' } : null; if (!tg) continue;
+      vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 450)) way(P[0], tg); }); }
+    const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { const f = WA.feature(i), c = f.properties.class; if (c === 'ocean' || c === 'swimming_pool') continue;
+      vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 900)) way(P[0], { natural: 'water' }); }); }
+  }
+  async function vtSeg(sg, touched) { const T2 = new Set();
+    for (let i = sg.a; i <= sg.b; i += 15) for (const [dx, dz] of [[0, 0], [900, 0], [-900, 0], [0, 900], [0, -900]]) { const lo = LON(RX[i] + dx), la = LAT(RZ[i] + dz); T2.add(Math.floor(lon2tx(lo, VTZ)) + ',' + Math.floor(lat2ty(la, VTZ))); }
+    const todo = [...T2].filter(k => !vtDone.has(k)); let ok = true;
+    for (let q = 0; q < todo.length; q += 6) await Promise.all(todo.slice(q, q + 6).map(async k => { const [tx, ty] = k.split(',').map(Number);
+      try { await vtLoadTile(tx, ty, touched); vtDone.add(k); } catch (e) { ok = false; log('3D: tessera OpenFreeMap ' + k + ' non arrivata (' + e.message + ')'); } }));
+    return ok; }
   // case vicine (celle di 50 m): servono a capire che sulla costa lì c'è terra anche se le altitudini dicono mare
   const bldHash = new Map();
   function nearBuilding(x, z, maxR) { const cx = Math.floor(x / 50), cz = Math.floor(z / 50); let best = 1e9;
@@ -129,9 +193,9 @@
     const mesh = new T.Mesh(geo, mat); mesh.receiveShadow = true; const grp = new T.Group(); grp.add(mesh); sc.add(grp);
     const ch = { grp, mesh, near, ci, cj, deco: false }; chunks.set(ci + ',' + cj, ch);
     // mare: piano d'acqua a quota 0 se nel pezzo c'è terreno sotto 0,5 m
-    let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const h = demH(LAT(z0 + j * CH / 8), LON(x0 + i * CH / 8)); if (h != null && h < 0) { sea = true; break; } }
+    let sea = false; for (let j = 0; j < 9 && !sea; j++) for (let i = 0; i < 9; i++) { const xx = x0 + i * CH / 8, zz = z0 + j * CH / 8, h = demH(LAT(zz), LON(xx)); if (h != null && h < 0) ch.lowLand = true; if (isSea(xx, zz, h)) { sea = true; break; } }
     if (sea) { const w = new T.Mesh(new T.PlaneGeometry(CH, CH), waterMat()); w.rotation.x = -Math.PI / 2; w.position.set(x0 + CH / 2, seaY(), z0 + CH / 2); w.receiveShadow = true; grp.add(w); }
-    ch.sea = sea; ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return h != null && h < 0; });
+    ch.sea = sea; ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return isSea(x0 + CH / 2 + dx, z0 + CH / 2 + dz, h); });
     if (near) roadside(ch, x0, z0);
     chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
     if (near) decoQ.add(ch);
@@ -228,15 +292,20 @@
         for (let i = sg.a; i <= sg.b; i += step) pts.push(LAT(RZ[i]).toFixed(5) + ',' + LON(RX[i]).toFixed(5));
         const line = pts.join(',');
         const q = `[out:json][timeout:60];(way["building"](around:220,${line});way["landuse"~"^(forest|orchard)$"](around:450,${line});way["natural"="wood"](around:450,${line});way["natural"="water"](around:900,${line});way["waterway"="riverbank"](around:900,${line}););out geom;`;
-        if (!nb && !nt) status('Carico case e boschi da OpenStreetMap…');
-        const j = await osmFetch(q);
-        if (!j) { log('3D: OpenStreetMap non risponde per un tratto (riprovo più tardi)'); sg.done = false; status(''); setTimeout(() => { osmBusy = false; loadOSM(); }, 30000); return; }
+        if (!nb && !nt) status('Carico case e boschi…');
         const touched = new Set();
-        for (const el of j.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); }
-        { const q2 = `[out:json][timeout:60];(way["landuse"="vineyard"](around:450,${line});way["barrier"="hedge"](around:60,${line}););out geom;`; const j2 = await osmFetch(q2);
-          if (j2) for (const el of j2.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); } }
-        // edifici fatti di più pezzi (chiese, palazzi grandi): richiesta a parte, così le case già in memoria arrivano subito
-        { const q3 = `[out:json][timeout:60];(relation["building"](around:220,${line});way["highway"="pedestrian"]["area"="yes"](around:220,${line});way["place"="square"](around:220,${line});relation["place"="square"](around:220,${line});relation["highway"="pedestrian"](around:220,${line}););out geom;`;   // in coda, senza fermare il caricamento delle case
+        const vtOK = await vtSeg(sg, touched);   // OpenFreeMap: case, boschi, frutteti, vigneti, laghi
+        if (!vtOK) { // riserva: Overpass come prima
+          const j = await osmFetch(q);
+          if (!j) { log('3D: case non arrivate per un tratto (riprovo più tardi)'); sg.done = false; status(''); setTimeout(() => { osmBusy = false; loadOSM(); }, 30000); return; }
+          for (const el of j.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, touched); } }
+        // siepi (e vigneti se si usa Overpass) in sottofondo: se Overpass è giù, il paese c'è lo stesso
+        { const q2 = vtOK ? `[out:json][timeout:60];way["barrier"="hedge"](around:60,${line});out geom;` : `[out:json][timeout:60];(way["landuse"="vineyard"](around:450,${line});way["barrier"="hedge"](around:60,${line}););out geom;`;
+          osmX3 = osmX3.then(async () => { const j2 = await osmFetch(q2); if (!j2) return; const t2 = new Set();
+            for (const el of j2.elements || []) { if (seenOSM.has(el.id)) continue; seenOSM.add(el.id); osmElement(el, t2); }
+            t2.forEach(k => { const ch = chunks.get(k); if (ch && !ch.sea && ch.near) decoQ.add(ch); }); }).catch(() => {}); }
+        // piazze (e, solo con Overpass, edifici fatti di più pezzi): in coda, senza fermare il caricamento delle case
+        { const q3 = `[out:json][timeout:60];(${vtOK ? '' : `relation["building"](around:220,${line});`}way["highway"="pedestrian"]["area"="yes"](around:220,${line});way["place"="square"](around:220,${line});relation["place"="square"](around:220,${line});relation["highway"="pedestrian"](around:220,${line}););out geom;`;
           osmX3 = osmX3.then(async () => { const j3 = await osmFetch(q3); if (!j3) return; const t3 = new Set();
             for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, t3); }
             t3.forEach(k => { const ch = chunks.get(k); if (ch && !ch.sea && ch.near) decoQ.add(ch); }); }).catch(() => {}); }
@@ -512,7 +581,7 @@
     const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), idx = [], cc = new T.Color();
     const C = [[-1, '#3d7297'], [0, '#3d7297'], [1.5, '#c9bf96'], [40, '#7f8f55'], [400, '#667a44'], [1100, '#566640'], [1800, '#7a7362'], [2500, '#9a9894'], [3000, '#f2f3f5']].map(([h, c]) => [h, new T.Color(c)]);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = cx - H + i * SP, z = cz - H + j * SP, h = demH(LAT(z), LON(x), Z9);
-      const hh = h == null ? 0 : h; pos[k * 3] = x; pos[k * 3 + 1] = (hh < 0 ? seaY() - 4 : hh - (bias || 0) - e0) - 8; pos[k * 3 + 2] = z;
+      const sea = isSea(x, z, h), hh = h == null ? 0 : (sea ? Math.min(h, -1) : Math.max(h, 1)); pos[k * 3] = x; pos[k * 3 + 1] = (sea ? seaY() - 4 : hh - (bias || 0) - e0) - 8; pos[k * 3 + 2] = z;
       let q = 0; while (q < C.length - 2 && hh > C[q + 1][0]) q++; const t = Math.max(0, Math.min(1, (hh - C[q][0]) / (C[q + 1][0] - C[q][0]))); cc.copy(C[q][1]).lerp(C[q + 1][1], t); col.set([cc.r, cc.g, cc.b], k * 3); }
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const p = j * N + i; idx.push(p, p + N, p + 1, p + 1, p + N, p + N + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -520,7 +589,7 @@
     if (hor) { sH.remove(hor); hor.geometry.dispose(); hor.material.dispose(); } hor = m; sH.add(hor);
     // mare lontano: un piano grande a quota 0
     if (!C3.farSea) { C3.farSea = new T.Mesh(new T.PlaneGeometry(80000, 80000), new T.MeshLambertMaterial({ color: 0x3d7297 })); C3.farSea.rotation.x = -Math.PI / 2; sH.add(C3.farSea); }
-    C3.farSea.position.set(cx, seaY() - 1.5, cz);
+    C3.farSea.position.set(cx, seaY() - 9.5, cz);   // sotto la pianura dell'orizzonte (8 m più giù), sopra il mare (12 m più giù)
     horBusy = false;
   }
 
@@ -881,7 +950,7 @@ let gJob = null;
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
           return; }
         // campagna: chiazze di fiori nel bordo erboso
-        const patch = RY[i] + e0 > 2100 ? 1 : hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
+        const patch = RY[i] + e0 > 2100 || nearSea(RX[i], RZ[i]) ? 1 : hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
           for (let u = 0; u < nf; u++) { const off = w + 0.5 + hsh(i * 5 + u * 3 + sd) * 3, p = P(off, hsh(i * 7 + u) * 3 - 1.5); if (offRoad(p[0], p[1], 0.3) && nearBuilding(p[0], p[1], 4) > 1.5) flowers.push([p[0], stripY(i, off, p[0], p[1]), p[1], hsh(i * 11 + u), FCOL[Math.floor(patch * 100 + u) % FCOL.length]]); } }
         // qualche tifoso anche in salita (pendenza > 5%)
         if (i > 3 && (RY[i] - RY[i - 3]) / 9 > 0.05 && hsh(i * 3.3 + sd * 1.1) < 0.025) { const off = w + 1.4, p = P(off); if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.7 }); }
@@ -1002,7 +1071,7 @@ let gJob = null;
     status('Costruisco il mondo 3D…');
     C3.ready = true; C3.pos = { x: RX[0], z: RZ[0] };
     plan(true);
-    loadOSM();
+    loadOcean().catch(e => log('3D: mare non caricato (' + e.message + ')')); loadOSM();
     log(`3D: strada di ${(o.LEN / 1000).toFixed(1)} km, ${RX.length} punti`);
   };
   function plan(force) { // pezzi da costruire e da togliere attorno alla bici

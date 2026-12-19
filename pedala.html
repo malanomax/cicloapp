@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1050';
+var CICLOAPP_BUILD='2026-12-19-1130';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -453,7 +453,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-19-0810"></script>
+<script src="cicloapp-3d.js?v=2026-12-19-1130"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-17-1930"></script>
@@ -973,13 +973,32 @@ async function corsiaFetch(q){
   return null;
 }
 // carica le strade di OpenStreetMap a tratti di 10 km, partendo da dove sei (in sottofondo, con cache nel browser)
+// strade da OpenFreeMap (tessere vettoriali, file statici): tipo di strada e senso unico; mancano corsie e larghezza (decide il tipo)
+async function corsiaVT(a,b){
+  try{
+    const L=await(window.__cvtL||(window.__cvtL=(async()=>{const tj=await fetch('https://tiles.openfreemap.org/planet').then(r=>r.json());
+      const VectorTile=(await import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm')).VectorTile,Pbf=(await import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')).default;
+      return{url:tj.tiles[0],VectorTile,Pbf};})().catch(e=>{window.__cvtL=null;throw e;})));
+    const z=14,T=new Set();
+    for(let d=a;d<=b;d+=40){const q=at(d),la=rad(q.lat);T.add(Math.floor((q.lon+180)/360*2**z)+','+Math.floor((1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*2**z));}
+    const out=[];CORSIA.vt=CORSIA.vt||new Set();
+    for(const k of T){if(CORSIA.vt.has(k))continue;const[x,y]=k.split(',').map(Number);
+      const r=await fetch(L.url.replace('{z}',z).replace('{x}',x).replace('{y}',y));if(!r.ok)return null;
+      const vt=new L.VectorTile(new L.Pbf(await r.arrayBuffer())),tr=vt.layers.transportation;
+      if(tr)for(let i=0;i<tr.length;i++){const f=tr.feature(i),pp=f.properties,cl=pp.class;if(!/^(motorway|trunk|primary|secondary|tertiary|minor|service|track)$/.test(cl))continue;
+        const g=f.toGeoJSON(x,y,z).geometry,lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+        lines.forEach((ln,j)=>out.push({id:'vt'+k+':'+i+':'+j,t:{highway:(cl==='minor'?'unclassified':cl)+(pp.ramp==1?'_link':''),oneway:(pp.oneway==1||pp.oneway==-1)?'yes':undefined},g:ln.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)])}));}
+      CORSIA.vt.add(k);}
+    CORSIA.src='OpenFreeMap';return out;
+  }catch(e){return null;}
+}
 async function corsiaLoad(){
   if(CORSIA.busy)return;const n=CORSIA.st.length,c0=Math.min(n-1,Math.floor(dist/CORSIA.CH));let c=-1;
   for(let k=0;k<n;k++){const j=(c0+k)%n;if(CORSIA.st[j]===0){c=j;break;}}
   if(c<0)return;CORSIA.busy=true;
   try{const a=Math.max(0,c*CORSIA.CH-60),b=Math.min(LEN,(c+1)*CORSIA.CH+60),pts=[];
     for(let d=a;d<=b;d+=40){const q=at(d);pts.push(q.lat.toFixed(5)+','+q.lon.toFixed(5));}
-    const els=await corsiaFetch(`[out:json][timeout:60];way["highway"]["highway"!~"^(footway|path|cycleway|steps|pedestrian|platform|construction|proposed|corridor|elevator|bridleway)$"](around:25,${pts.join(',')});out geom;`);
+    let els=await corsiaVT(a,b);if(!els){CORSIA.src='Overpass';els=await corsiaFetch(`[out:json][timeout:60];way["highway"]["highway"!~"^(footway|path|cycleway|steps|pedestrian|platform|construction|proposed|corridor|elevator|bridleway)$"](around:25,${pts.join(',')});out geom;`);}
     if(els){els.forEach(corsiaAdd);CORSIA.st[c]=1;CORSIA.rev++;CORSIA.t=0;}
     else{CORSIA.err++;CORSIA.tr[c]++;CORSIA.t=performance.now()+Math.min(120000,15000*CORSIA.tr[c]);} // OpenStreetMap non risponde: riprovo piu' tardi (intanto l'avatar resta al centro)
   }finally{CORSIA.busy=false;}
@@ -1013,7 +1032,7 @@ window.cicloPanoDbg=()=>({osm:{tratti:Array.from(CORSIA.st),vie:CORSIA.vie,error
   opposti:gList.filter(corsiaOpp).length,spostati:gList.filter((g,i)=>corsiaShift(i)>0).length,
   lista:gList.map((g,i)=>[Math.round(g.s),corsiaOpp(g)?1:0,g.cw?g.cw.w.hw+'/'+g.cw.w.k:(g.cw===null?'-':'?'),g.cw?+g.cw.o.toFixed(1):null,+corsiaShift(i).toFixed(2),g.id])});
 let phT=0,hs=null,lastR=0,G3D=false,W3OP=0,PHMISS=0,AVLAT=0,AVOPP=false; // AVLAT: metri a destra per l'avatar (panorami Google contromano)
-window.cicloCorsia=()=>({spostamento_m:+AVLAT.toFixed(2),contromano:AVOPP,panorama:gIdx+1,panorami:gList.length,osm_tratti:Array.from(CORSIA.st).join('')});
+window.cicloCorsia=()=>({spostamento_m:+AVLAT.toFixed(2),contromano:AVOPP,panorama:gIdx+1,panorami:gList.length,osm_tratti:Array.from(CORSIA.st).join(''),fonte:CORSIA.src||'-'});
 // // G3D: vista foto con il 3D nei buchi tra le foto; W3OP: quanto si vede il 3D
 // portali dei segmenti ⭐ nella vista Satellite: cartello in piedi sulla mappa inclinata (19/12/2026)
 let GMK=null;
