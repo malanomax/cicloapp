@@ -839,9 +839,9 @@ let gJob = null;
     idx.forEach(i => { if (DUP[i] || BR[i]) return; const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)];
         if (townSide(i, sd)) {
-          if (i + 1 < RX.length && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3) && !onSide(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 1.0)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w, RZ[i + 1] + mz * sd * w], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w + 1.8), RZ[i + 1] + mz * sd * (w + 1.8)];
+          if (i + 1 < RX.length && !zpPark(i, sd) && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3) && !onSide(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 1.0)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w, RZ[i + 1] + mz * sd * w], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w + 1.8), RZ[i + 1] + mz * sd * (w + 1.8)];
             walk.push([a0, a1, b1, b0, y0, y1, RD[i]]); }
-          if (Math.round(RD[i]) % 30 < 3 && (Math.floor(RD[i] / 30) % 2 ? 1 : -1) === sd) { const p = P(w + 1.3); if (offRoad(p[0], p[1], 0.8) && !onSide(p[0], p[1], 0.8)) lamps.push([p[0], RY[i] + 0.16, p[1], nx * sd, nz * sd]); }
+          if (Math.round(RD[i]) % 30 < 3 && (Math.floor(RD[i] / 30) % 2 ? 1 : -1) === sd) { const p = P(w + 1.3); if (!zpPark(i, sd) && offRoad(p[0], p[1], 0.8) && !onSide(p[0], p[1], 0.8)) lamps.push([p[0], RY[i] + 0.16, p[1], nx * sd, nz * sd]); }
           return; }
         const sg = Math.floor(RD[i] / 70), hv = hsh(sg * 2 + (sd > 0 ? 1 : 0) + 0.5);
         const ok = (x, z) => RY[i] + e0 < 2000 && offRoad(x, z, 1.2) && !onSide(x, z, 1.0) && nearBuilding(x, z, 6) > 2 && !((h => h != null && h < 0.3)(demH(LAT(z), LON(x))));
@@ -1007,7 +1007,7 @@ let gJob = null;
             if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.55 }); }
           if (i % 7 === 0) { const p = P(w + 2.9, 0.5); if (free(p[0], p[1], 1.5)) flags.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 2.9, p[0], p[1]), p[1], Math.atan2(-dz, dx), i]); }
           return; }
-        if (DUP[i] || BR[i]) return;
+        if (DUP[i] || BR[i] || zpPark(i, sd)) return;
         if (town) { // paese: gruppetti sul marciapiede
           if (hsh(i * 2.3 + sd * 5.7) < 0.2) { const nG = 1 + Math.floor(hsh(i * 4.1 + sd) * 3); for (let u = 0; u < nG; u++) { const off = w + 0.9 + hsh(i * 9 + u) * 0.6, p = P(off, u * 0.55);
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
@@ -1119,6 +1119,20 @@ let gJob = null;
   // riferimento: foto Mapillary 2015 (utente cesaregerbino, CC BY-SA) + OpenStreetMap: condomini rosso mattone e beige a 3 piani con sottotetto,
   // muretto con siepe davanti, auto parcheggiate a destra, rotonda con aiuola (anello OSM di raggio ~9,4 m)
   const ZP = { la: 44.91071, lo: 7.67219, rla: 44.910949, rlo: 7.673006, on: false };
+  let _carG = null;
+  function carGeos() { if (_carG) return _carG; const sh = new T.Shape(), L = 2.05;
+    sh.moveTo(-L, 0.34); sh.lineTo(-1.62, 0.34); sh.absarc(-1.3, 0.34, 0.38, Math.PI, 0, true); sh.lineTo(0.98, 0.34); sh.absarc(1.3, 0.34, 0.38, Math.PI, 0, true); sh.lineTo(L, 0.34);
+    sh.lineTo(L, 0.62); sh.quadraticCurveTo(L, 0.84, 1.8, 0.88); sh.lineTo(1.05, 1.0); sh.quadraticCurveTo(0.6, 1.4, 0.3, 1.44); sh.lineTo(-0.7, 1.43); sh.quadraticCurveTo(-1.05, 1.38, -1.3, 1.02);
+    sh.lineTo(-1.85, 0.96); sh.quadraticCurveTo(-L, 0.94, -L, 0.75); sh.lineTo(-L, 0.34);
+    const ex = (shape, depth, bev) => { const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -depth / 2); g.rotateY(-Math.PI / 2); g.computeVertexNormals(); return g; };
+    const body = ex(sh, 1.62, 0.07);
+    const wn = new T.Shape(); wn.moveTo(-1.2, 1.03); wn.quadraticCurveTo(-1.0, 1.34, -0.68, 1.39); wn.lineTo(0.28, 1.4); wn.quadraticCurveTo(0.56, 1.36, 0.98, 1.03); wn.lineTo(-1.2, 1.03);
+    const glass = ex(wn, 1.66, 0.05);
+    _carG = { body, glass, tyre: new T.CylinderGeometry(0.32, 0.32, 0.22, 18), rim: new T.CylinderGeometry(0.2, 0.2, 0.02, 14), lampR: new T.BoxGeometry(0.34, 0.12, 0.04), lampF: new T.BoxGeometry(0.3, 0.1, 0.04),
+      wheels: [[-0.78, 1.3], [0.78, 1.3], [-0.78, -1.3], [0.78, -1.3]], mGlass: new T.MeshPhongMaterial({ color: 0x1a2227, shininess: 100, specular: 0x888888 }), mTyre: new T.MeshLambertMaterial({ color: 0x141414 }),
+      mRim: new T.MeshPhongMaterial({ color: 0xbfc3c6, shininess: 60 }), mRed: new T.MeshBasicMaterial({ color: 0xb3161c }), mWhite: new T.MeshBasicMaterial({ color: 0xf3f1e6 }) };
+    return _carG; }
+  function zpPark(i, sd) { return ZP.on && sd > 0 && i >= ZP.i0 - 2 && i <= ZP.i0 + 16; }
   function zpCasa(B) { if (!ZP.on) return; const dx = B.cx - ZP.x, dz = B.cz - ZP.z; if (Math.hypot(dx, dz) > 95 || B.cx > ZP.x - 4 || B.ty === 'church') return;
     B.ty = 'apartments'; B.lv = 4; B.h = 11.8; B.wc = hsh(B.cx * 0.3 + B.cz) < 0.5 ? '#a9583c' : '#e3cfac'; }
   function zpBuild() { const i0 = segNearIdx(X(ZP.lo), Z(ZP.la), 15); if (i0 < 0) return; ZP.on = true; ZP.x = RX[i0]; ZP.z = RZ[i0]; ZP.i0 = i0;
@@ -1132,14 +1146,24 @@ let gJob = null;
       e.set(0, yaw, 0); q.setFromEuler(e); walls.push([(x + x2) / 2, y + 0.27, (z + z2) / 2, q.clone(), L]); heds.push([(x + x2) / 2, y + 0.55 + 0.52, (z + z2) / 2, q.clone(), L]); }
     const mk = (geo, mat, L, cast) => { if (!L.length) return; const im = new T.InstancedMesh(geo, mat, L.length); L.forEach(([x, y, z, qq, sx], k) => { m.compose(v.set(x, y, z), qq, new T.Vector3(sx, 1, 1)); im.setMatrixAt(k, m); }); im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; G.add(im); };
     mk(wallG, new T.MeshLambertMaterial({ color: 0xb9b4aa }), walls, true); mk(hedG, new T.MeshLambertMaterial({ color: 0x3f6b2e }), heds, true);
-    // auto parcheggiate in fila sul lato destro
-    const cars = []; for (let k = 2; k < 15; k += 2) { const i = i0 + k; if (i >= RX.length - 1) break; const [dx, dz] = segDir(i), off = w + 1.15, x = RX[i] - dz * off, z = RZ[i] + dx * off;
-      if (onSide(x, z, 1.2)) { ZP.why.cs++; continue; } if (nearBldPoly(x, z) < 1.2) { ZP.why.cb++; continue; } if (hsh(i * 1.7) < 0.2) continue; cars.push([x, RY[i] + 0.04, z, Math.atan2(dx, dz), Math.floor(hsh(i * 3.3) * 5)]); }
-    if (cars.length) { const body = new T.BoxGeometry(1.75, 0.75, 4.1), cab = new T.BoxGeometry(1.6, 0.62, 2.1), wh = new T.CylinderGeometry(0.33, 0.33, 0.24, 14), glass = new T.MeshPhongMaterial({ color: 0x223038, shininess: 80 }), tyre = new T.MeshLambertMaterial({ color: 0x151515 });
-      const CC = [0xc9c7c2, 0xd8cdb4, 0x8f9499, 0x2b3a55, 0x7a1f22];
-      cars.forEach(([x, y, z, yaw, c]) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[c], shininess: 60 });
-        const b = new T.Mesh(body, bm); b.position.y = 0.62; const cb = new T.Mesh(cab, glass); cb.position.set(0, 1.28, -0.25); [b, cb].forEach(o => { o.castShadow = true; g.add(o); });
-        [[-0.82, 1.3], [0.82, 1.3], [-0.82, -1.3], [0.82, -1.3]].forEach(([a, bz]) => { const t = new T.Mesh(wh, tyre); t.rotation.z = Math.PI / 2; t.position.set(a, 0.33, bz); g.add(t); }); G.add(g); }); }
+    // lato destro: corsia di parcheggio asfaltata con le righe, auto in fila, poi cordolo e marciapiede
+    { const PA = [], PU = [], SW = [], SU = [], LN = [], q4 = (A, U, a, b, c, d, u0, u1, v0, v1) => { [[a, u0, v0], [b, u1, v0], [c, u1, v1], [a, u0, v0], [c, u1, v1], [d, u0, v1]].forEach(([p, u, vv]) => { A.push(p[0], p[1], p[2]); U.push(u, vv); }); };
+      for (let i = Math.max(0, i0 - 2); i <= Math.min(RX.length - 2, i0 + 16); i++) { const [dx, dz] = segDir(i), [ex, ez] = segDir(i + 1), P = (k, o, y) => [RX[k] - (k === i ? dz : ez) * o, y, RZ[k] + (k === i ? dx : ex) * o];
+        const y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04;
+        q4(PA, PU, P(i, w - 0.05, y0), P(i + 1, w - 0.05, y1), P(i + 1, w + 2.4, y1), P(i, w + 2.4, y0), 0, 1, RD[i] / 4, RD[i + 1] / 4);
+        q4(SW, SU, P(i, w + 2.4, y0 + 0.15), P(i + 1, w + 2.4, y1 + 0.15), P(i + 1, w + 4.2, y1 + 0.15), P(i, w + 4.2, y0 + 0.15), RD[i] / 1.6, RD[i + 1] / 1.6, 0, 1.4);
+        q4(SW, SU, P(i, w + 2.4, y0 - 0.05), P(i + 1, w + 2.4, y1 - 0.05), P(i + 1, w + 2.4, y1 + 0.15), P(i, w + 2.4, y0 + 0.15), RD[i] / 1.6, RD[i + 1] / 1.6, 0, 0.12);
+        if (Math.round(RD[i]) % 6 < 3) { const L0 = P(i, w + 0.15, y0 + 0.012), L1 = P(i, w + 2.3, y0 + 0.012), t = 0.07; LN.push(L0[0] - dx * t, L0[1], L0[2] - dz * t, L1[0] - dx * t, L1[1], L1[2] - dz * t, L1[0] + dx * t, L1[1], L1[2] + dz * t, L0[0] - dx * t, L0[1], L0[2] - dz * t, L1[0] + dx * t, L1[1], L1[2] + dz * t, L0[0] + dx * t, L0[1], L0[2] + dz * t); } }
+      const mesh = (A, U, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, mat); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); };
+      mesh(PA, PU, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      mesh(SW, SU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
+    const cars = []; for (let k = 0; k < 16; k += 2) { const i = i0 + k; if (i >= RX.length - 1) break; const [dx, dz] = segDir(i), off = w + 1.2, x = RX[i] - dz * off, z = RZ[i] + dx * off;
+      if (onSide(x, z, 1.0)) { ZP.why.cs++; continue; } if (hsh(i * 1.7) < 0.25) continue; cars.push([x, RY[i] + 0.04, z, Math.atan2(dx, dz), Math.floor(hsh(i * 3.3) * 5)]); }
+    if (cars.length) { const CG = carGeos(), CC = [0xc9c7c2, 0xd8cdb4, 0x8f9499, 0x2b3a55, 0x7a1f22, 0xf2f2ef];
+      cars.forEach(([x, y, z, yaw, c], n) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[(c + n) % CC.length], shininess: 80, specular: 0x666666 });
+        const b = new T.Mesh(CG.body, bm), gl = new T.Mesh(CG.glass, CG.mGlass); [b, gl].forEach(o => { o.castShadow = true; g.add(o); });
+        CG.wheels.forEach(([wx, wz]) => { const t = new T.Mesh(CG.tyre, CG.mTyre); t.rotation.z = Math.PI / 2; t.position.set(wx, 0.32, wz); g.add(t); const r = new T.Mesh(CG.rim, CG.mRim); r.rotation.z = Math.PI / 2; r.position.set(wx + Math.sign(wx) * 0.115, 0.32, wz); g.add(r); });
+        [-0.58, 0.58].forEach(a => { const l = new T.Mesh(CG.lampR, CG.mRed); l.position.set(a, 0.82, -2.06); g.add(l); const f = new T.Mesh(CG.lampF, CG.mWhite); f.position.set(a, 0.72, 2.07); g.add(f); }); G.add(g); }); }
     // rotonda: aiuola con cordolo, prato, cespugli e fiori; cartelli di dare precedenza e rotatoria all'ingresso
     { const cx = X(ZP.rlo), cz = Z(ZP.rla); let dmin = 1e9, ic = -1; for (let i = i0; i < Math.min(RX.length, i0 + 150); i++) { const d = Math.hypot(RX[i] - cx, RZ[i] - cz); if (d < dmin) { dmin = d; ic = i; } }
       if (dmin < 30) { const ri = Math.max(2.5, Math.min(6.5, dmin - w - 0.5)), y = RY[ic] + 0.04;
