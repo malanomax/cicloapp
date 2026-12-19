@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-1130';
+var CICLOAPP_BUILD='2026-12-19-1200';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -813,6 +813,7 @@ async function gMore(force){
   }catch(e){log('Google: '+e.message);}finally{gBusy=false;}}
 async function startGoogle(key,ranges,hybrid,o){
   await loadG(key);o=o||{};gList=[];gSv=null;
+  if(!hybrid){let last=-1;o.prog=pc=>{const nt=$('navTag');if(running||pc>=100){if(nt)nt.style.visibility='';if(running)return;}else if(nt)nt.style.visibility='hidden';if(pc===last)return;last=pc;$('msg').hidden=false;$('msg').innerHTML=scBar(pc,'Carico le foto');};o.prog(0);} // solo messaggio e barra: la ricerca è quella di prima
   await gQuery(ranges,o);
   log(`Google: ${gList.length} panorami lungo il percorso`);
   if(!gList.length)throw new Error('nessun panorama Google qui');
@@ -826,7 +827,7 @@ async function gQuery(ranges,o){
   gReq+=dq.length;
   const one=async d=>{const p=at(d);
     try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;const ch=r.data.tiles&&r.data.tiles.centerHeading;gList.push({id,la:ll.lat(),lo:ll.lng(),ch:(typeof ch==='number'&&/google/i.test(r.data.copyright||'Google')?ch:null),s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){}};
-  for(let k=0;k<dq.length;k+=par)await Promise.all(dq.slice(k,k+par).map(one));
+  for(let k=0;k<dq.length;k+=par){await Promise.all(dq.slice(k,k+par).map(one));if(o.prog)o.prog(Math.min(100,Math.round((k+par)/dq.length*100)));}
   gList.sort((a,b)=>a.s-b.s);
 }
 function gShow(hybrid){
