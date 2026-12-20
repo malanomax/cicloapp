@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1205';
+var CICLOAPP_BUILD='2026-12-20-1220';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1661,7 +1661,8 @@ async function rlAttach(d){const srv=await d.gatt.connect();const has=async u=>{
 async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)return;
   if(RL.dev){RL.man=true;try{if(RL.cmode&&RL.ctrl){RL.mode==='erg'?rlErgCmd(100):rlGradeCmd(0);await new Promise(r=>setTimeout(r,300));}RL.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){log('Rullo: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge, in https)');alert('Per collegare il rullo serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await SM.pick('rl',pre,{acceptAllDevices:true, // 20/12/2026: niente filtri, si sceglie qualsiasi dispositivo; rlAttach riconosce se è un rullo (FTMS / Wahoo / Cycling Power)
+  try{const d=await SM.pick('rl',pre,{filters:[{services:['fitness_machine']},{services:['cycling_power']}, // 20/12/2026: servizi rullo + nomi delle marche (per i PC che non leggono i servizi); rlAttach controlla comunque che sia un rullo
+      ...['KICKR','Wahoo','D100','Zwift','Tacx','Elite','Saris','Kinetic','Wattbike','JetBlack','Magene','Thinkrider','ThinkRider','Van Rysel','Decathlon','Kurt','Stages','Bkool','Garmin','Suito','Direto','Zumo','Hammer','CycleOps'].map(n=>({namePrefix:n}))],
       optionalServices:['fitness_machine','cycling_power','device_information','battery_service',U.wah]});
     RL.dev=d;RL.name=d.name||'';RL.man=false;RL.rc=0;$('rlBtn').textContent='Collego '+(d.name||'il rullo')+'…';
     if(!d.__rl){d.__rl=1;d.addEventListener('gattserverdisconnected',rlLost);}
