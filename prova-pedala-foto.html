@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1700-prova-foto';
+var CICLOAPP_BUILD='2026-12-20-1710-prova-foto';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -663,7 +663,7 @@ const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
 let lzT=0,lzBusy=0,dragging=false,LZB=false;
-const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{gLenta:gLenta(),gTempoMedio:Math.round(GL.ema),gPanoramiPronti:GL.nOk,in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
+const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{gLenta:gLenta(),gTempoMedio:Math.round(GL.ema),gPanoramiPronti:GL.nOk,gTessere:(()=>{try{const id=gPano&&gPano[gFront].getPano(),t=id&&GT.get(id);return t?t.lo+'/'+t.n:'-';}catch(e){return'?';}})(),gPronti:gReady.join('/'),in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
 function lzLoad(p,small){if(p.ou){URL.revokeObjectURL(p.ou);p.ou=null;}const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);
   let fatto=false;const lib=()=>{if(!fatto){fatto=true;lzBusy--;lzT=0;}}; // il posto si libera una volta sola
   const ko=()=>{p.fail=true;p.failT=performance.now();p.failN=(p.failN||0)+1;};
@@ -877,7 +877,7 @@ function gShow(hybrid){
   gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()!=='OK')return;const t=gSetT[ix],t0=performance.now(),lat=t0-t,w=Math.min(1600,Math.max(800,lat+500));
     FD.gRete=Math.round(lat);let id=null;try{id=pn.getPano();}catch(e){}
     const chk=()=>{if(gSetT[ix]!==t)return;const now=performance.now(),el=now-t;
-      const ok=GL.obs&&id?(gTilesOk(id)&&now-t0>250)||(!GT.has(id)&&now-t0>1200):now-t0>w;
+      const g=id&&GT.get(id),ok=GL.obs&&id?(gTilesOk(id)&&now-t0>250)||(!g&&now-t0>1200)||(g&&now-g.last>1000&&now-t0>1000):now-t0>w; // tessere di base arrivate, o niente di nuovo da 1 s (il resto era già in memoria)
       if(ok){gReady[ix]=true;GL.ema=GL.ema?GL.ema*0.7+el*0.3:el;GL.nOk++;FD.gPronto=Math.round(el);return;}
       if(el<30000)setTimeout(chk,100);};
     setTimeout(chk,100);}));
