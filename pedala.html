@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1920';
+var CICLOAPP_BUILD='2026-12-20-1945';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -863,7 +863,9 @@ function gShow(hybrid){
 // ---------- Fisica (rullo simulato) ----------
 // Fisica tarata il 17/12/2026 sul giro nocciole vero di Max (65 km, watt reali): gomme 0,005, trasmissione 97,5%,
 // 2 kg tra vestiti, scarpe e borracce. Con questi valori il tempo dell'app sta entro l'1% del vero sul giro intero.
-let M=80,MB=8;const G=9.81,CRR=0.005,CDA=0.28,RHO=1.2,ETA=0.975,KIT=2;
+// CdA secondo l'avatar (decisione di Max 20/12/2026, dopo i confronti con Rouvy): Max (crono, Superslice) 0,22; papà Angelo (strada) 0,28.
+// L'avatar si cambia solo a bici ferma e la pagina si ricarica, quindi basta deciderlo all'avvio.
+let M=80,MB=8;const G=9.81,CRR=0.005,CDA=(()=>{try{return avWho()==='papa'?0.28:0.22;}catch(e){return 0.28;}})(),RHO=1.2,ETA=0.975,KIT=2;
 let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; // rideDist: metri pedalati davvero (senza gli spostamenti sull'altimetria)
 function setW(w){if(typeof PM!=='undefined'&&PM&&realLive())return; // con rullo o misuratore i watt sono quelli veri // col rullo i watt sono quelli veri; in ERG si sceglie il bersaglio
   watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
