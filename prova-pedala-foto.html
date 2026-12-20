@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1710-prova-foto';
+var CICLOAPP_BUILD='2026-12-20-1720-prova-foto';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -663,7 +663,7 @@ const LONG=LEN>600;let covTo=0,longRun=0,gOk=null,longRes=null;
 function boxOf(a,b){const q=S.slice(Math.max(0,Math.floor(a)),Math.min(S.length,Math.ceil(b)+1));return[amin(q.map(p=>p.lon))-pad,amin(q.map(p=>p.lat))-pad,amax(q.map(p=>p.lon))+pad,amax(q.map(p=>p.lat))+pad];}
 function lzIdx(d){let lo=0,hi=photos.length;while(lo<hi){const m=(lo+hi)>>1;if(photos[m].s<d)lo=m+1;else hi=m;}return lo;}
 let lzT=0,lzBusy=0,dragging=false,LZB=false;
-const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{gLenta:gLenta(),gTempoMedio:Math.round(GL.ema),gPanoramiPronti:GL.nOk,gTessere:(()=>{try{const id=gPano&&gPano[gFront].getPano(),t=id&&GT.get(id);return t?t.lo+'/'+t.n:'-';}catch(e){return'?';}})(),gPronti:gReady.join('/'),in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
+const FD={nero:0,ripiego:0,mappa:0,grandi:0,piccole:0,fot:0,gAttesa:0};window.cicloFotoDbg=()=>Object.assign({},FD,{gLenta:gLenta(),gTempoMedio:Math.round(GL.ema),gPanoramiPronti:GL.nOk,gTessere:(()=>{try{const id=gPano&&gPano[gFront].getPano(),t=id&&GT.get(id);return t?t.n+' arrivate, '+t.pend+' in arrivo':'-';}catch(e){return'?';}})(),gPronti:gReady.join('/'),in_corso:lzBusy,pronte_davanti:photos.filter(q=>q.ready&&q.s>=dist&&q.s<dist+300).length,kmh:Math.round(v*3.6)});
 function lzLoad(p,small){if(p.ou){URL.revokeObjectURL(p.ou);p.ou=null;}const img=new Image();p.img=img;p.fail=false;p.ready=false;lzBusy++;p.small=!!(small&&p.url1);
   let fatto=false;const lib=()=>{if(!fatto){fatto=true;lzBusy--;lzT=0;}}; // il posto si libera una volta sola
   const ko=()=>{p.fail=true;p.failT=performance.now();p.failN=(p.failN||0)+1;};
@@ -774,10 +774,17 @@ let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPov
 // GT: per ogni panorama le tessere arrivate (n) e quelle di base, zoom ≤ 3 (lo). Un panorama si mostra solo con le tessere di base.
 const GT=new Map(),GL={lenta:false,force:null,ema:0,nOk:0,tOn:0,f:1,obs:false,t:0};
 try{const q=(location.search.match(/[?&]lento=([01])/)||[])[1]||localStorage.getItem('rulli.glento');if(q==='1'||q==='0')GL.force=q==='1';}catch(e){}
-try{new PerformanceObserver(l=>{for(const x of l.getEntries()){if(x.name.indexOf('streetviewpixels')<0)continue;
-  try{const u=new URL(x.name),id=u.searchParams.get('panoid'),z=+u.searchParams.get('zoom');if(!id)continue;let t=GT.get(id);
-    if(!t){t={n:0,lo:0,last:0};GT.set(id,t);if(GT.size>500)GT.delete(GT.keys().next().value);}t.n++;if(z<=3)t.lo++;t.last=performance.now();}catch(e){}}}).observe({type:'resource'});GL.obs=true;}catch(e){GL.obs=false;}
-function gTilesOk(id){const t=GT.get(id);return !!t&&(t.lo>=9||t.n>=22);}
+function gTile(id){let t=GT.get(id);if(!t){t={n:0,lo:0,last:0,pend:0};GT.set(id,t);if(GT.size>500)GT.delete(GT.keys().next().value);}return t;}
+// tessere in arrivo: le immagini di Street View passano da <img>.src, così so quante ne mancano per ogni panorama (pend)
+try{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+  if(d&&d.set){const watch=(img,v)=>{try{if(typeof v!=='string'||v.indexOf('streetviewpixels')<0)return;const id=(v.match(/[?&]panoid=([^&]+)/)||[])[1];if(!id)return;
+      const z=+((v.match(/[?&]zoom=(\d+)/)||[])[1]||9),t=gTile(decodeURIComponent(id));t.pend++;let fin=false;
+      const done=()=>{if(fin)return;fin=true;img.removeEventListener('load',done);img.removeEventListener('error',done);t.pend=Math.max(0,t.pend-1);t.n++;if(z<=3)t.lo++;t.last=performance.now();};
+      img.addEventListener('load',done);img.addEventListener('error',done);setTimeout(done,20000);}catch(e){}};
+    Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:d.enumerable,get:d.get,set(v){watch(this,v);d.set.call(this,v);}});
+    const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if(this instanceof HTMLImageElement&&String(k).toLowerCase()==='src')watch(this,v);return sa.call(this,k,v);};
+    GL.obs=true;}}catch(e){GL.obs=false;}
+function gTilesOk(id){const t=GT.get(id);return !!t&&t.n>=3&&t.pend===0;} // le tessere chieste finora sono tutte arrivate
 function gLenta(){return GL.force!=null?GL.force:GL.lenta;}
 function gRes(){const f=gLenta()?0.62:1;if(f===GL.f||!gPano)return;GL.f=f;const w=document.querySelector('#gsv .gw');if(!w)return;
   w.style.width=w.style.height=(f*100)+'%';w.style.transform=f===1?'':'scale('+(1/f).toFixed(4)+')';try{gPano.forEach(p=>google.maps.event.trigger(p,'resize'));}catch(e){}}
@@ -786,7 +793,7 @@ function gLentaTick(now){if(now-GL.t<1000)return;GL.t=now;if(GL.force==null){
     else if(GL.lenta&&GL.ema<900&&now-GL.tOn>60000){GL.lenta=false;log('📶 Linea tornata buona: foto Google normali');}}
   gRes();}
 function gSkipDue(ix){const el=performance.now()-gSetT[ix];if(el<4000)return false;let id=null;try{id=gPano[ix].getPano();}catch(e){}const t=id&&GT.get(id);
-  return !t||performance.now()-t.last>2500||el>12000;} // salto solo se le tessere non arrivano più, non se arrivano lente
+  return !t||(t.pend>0?performance.now()-t.last>3000:performance.now()-t.last>2500)||el>12000;} // salto solo se le tessere non arrivano più, non se arrivano lente
 // 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
 function gSet(ix,id){gReady[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
 // panorama Google «fermo»: la bici è andata oltre di 30 m (o ~2,5 s di strada) e il prossimo non arriva → si mostra la mappa/3D
@@ -877,7 +884,7 @@ function gShow(hybrid){
   gPano.forEach((pn,ix)=>pn.addListener('status_changed',()=>{if(pn.getStatus()!=='OK')return;const t=gSetT[ix],t0=performance.now(),lat=t0-t,w=Math.min(1600,Math.max(800,lat+500));
     FD.gRete=Math.round(lat);let id=null;try{id=pn.getPano();}catch(e){}
     const chk=()=>{if(gSetT[ix]!==t)return;const now=performance.now(),el=now-t;
-      const g=id&&GT.get(id),ok=GL.obs&&id?(gTilesOk(id)&&now-t0>250)||(!g&&now-t0>1200)||(g&&now-g.last>1000&&now-t0>1000):now-t0>w; // tessere di base arrivate, o niente di nuovo da 1 s (il resto era già in memoria)
+      const g=id&&GT.get(id),ok=GL.obs&&id?(gTilesOk(id)&&now-t0>250&&now-g.last>120)||(!g&&now-t0>1500):now-t0>w; // tessere arrivate (o nessuna chiesta: era già in memoria)
       if(ok){gReady[ix]=true;GL.ema=GL.ema?GL.ema*0.7+el*0.3:el;GL.nOk++;FD.gPronto=Math.round(el);return;}
       if(el<30000)setTimeout(chk,100);};
     setTimeout(chk,100);}));
