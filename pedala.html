@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-2130';
+var CICLOAPP_BUILD='2026-12-20-1205';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1655,19 +1655,19 @@ async function rlAttach(d){const srv=await d.gatt.connect();const has=async u=>{
   if(cps&&(!ftm||RL.kind!=='ftms')){RL.kind=RL.kind||'cps';}
   if(cps&&RL.kind==='cps'){const m=await cps.getCharacteristic(U.cpm);if(!m.__rl){m.__rl=1;m.addEventListener('characteristicvaluechanged',e=>rlData(rlCPM(e.target.value)));}await m.startNotifications();}
   if(!RL.ctrl&&wah){try{const c=await wah.getCharacteristic(U.wcp);c.addEventListener('characteristicvaluechanged',()=>{});try{await c.startNotifications();}catch(e){}RL.ctrl=c;RL.cmode='wahoo';}catch(e){log('🚴 Rullo: comandi Wahoo non disponibili ('+e.message+')');}}
-  if(!RL.kind)throw new Error('il dispositivo non manda la potenza (né FTMS né Cycling Power)');
+  if(!RL.kind){const e=new Error('«'+(RL.name||'questo dispositivo')+'» non è un rullo: non ha il servizio rullo (FTMS), né Wahoo, né la potenza (Cycling Power)');e.notTrainer=true;throw e;}
   log('🚴 Rullo collegato: '+rlProf().n+' · dati '+(RL.kind==='ftms'?'FTMS':'Cycling Power')+' · '+(RL.ctrl?'resistenza comandata ('+(RL.cmode==='ftms'?'FTMS':'Wahoo')+')':'SOLO LETTURA: la resistenza non si può comandare'));
   if(RL.ctrl)await rlInitCtrl();rlUi();}
 async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)return;
   if(RL.dev){RL.man=true;try{if(RL.cmode&&RL.ctrl){RL.mode==='erg'?rlErgCmd(100):rlGradeCmd(0);await new Promise(r=>setTimeout(r,300));}RL.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){log('Rullo: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge, in https)');alert('Per collegare il rullo serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await SM.pick('rl',pre,{filters:[{services:['fitness_machine']},{services:['cycling_power']},{namePrefix:'KICKR'},{namePrefix:'D100'}],
+  try{const d=await SM.pick('rl',pre,{acceptAllDevices:true, // 20/12/2026: niente filtri, si sceglie qualsiasi dispositivo; rlAttach riconosce se è un rullo (FTMS / Wahoo / Cycling Power)
       optionalServices:['fitness_machine','cycling_power','device_information','battery_service',U.wah]});
     RL.dev=d;RL.name=d.name||'';RL.man=false;RL.rc=0;$('rlBtn').textContent='Collego '+(d.name||'il rullo')+'…';
     if(!d.__rl){d.__rl=1;d.addEventListener('gattserverdisconnected',rlLost);}
     await rlAttach(d);SM.save('rl',d);
   }catch(e){if(auto){log('🚴 Rullo: collegamento automatico non riuscito ('+e.message+')');if(RL.dev&&!RL.dev.gatt.connected)RL.dev=null;rlUi();throw e;}
-    if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
+    if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);if(e.notTrainer){try{RL.dev&&RL.dev.gatt.disconnect();}catch(x){}RL.man=true;RL.dev=null;alert('Questo non è un rullo.\n\n'+e.message+'.\n\nPremi di nuovo «Rullo» e scegli il nome del tuo rullo dall’elenco (per esempio «Zwift Hub», «KICKR», «D100»).');}else alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
     if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
 async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
   if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man)SM.forget('rl');RL.dev=null;rlUi();setW(200);return;}
