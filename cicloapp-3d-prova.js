@@ -955,9 +955,9 @@ let gJob = null;
     const done = new Set();
     idx.forEach(i => { if (DUP[i] || BR[i]) return; const [dx, dz] = vDir(i);
       [-1, 1].forEach(sd => { const nx = -dz * sd, nz = dx * sd;
-        // rotoballe: gruppi di 3–7 nei campi, a 12–34 m dalla strada (6% dei tratti di 70 m per lato)
+        // rotoballe: gruppi di 3–7 nei campi, a 12–34 m dalla strada (9% dei tratti di 70 m per lato)
         const s70 = Math.floor(RD[i] / 70), kB = 'b' + s70 + sd;
-        if (!done.has(kB) && hsh(s70 * 7.1 + sd * 2.3) < 0.06 && !townSide(i, sd)) { done.add(kB); const off = w + 12 + hsh(s70 * 3.3 + sd) * 22, cx = RX[i] + nx * off, cz = RZ[i] + nz * off;
+        if (!done.has(kB) && hsh(s70 * 7.1 + sd * 2.3) < 0.09 && !townSide(i, sd)) { done.add(kB); const off = w + 12 + hsh(s70 * 3.3 + sd) * 22, cx = RX[i] + nx * off, cz = RZ[i] + nz * off;
           const n = 3 + Math.floor(hsh(s70 * 1.9 + sd) * 5), kind = hsh(s70 * 4.4 + sd), col = kind < 0.2 ? C(0xe6e7e1) : kind < 0.3 ? C(0x34502f) : null;
           for (let j = 0; j < n; j++) { const a = hsh(s70 * 11 + j * 3.1 + sd) * 6.283, rr = 1.6 + hsh(s70 * 13 + j * 7.7) * 5, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
             if (!inCh(x, z) || !vOk(x, z, 6) || nearBuilding(x, z, 10) < 6) continue; const y = terrainY(x, z), yaw = hsh(s70 * 17 + j) * 6.283;
@@ -973,8 +973,8 @@ let gJob = null;
         const s14 = Math.floor(RD[i] / 140), kC = 'c' + s14 + sd;
         if (!done.has(kC) && hsh(s14 * 2.3 + sd * 0.7) < 0.45 && townSide(i, sd)) { done.add(kC); const x = RX[i] + nx * (w + 2.35), z = RZ[i] + nz * (w + 2.35);
           if (inCh(x, z) && offRoad(x, z, 1.4) && !onSide(x, z, 1.2) && nearBuilding(x, z, 3) > 1.0) { const y = terrainY(x, z), u = [dx, dz], n = [nx, nz], cols = [0x2e7d32, 0xf2c230, 0x2b5fae, 0x6d6f70, 0x7b5230], m = 2 + (hsh(s14 * 5.5) < 0.5 ? 1 : 0);
-            for (let j = 0; j < m; j++) { const o = (j - (m - 1) / 2) * 1.3, bx = x + dx * o, bz = z + dz * o, cc = C(cols[Math.floor(hsh(s14 * 3 + j * 1.7) * cols.length)]);
-              addBox(G, [bx, bz], y + 0.65, u, n, 1.15, 1.25, 0.95, cc); addBox(G, [bx, bz], y + 1.31, u, n, 1.2, 0.08, 1.0, cc.clone().multiplyScalar(0.75)); } } }
+            const c0 = Math.floor(hsh(s14 * 3.3) * cols.length); for (let j = 0; j < m; j++) { const o = (j - (m - 1) / 2) * 1.6, bx = x + dx * o, bz = z + dz * o, cc = C(cols[(c0 + j * 2) % cols.length]); // colori tutti diversi, uno staccato dall'altro
+              addBox(G, [bx, bz], y + 0.62, u, n, 1.05, 1.18, 0.85, cc); addBox(G, [bx, bz], y + 1.25, u, n, 1.12, 0.1, 0.95, cc.clone().multiplyScalar(0.6)); addBox(G, [bx - nx * 0.3, bz - nz * 0.3], y + 1.05, u, n, 0.5, 0.06, 0.06, C(0x222222)); } } }
       }); });
     if (!G.P.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); g.computeVertexNormals();
     const ms = new T.Mesh(g, detailMat()); ms.castShadow = ms.receiveShadow = true; ms.userData.own = true; add(ms);
