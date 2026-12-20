@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1255';
+var CICLOAPP_BUILD='2026-12-20-1350';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -347,7 +347,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #hrBar{position:relative;display:flex;gap:3px;margin:4px 0 2px}#hrBar i{flex:1;height:6px;border-radius:2px;opacity:.9}
   #hrMark{position:absolute;top:-4px;width:4px;height:14px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(0,0,0,.5);transition:left .3s;display:none}
   #hrInfo{font-size:11px;color:var(--mut);line-height:1.3}
-  #stats{display:flex;gap:18px;margin-top:8px}.st b{display:block;font-size:40px}.st span{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
+  #stats{display:flex;gap:18px;margin-top:8px}#ctS b{color:#ffb35c}#ctS b{font-size:34px}.st b{display:block;font-size:40px}.st span{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
   /* basso centro: altimetria */
   #elevBox{left:340px;right:290px;bottom:16px}
   #elev{width:100%;height:110px;display:block;cursor:ew-resize;touch-action:none}
@@ -372,7 +372,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   @media(max-width:1100px){
     #top h1{display:none}#top .r{font-size:12px;max-width:30vw}
     #elevBox{left:16px;right:16px;bottom:10px}#elev{height:80px}#eInfo{font-size:18px;gap:16px}#eInfo span{font-size:13px}#hint{display:none}
-    #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:14px}
+    #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:14px}#ctS b{font-size:24px}
     #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}#alt{font-size:36px}
   }
   @media(max-width:700px){
@@ -440,7 +440,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span><span class="avs" title="Watt normalizzati (NP) dell’uscita: tengono conto dei cambi di ritmo"><span class="an d" id="pwA">—</span><span class="al">NP</span></span></div>
     <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
     <div id="zl"><span class="d" id="pwZ" style="font-size:18px">Z2</span><span><b id="pwK">2,5</b> W/kg <small style="opacity:.75">· media 3"</small></span></div>
-    <div id="stats"><div class="st"><div class="sv"><b class="d" id="vv">0,0</b><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="vA">—</span><span class="al">media</span></span></div><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div></div>
+    <div id="stats"><div class="st"><div class="sv"><b class="d" id="vv">0,0</b><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="vA">—</span><span class="al">media</span></span></div><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div><div class="st" id="ctS" hidden title="Temperatura corporea dal sensore CORE"><b class="d" id="ctv">—</b><span>°C core</span></div></div>
     <div id="hr" role="button" tabindex="0" title="Clicca per collegare la fascia cardio Bluetooth">
       <div class="hl"><svg class="heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.5 10.3 20C4.2 14.5.5 11.1.5 6.9.5 3.5 3.1 1 6.5 1c1.9 0 3.8.9 5 2.3C12.7 1.9 14.6 1 16.5 1c3.4 0 6 2.5 6 5.9 0 4.2-3.7 7.6-9.8 13.1z"/></svg><span class="d" id="hrV">0</span><small class="d">bpm</small><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="hrA">—</span><span class="al">bpm medi</span></span><span class="d" id="hrZ">—</span></div>
       <div id="hrBar"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="hrMark"></span></div>
@@ -1220,13 +1220,13 @@ function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,
   function msg(g,F){const key=g+':'+F.map(f=>f[0]+f[1]).join(',');let L=defs[key];
     if(L==null){L=defs[key]=nextLocal++%16;u8(0x40|L);u8(0);u8(0);u16(g);u8(F.length);F.forEach(([n,t])=>{u8(n);u8(W[t][1]);u8(W[t][0]);});}
     u8(L);F.forEach(([n,t,v])=>W[t][2](v));}
-  const sc=d=>Math.round(d*2147483648/180),NA8=0xFF,NA16=0xFFFF;
+  const sc=d=>Math.round(d*2147483648/180),NA8=0xFF,NA16=0xFFFF,HASCT=rec.some(r=>r.ct!=null); // temperatura CORE nel FIT solo se c'è
   const T=Math.max(1,rec.length?rec[rec.length-1].t+1:Math.round(time)),D=rideDist,aw=time>0?wsum/time:0;
   let mw=0,hs=0,hn=0,cs=0,cn=0;rec.forEach(r=>{mw=Math.max(mw,r.w);if(r.h){hs+=r.h;hn++;}if(r.c!=null){cs+=r.c;cn++;}});
   msg(0,[[0,'enum',4],[1,'u16',255],[2,'u16',1],[3,'u32z',20261217],[4,'u32',ts(0)]]);           // file_id: attività, «sviluppo»
   msg(21,[[253,'u32',ts(0)],[0,'enum',0],[1,'enum',0]]);                                          // evento: timer start
   rec.forEach(r=>msg(20,[[253,'u32',ts(r.t)],[0,'s32',sc(r.lat)],[1,'s32',sc(r.lon)],[2,'u16',Math.max(0,Math.min(65534,Math.round((+r.ele+500)*5)))],
-    [3,'u8',r.h?Math.min(254,r.h):NA8],[4,'u8',r.c!=null?Math.min(254,r.c):NA8],[5,'u32',Math.round(r.d*100)],[6,'u16',Math.min(65534,Math.round(r.v*1000))],[7,'u16',Math.min(65534,Math.max(0,r.w))]]));
+    [3,'u8',r.h?Math.min(254,r.h):NA8],[4,'u8',r.c!=null?Math.min(254,r.c):NA8],[5,'u32',Math.round(r.d*100)],[6,'u16',Math.min(65534,Math.round(r.v*1000))],[7,'u16',Math.min(65534,Math.max(0,r.w))],...(HASCT?[[139,'u16',r.ct!=null?Math.round(r.ct*100):NA16]]:[])]));
   msg(21,[[253,'u32',ts(T)],[0,'enum',0],[1,'enum',4]]);                                          // evento: timer stop
   const tot=[[7,'u32',Math.round(T*1000)],[8,'u32',Math.round(time*1000)],[9,'u32',Math.round(D*100)]];
   msg(19,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',9],[1,'enum',1],[25,'enum',2],[39,'enum',58],[19,'u16',Math.round(aw)],[20,'u16',mw]]);   // giro
@@ -1590,13 +1590,19 @@ function holdTick(){const w=needWait(),now=performance.now();
   return true;}
 // ---------- Cuore: zone da Strava e fascia cardio Bluetooth ----------
 let hrNow=0,hrLast=0,hrSum=0,hrT=0;
+// ---- CORE (20/12/2026): temperatura corporea; coreT in °C (null = non disponibile) ----
+let coreT=null,coreLast=0,coreDev=false;const CORE_SVC='00002100-5b1e-4347-b07c-97b514dae121',CORE_CH='00002101-5b1e-4347-b07c-97b514dae121';
+function coreParse(v){const f=v.getUint8(0),raw=v.getInt16(1,true);let o=3;if(f&1)o+=2;if(f&2)o+=2;if(f&4)o+=1;
+  const hr=(f&16)&&v.byteLength>o?v.getUint8(o):0;let t=raw===0x7FFF?null:raw/100;if(t!=null&&(f&8))t=(t-32)*5/9;return{t,hr};}
+function coreUi(){const live=coreDev&&coreT!=null&&performance.now()-coreLast<15000;$('ctS').hidden=!coreDev;$('ctv').textContent=live?coreT.toFixed(1).replace('.',','):'—';}
+window.cicloCore=()=>({collegato:coreDev,temperatura:coreT,secondi_fa:coreLast?Math.round((performance.now()-coreLast)/1000):null});
 const HRZ=(()=>{let pf=null;try{pf=JSON.parse(localStorage.getItem('cicloapp.profilo')||'null');}catch(e){}
   if(pf&&pf.hr&&pf.hr.length>=4)return{z:pf.hr.map(q=>({min:q.min,max:q.max>0?q.max:999})),src:'zone FC da Strava'};
   if(pf&&pf.hrMax){const m=pf.hrMax,b=[0,.6,.7,.8,.9].map(k=>Math.round(m*k));return{z:b.map((v,i)=>({min:v,max:i<4?b[i+1]:999})),src:'stima da FC max '+m};}
   return null;})();
 const hrCol=['#9aa3a8','#3f8cff','#3ccf6b','#ff8a3d','#ff3b3b'];
 function hrInfoTxt(){if(!HRZ)return'Soglie FC: collegati a Strava dalla schermata iniziale';return'Soglie '+HRZ.z.slice(1).map((q,i)=>'Z'+(i+2)+' '+q.min).join(' · ')+' bpm ('+HRZ.src+')';}
-function hrUi(){const live=hrNow>0&&performance.now()-hrLast<5000;if(!live&&hrNow){hrNow=0;}
+function hrUi(){coreUi();const live=hrNow>0&&performance.now()-hrLast<5000;if(!live&&hrNow){hrNow=0;}
   $('hrV').textContent=hrNow||0;$('hr').classList.toggle('live',live);
   if(!live||!HRZ){$('hrZ').textContent=hrDev?'attendo…':'—';$('hrZ').style.color='';$('hrMark').style.display='none';return;}
   let zi=HRZ.z.findIndex(q=>hrNow<q.max);if(zi<0)zi=HRZ.z.length-1;const q=HRZ.z[zi],fr=Math.max(0,Math.min(1,(hrNow-q.min)/((Math.min(q.max,q.min+25)-q.min)||1)));
@@ -1614,12 +1620,19 @@ function batOff(k){BAT[k]=null;BATW[k]=0;clearInterval(BATW['t'+k]);}
 let HRMAN=false,HRRC=0;
 async function connectHR(pre){const auto=!!(pre&&pre.gatt);
   if(!navigator.bluetooth){log('Fascia cardio: il Bluetooth non è disponibile in questo browser (serve Chrome o Edge)');return;}
-  try{const d=await SM.pick('hr',pre,{filters:[{services:['heart_rate']}],optionalServices:['battery_service']});HRMAN=false;
+  try{const d=await SM.pick('hr',pre,{filters:[{services:['heart_rate']},{services:[CORE_SVC]}],optionalServices:['battery_service','heart_rate',CORE_SVC]});HRMAN=false;
     $('hrInfo').textContent='Collego '+(d.name||'la fascia')+'…';
-    const ch=await (await (await d.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
-    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);hrNow=f&1?v.getUint16(1,true):v.getUint8(1);hrLast=performance.now();});
-    await ch.startNotifications();hrDev=d;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
-    if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
+    const srv=await d.gatt.connect();let hasHR=false;
+    try{const ch=await (await srv.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);hrNow=f&1?v.getUint16(1,true):v.getUint8(1);hrLast=performance.now();});
+      await ch.startNotifications();hasHR=true;}catch(e){}
+    try{const cc=await (await srv.getPrimaryService(CORE_SVC)).getCharacteristic(CORE_CH);
+      cc.addEventListener('characteristicvaluechanged',e=>{const r=coreParse(e.target.value);if(r.t!=null&&r.t>30&&r.t<45){coreT=r.t;coreLast=performance.now();}
+        if(!hasHR&&r.hr>0){hrNow=r.hr;hrLast=performance.now();}}); // battito della fascia abbinata al CORE, se non c'è il servizio standard
+      await cc.startNotifications();coreDev=true;log('🌡 CORE collegato: temperatura corporea'+(hasHR?' e battito':' (battito dalla fascia abbinata al CORE)'));}catch(e){coreDev=false;}
+    if(!hasHR&&!coreDev)throw new Error('questo sensore non manda il battito');
+    hrDev=d;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
+    if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;coreDev=false;coreT=null;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
       if(HRMAN){log('Fascia cardio scollegata');SM.forget('hr');return;}
       log('Fascia cardio: collegamento perso, riprovo…');while(!hrDev&&!HRMAN&&HRRC<5){HRRC++;await new Promise(r=>setTimeout(r,1500*HRRC));if(hrDev||HRMAN)return;try{await connectHR(d);if(hrDev)return;}catch(e){}}
       if(!hrDev&&!HRMAN){log('Fascia cardio: non riesco a ricollegarmi');SM.auto('hr');}});}
@@ -1871,7 +1884,7 @@ setInterval(raceFit,500);addEventListener('resize',raceFit);
 // ---------- Registrazione dell'uscita ----------
 let rec=[],recT0=null,recNext=0,saved=false,recLive=0; // recLive: secondi con watt dal rullo smart
 function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recLive=0;}
-  while(time>=recNext){const p=at(dist);if(fresh(RL)&&RL.live)recLive++;rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
+  while(time>=recNext){const p=at(dist);if(fresh(RL)&&RL.live)recLive++;rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow,ct:coreT!=null&&performance.now()-coreLast<15000?coreT:null});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
 
 // ---------- Segmenti preferiti (⭐) e salite ----------
 // I segmenti arrivano dalla partenza (PERC.segs, metri dall'inizio del tratto). Le salite le trovo sull'altimetria smussata.
