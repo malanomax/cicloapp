@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1720-prova-foto';
+var CICLOAPP_BUILD='2026-12-20-1730-prova-foto';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1122,12 +1122,12 @@ function render(){gateSat();
       gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gSet(gFront,gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
       gBk=Math.min(i+1,gList.length-1);if(gBk>i)gSet(bk,gList[gBk].id);
-    }else if(i>gIdx&&gBk>gIdx&&gReady[1-gFront]){ // scambio: il pannello dietro (già caricato) diventa quello davanti
+    }else if((gLenta()?i>=gBk:i>gIdx)&&gBk>gIdx&&gReady[1-gFront]){ // scambio: il pannello dietro (già caricato) diventa quello davanti
       gFront=1-gFront;gIdx=gBk;const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
       const nb=gNext();if(nb>gIdx){gBk=nb;gSet(back,gList[nb].id);}else gBk=gIdx;
-    }else if(i>gIdx&&!gReady[1-gFront]){FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
+    }else if((gLenta()?i>=gBk:i>gIdx)&&!gReady[1-gFront]){FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
       // 18/12: se dopo 4 s non è ancora pronto (panorama che Google non dà), lo salto e provo il successivo
       const back=1-gFront;if(gBk>gIdx&&gSkipDue(back)&&gBk<gList.length-1){FD.gSalto=(FD.gSalto||0)+1;gBk=Math.max(gBk+1,Math.min(i,gList.length-1));if(gBk<=gIdx)gBk=gIdx+1;gSet(back,gList[gBk].id);}}
     const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(b&&!gReady[1-gFront]?1.3:1,(dist-a.s)/(gap||1)));
