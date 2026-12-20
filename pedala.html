@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-20-1220';
+var CICLOAPP_BUILD='2026-12-20-1240';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1361,47 +1361,57 @@ if(window.THREE){
         mSleeve=PAPA?bands([[SKIN,0.4],[GR2,0.46],[GR,1]]):mSuit,           // manica corta grigia con bordo scuro
         mShort=PAPA?bands([[SKIN,0.33],['#121417',1]]):mSuit;               // pantaloncini sopra il ginocchio
   // ---- bici: Cannondale Superslice 54 ricopiata dal video di bike fit (vista da destra, stessa scala delle misure FIT) ----
-  const mBk=PAPA?M(0x93a6b3,0.3,0.45):M(0x0b0c0c,0.3,0.25),mBlk=M(0x0f1011,0.35,0.3); // papà: grigio azzurro
-  const cz=document.createElement('canvas');cz.width=cz.height=256;{const g=cz.getContext('2d');g.fillStyle='#0d0f0e';g.fillRect(0,0,256,256);
-    const cols=['#c9d84a','#9fb33a','#e2e6a8','#6f7f2c'];let sd=7;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
-    for(let k=0;k<70;k++){g.fillStyle=cols[k%4];g.save();g.translate(rnd()*256,rnd()*256);g.rotate(-0.7+rnd()*0.4);g.fillRect(0,0,10+rnd()*30,5+rnd()*6);g.restore();}}
-  const ctex=new T.CanvasTexture(cz);ctex.wrapS=ctex.wrapT=T.RepeatWrapping;ctex.repeat.set(1,3);
-  const mCz=new T.MeshStandardMaterial({map:ctex,roughness:0.35,metalness:0.15});
+  const mBk=PAPA?M(0x93a6b3,0.3,0.45):M(0x0a0b0b,0.2,0.3),mBlk=M(0x0f1011,0.35,0.3); // papà: grigio azzurro; Max: carbonio nero lucido
+  // 20/12/2026: mimetico come sulla Superslice vera (foto di Max): schegge a parallelogramma lime, crema, lilla, grigio e bianco su nero, in diagonale
+  const cz=document.createElement('canvas');cz.width=cz.height=512;{const g=cz.getContext('2d');g.fillStyle='#0b0c0c';g.fillRect(0,0,512,512);
+    const cols=['#d6e34a','#d6e34a','#c3d95e','#e9edc6','#c8b2cf','#a9b1ae','#f1f2ee','#7f9a3a'];let sd=11;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
+    for(let k=0;k<230;k++){const x=rnd()*512,y=rnd()*512,w=24+rnd()*56,h=11+rnd()*20,sk=8+rnd()*16;g.fillStyle=cols[Math.floor(rnd()*cols.length)];
+      for(const dx of [-512,0,512])for(const dy of [-512,0,512]){g.save();g.translate(x+dx,y+dy);g.rotate(Math.PI/2+(rnd()-0.5)*0.25);g.beginPath();g.moveTo(sk,0);g.lineTo(w+sk,0);g.lineTo(w,h);g.lineTo(0,h);g.closePath();g.fill();g.restore();}}}
+  const ctex=new T.CanvasTexture(cz);ctex.wrapS=ctex.wrapT=T.RepeatWrapping;ctex.repeat.set(1,2.4);ctex.anisotropy=4;ctex.encoding=T.sRGBEncoding;
+  const mCz=new T.MeshStandardMaterial({map:ctex,roughness:0.24,metalness:0.12});
   // tubo aero: stretto visto da dietro (w), profondo di lato (dp)
   function aero(a,b,w,dp,mat){const m=tube(1,mat);setT(m,a,b);m.scale.set(w,m.scale.y,dp);return m;}
   const AX=PAPA?{r:V(0,0.372,0.41),f:V(0,0.372,-0.614)}:{r:V(0,0.378,0.421),f:V(0,0.381,-0.611)},RW=0.33;
-  function wheel(c){const g=new T.Group();g.position.copy(c);
+  function wheel(c,pf){const g=new T.Group();const RI=pf?0.024+pf:(PAPA?0.095:0.075);/* RI: dal bordo a dove finisce il cerchio (gomma + profilo) */g.position.copy(c);
     const ty=new T.Mesh(new T.TorusGeometry(RW-0.012,0.013,12,64),mTyre);ty.rotation.y=Math.PI/2;g.add(ty);
     const rim=new T.Mesh(new T.CylinderGeometry(RW-0.024,RW-0.024,0.024,64,1,true),mBk);rim.rotation.z=Math.PI/2;g.add(rim);
-    const face=new T.Mesh(new T.RingGeometry(RW-(PAPA?0.095:0.075),RW-0.024,64),new T.MeshStandardMaterial({color:0x131313,roughness:0.3,metalness:0.2,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
+    const face=new T.Mesh(new T.RingGeometry(RW-RI,RW-0.024,64),new T.MeshStandardMaterial({color:0x121212,roughness:PAPA?0.3:0.18,metalness:PAPA?0.2:0.3,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
     const hub=new T.Mesh(new T.CylinderGeometry(0.022,0.022,0.1,16),mRim);hub.rotation.z=Math.PI/2;g.add(hub);
-    const sp=new T.Group();for(let k=0;k<12;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-(PAPA?0.095:0.075),4),mRim);s.position.y=(RW-(PAPA?0.095:0.075))/2;const q=new T.Group();q.rotation.x=k*Math.PI/6;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
+    const sp=new T.Group();for(let k=0;k<12;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-RI,4),mRim);s.position.y=(RW-RI)/2;const q=new T.Group();q.rotation.x=k*Math.PI/6;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
     g.add(sp);lean.add(g);return sp;}
-  const spR=wheel(AX.r),spF=wheel(AX.f);
+  const spR=wheel(AX.r,PAPA?0:0.08),spF=wheel(AX.f);
   if(!PAPA){
   const BB=V(0,0.32,0),HT=V(0,0.811,-0.433),HB=V(0,0.671,-0.48),CL=V(0,0.823,0.152),STm=V(0,0.437,0.047),SS=V(0,0.671,0.211);
   const SSj=V(0,SS.y+0.03,0.112);aero(SSj,V(0,SS.y+0.03,0.07),0.03,0.03,mCz); // nodo sul piantone
-  aero(BB,HB,0.022,0.055,mBk);                         // obliquo
-  aero(HB,HT,0.024,0.04,mCz);                          // tubo sterzo
+  aero(BB,HB,0.026,0.078,mBk);                         // obliquo (profondo come sulla Superslice)
+  aero(BB.clone().lerp(HB,0.72),HB.clone().lerp(HT,0.15),0.0275,0.082,mCz); // attacco obliquo-sterzo mimetico
+  aero(HB,HT,0.026,0.058,mCz);                         // tubo sterzo
+  {const d=new T.Vector3().subVectors(HB,BB).normalize(),n=V(0,-d.z,d.y);if(n.y<0)n.negate(); // portaoggetti sull'obliquo, vicino al piantone
+   const bx=new T.Mesh(new T.BoxGeometry(0.05,0.055,0.17),M(0x101112,0.45,0.1));bx.position.copy(BB.clone().lerp(HB,0.33)).addScaledVector(n,0.06);bx.quaternion.setFromUnitVectors(V(0,0,-1),d);lean.add(bx);}
   aero(HT,CL,0.02,0.035,mBk);                          // orizzontale
-  aero(BB,STm,0.022,0.04,mCz);aero(STm,CL,0.022,0.04,mCz); // piantone curvo attorno alla ruota
+  aero(BB,STm,0.024,0.048,mBk);aero(STm,CL,0.024,0.046,mBk);aero(STm.clone().lerp(CL,0.3),CL,0.025,0.048,mCz); // piantone curvo attorno alla ruota: mimetico solo in alto (come la bici vera)
   aero(CL,V(0,1.045,0.222),0.016,0.035,mBk);           // reggisella aero
+  {const top=V(0,1.045,0.222),r=CL.clone().lerp(top,0.07),r2=CL.clone().lerp(top,0.14);aero(r,r2,0.019,0.039,M(0xf2f2ee,0.3,0.05));} // anello bianco del reggisella
   [-0.045,0.045].forEach(x=>{
     aero(V(x,0.32,0.01),V(x,AX.r.y,AX.r.z),0.012,0.022,mBk);            // foderi bassi
-    aero(V(x*0.6,SS.y,SS.z),V(x,AX.r.y,AX.r.z),0.011,0.024,mCz);        // foderi alti
+    aero(V(x*0.6,SS.y,SS.z),V(x,AX.r.y,AX.r.z),0.011,0.024,mBk);        // foderi alti neri
     aero(V(x*0.6,SS.y+0.01,SS.z+0.01),V(x*0.25,SS.y+0.03,0.112),0.014,0.034,mCz); // ponte che collega i foderi alti al piantone, sopra la ruota
     aero(V(x*0.7,HB.y,HB.z),V(x,AX.f.y,AX.f.z),0.012,0.03,mCz);         // forcella
   });
   // sella
-  const sad=new T.Mesh(new T.BoxGeometry(0.13,0.035,0.16),mBk);sad.position.set(0,1.065,0.27);lean.add(sad);
-  const nose=new T.Mesh(new T.BoxGeometry(0.06,0.03,0.12),mBk);nose.position.set(0,1.06,0.15);lean.add(nose);
+  {const sh=new T.Shape();sh.moveTo(-0.07,0.13);sh.quadraticCurveTo(0,0.15,0.07,0.13);sh.quadraticCurveTo(0.075,0.02,0.045,-0.06);sh.lineTo(0.04,-0.12);sh.lineTo(0.008,-0.12);sh.lineTo(0.006,-0.07);
+   sh.lineTo(-0.006,-0.07);sh.lineTo(-0.008,-0.12);sh.lineTo(-0.04,-0.12);sh.lineTo(-0.045,-0.06);sh.quadraticCurveTo(-0.075,0.02,-0.07,0.13);
+   const sg=new T.ExtrudeGeometry(sh,{depth:0.02,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.008,bevelSegments:2,curveSegments:8});sg.rotateX(Math.PI/2);
+   const sad=new T.Mesh(sg,M(0x121314,0.5,0.05));sad.position.set(0,1.085,0.215);sad.rotation.x=0.04;lean.add(sad); // sella da triathlon
+   setT(tube(0.007,mBlk),V(0,1.05,0.3),V(0,0.995,0.355));setT(tube(0.007,mBlk),V(0,0.995,0.355),V(0,0.985,0.33));} // attacco borraccia dietro la sella
   // attacco, appoggi, manubrio base e prolunghe
   aero(HT,V(0,0.93,-0.5),0.03,0.05,mBk);
   [-0.1,0.1].forEach(x=>{const pad=new T.Mesh(new T.BoxGeometry(0.09,0.03,0.13),mSuit2);pad.position.set(x,0.955,-0.535);lean.add(pad);
-    setT(tube(0.012,mBk),V(x,0.93,-0.5),V(x,0.94,-0.53));});
+    setT(tube(0.018,mBk),V(x,0.905,-0.5),V(x,0.94,-0.53));});
   setT(tube(0.014,mBk),V(-0.2,0.81,-0.45),V(0.2,0.81,-0.45));
-  [-0.2,0.2].forEach(x=>aero(V(x,0.81,-0.45),V(x*0.95,0.776,-0.784),0.012,0.022,mBk));
-  [-0.07,0.07].forEach(x=>{setT(tube(0.011,mBk),V(x,0.965,-0.56),V(x*0.85,0.995,-0.7));setT(tube(0.011,mBk),V(x*0.85,0.995,-0.7),V(x*0.8,1.07,-0.8));});
+  [-0.2,0.2].forEach(x=>{aero(V(x,0.81,-0.45),V(x*0.95,0.776,-0.784),0.012,0.022,mBk);setT(tube(0.008,mBlk),V(x*0.95,0.778,-0.78),V(x*0.93,0.735,-0.845));}); // leve dei freni
+  [-0.07,0.07].forEach(x=>{const P=[V(x,0.965,-0.54),V(x*0.92,0.975,-0.67),V(x*0.86,1.0,-0.745),V(x*0.82,1.05,-0.79),V(x*0.8,1.1,-0.805)]; // prolunghe a sci
+    for(let k=0;k<P.length-1;k++)setT(tube(0.011,mBk),P[k],P[k+1]);[1,2,3].forEach(k=>ball(0.011,mBk).position.copy(P[k]));ball(0.0115,mBlk).position.copy(P[4]);});
   }else{
   // ---- bici da strada del papà: Canyon Aeroroad M nera, ricopiata dal video di bike fit ----
   const BB=V(0,0.32,0),SC=V(0,0.86,0.165),HTt=V(0,0.865,-0.47),HTb=V(0,0.66,-0.53);
@@ -1462,7 +1472,19 @@ if(window.THREE){
     undefined,e=>{avOld(true);log('Avatar nuovo non caricato: '+((e&&e.message)||e));}),undefined,e=>{avOld(true);log('Casco non caricato: '+((e&&e.message)||e));});}
   window.cicloAvatarCorpo=()=>({nuovo:!!RID,lunghezze:RID&&RID.lens});window.__avDbg=()=>{if(!RID)return null;const o={},w=new T.Vector3();RID.obj.updateMatrixWorld(true);const li=new T.Matrix4().copy(lean.matrixWorld).invert();RID.obj.traverse(b=>{if(b.isBone){b.getWorldPosition(w);w.applyMatrix4(li);o[b.name]=[+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3)];}});const P=RID.obj.userData.P;return{ossa:o,mani:P.hands.map(h=>[+h.x.toFixed(3),+h.y.toFixed(3),+h.z.toFixed(3)]),anca:[P.hip.x,P.hip.y,P.hip.z].map(x=>+x.toFixed(3)),spalle:[P.sho.x,P.sho.y,P.sho.z].map(x=>+x.toFixed(3))};};
   const crankArms=[tube(0.013,mRim),tube(0.013,mRim)];
-  const ring=new T.Mesh(new T.TorusGeometry(0.11,0.012,10,40),mRim);ring.rotation.y=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
+  let ring;if(!PAPA){ // 20/12/2026: corona nera 1x a disco come sulla Superslice, con denti, viti e catena
+    const rc=document.createElement('canvas');rc.width=rc.height=256;{const g=rc.getContext('2d');g.fillStyle='#0d0d0e';g.beginPath();g.arc(128,128,128,0,7);g.fill();
+      g.strokeStyle='#3a3c3e';g.lineWidth=3;g.beginPath();g.arc(128,128,112,0,7);g.stroke();g.fillStyle='#1b1c1e';g.beginPath();g.arc(128,128,52,0,7);g.fill();
+      g.fillStyle='#9aa1a4';for(let k=0;k<4;k++){const a=k*Math.PI/2+0.4;g.beginPath();g.arc(128+Math.cos(a)*76,128+Math.sin(a)*76,5,0,7);g.fill();}}
+    const rt=new T.CanvasTexture(rc);rt.encoding=T.sRGBEncoding;const rm=new T.MeshStandardMaterial({map:rt,roughness:0.35,metalness:0.4});
+    ring=new T.Mesh(new T.CylinderGeometry(0.118,0.118,0.006,48),[M(0x2a2b2d,0.4,0.6),rm,rm]);ring.rotation.z=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
+    const cas=new T.Mesh(new T.CylinderGeometry(0.048,0.048,0.035,24),M(0x8d9497,0.3,0.85));cas.rotation.z=Math.PI/2;cas.position.set(0.065,AX.r.y,AX.r.z);lean.add(cas);
+    const mCh=M(0x4a4c4e,0.45,0.7);setT(tube(0.004,mCh),V(0.068,0.32+0.118,0),V(0.066,AX.r.y+0.048,AX.r.z));setT(tube(0.004,mCh),V(0.068,0.32-0.118,0),V(0.066,AX.r.y-0.06,AX.r.z+0.03));
+    const rd2=new T.Mesh(new T.BoxGeometry(0.012,0.07,0.03),M(0x141516,0.4,0.3));rd2.position.set(0.07,AX.r.y-0.075,AX.r.z+0.02);lean.add(rd2); // cambio dietro
+    const mDs=new T.MeshStandardMaterial({color:0xc4c9cb,roughness:0.28,metalness:0.9,side:T.DoubleSide});
+    [AX.r,AX.f].forEach(c=>{const ds=new T.Mesh(new T.RingGeometry(0.03,0.08,40),mDs);ds.rotation.y=Math.PI/2;ds.position.set(-0.052,c.y,c.z);lean.add(ds);
+      const cp=new T.Mesh(new T.BoxGeometry(0.02,0.05,0.07),M(0x111213,0.4,0.3));cp.position.set(-0.06,c.y+0.06,c.z+(c===AX.f?0.04:-0.04));lean.add(cp);}); // dischi e pinze
+  }else{ring=new T.Mesh(new T.TorusGeometry(0.11,0.012,10,40),mRim);ring.rotation.y=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);}
   // ombra finta (macchia sfumata): costa zero
   const sh=document.createElement('canvas');sh.width=sh.height=128;const sg=sh.getContext('2d'),gr=sg.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(0,0,0,.6)');gr.addColorStop(1,'rgba(0,0,0,0)');sg.fillStyle=gr;sg.fillRect(0,0,128,128);
   const shadow=new T.Mesh(new T.PlaneGeometry(0.9,2.0),new T.MeshBasicMaterial({map:new T.CanvasTexture(sh),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(0,AX.f.y-RW+0.002,-0.1);root.add(shadow);
@@ -1481,7 +1503,7 @@ if(window.THREE){
       if(avP<0.95){let dc=((-0.94-crank)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;crank+=dc*Math.min(1,dt*5);}else crank=-0.94;}
     avIntro=running&&avP>0?1:0;
     let st=0;
-    if(avP<=0.8)yaw=Math.PI/2*ease(avP/0.8);else{yaw=Math.PI/2;st=ease((avP-0.8)/0.7);}
+    if(avP<=0.8)yaw=-Math.PI/2*ease(avP/0.8);else{yaw=-Math.PI/2;st=ease((avP-0.8)/0.7);}
     root.rotation.y=yaw;{const tx=V3D?0:AVLAT,dx=(tx-root.position.x)*Math.min(1,dt*2.5),mx=1.5*dt;root.position.x+=Math.max(-mx,Math.min(mx,dx));}
     const moving=avP<=0&&running;
     const cad=moving&&v>0.5?(realLive()?cadNow():Math.max(65,Math.min(105,72+watt/12))):0;crank+=cad/60*2*Math.PI*dt;wa+=(moving?v:0)*dt/0.34;
