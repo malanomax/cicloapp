@@ -341,7 +341,11 @@ $('avOn').onclick = () => { avOn = !avOn; $('avOn').classList.toggle('on', avOn)
 let GP = null, GPstart = false, gFront = 0, GSHOW = [-1, -1], gLoads = 0;
 // anti-nero come pedala.html (19/12/2026): un pannello si dice pronto solo un po' dopo l'«OK» di Google (le immagini arrivano dopo i dati)
 let gIdx = 0, gBk = 1, gReady = [true, false], gSetT = [0, 0];
-function gSet(ix, id) { gReady[ix] = false; gSetT[ix] = performance.now(); try { if (GP[ix].getPano() === id && GP[ix].getStatus() === 'OK') { gReady[ix] = true; return; } } catch (e) {} GP[ix].setPano(id); }
+// come pedala.html: comando direzione e zoom a Google SOLO quando cambiano davvero (prima ogni fotogramma → fotogrammi neri)
+const gPovH = [null, null], gPovP = [null, null], gZoom = [null, null];
+function gPov(ix, h, p) { if (gPovH[ix] === null || Math.abs(((h - gPovH[ix] + 540) % 360) - 180) > 0.12 || Math.abs(p - gPovP[ix]) > 0.2) { GP[ix].setPov({ heading: h, pitch: p }); gPovH[ix] = h; gPovP[ix] = p; } }
+function gZm(ix, z) { if (gZoom[ix] === null || Math.abs(z - gZoom[ix]) > 0.02) { GP[ix].setZoom(z); gZoom[ix] = z; } }
+function gSet(ix, id) { gPovH[ix] = null; gZoom[ix] = null; gReady[ix] = false; gSetT[ix] = performance.now(); try { if (GP[ix].getPano() === id && GP[ix].getStatus() === 'OK') { gReady[ix] = true; return; } } catch (e) {} GP[ix].setPano(id); }
 function loadMapsJS() { return new Promise((ok, ko) => { if (window.google && google.maps && google.maps.StreetViewPanorama) return ok();
   window.__gInit = ok; const sc = document.createElement('script'); sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GKEY)}&callback=__gInit&v=weekly`; sc.onerror = () => ko(new Error('Google Maps non caricato')); document.head.appendChild(sc); }); }
 async function riquadroStart(i0) {
@@ -397,8 +401,8 @@ function riquadroTick(i, t, kA, kB, dt) {
     bob = playing && DOND ? Math.sin(ENV.phase * 2) * 0.6 : 0;
     pitch = -2 + (playing && DOND ? Math.sin(ENV.phase * 2) * 0.08 : 0);
   }
-  GP[gFront].setPov({ heading: hd, pitch }); GP[gFront].setZoom(zA);
-  GP[1 - gFront].setPov({ heading: hd, pitch }); GP[1 - gFront].setZoom(1);
+  gPov(gFront, hd, -2); gZm(gFront, zA);
+  gPov(1 - gFront, hd, -2); gZm(1 - gFront, 1);
   // come pedala.html: ingrandimento del riquadro (scale), pannello dietro che parte più piccolo e cresce, dissolvenza 30–95%
   const sstep = (e0, e1, x) => { const q = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return q * q * (3 - 2 * q); };
   const kOf = gap => Math.max(0.15, Math.min(0.9, gap / (30 - Math.min(gap, 40) * 0.5)));
