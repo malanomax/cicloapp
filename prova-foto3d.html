@@ -356,13 +356,13 @@ async function riquadroStart(i0) {
   GP = [new google.maps.StreetViewPanorama(ds[0], opt(KEYS[a].id)), new google.maps.StreetViewPanorama(ds[1], opt(KEYS[b].id))];
   gLoads += 2; gFront = 0; GSHOW = [a, b]; ds[1].style.opacity = 0;
   gIdx = a; gBk = b; gReady = [false, false]; gSetT = [performance.now(), performance.now()];
-  GP.forEach((pn, ix) => pn.addListener('status_changed', () => { if (pn.getStatus() !== 'OK') return; const t0 = gSetT[ix], lat = performance.now() - t0, w = Math.min(1600, Math.max(800, lat + 500));
+  GP.forEach((pn, ix) => pn.addListener('status_changed', () => { if (pn.getStatus() !== 'OK') return; const t0 = gSetT[ix], lat = performance.now() - t0, w = Math.min(2500, Math.max(1300, lat * 1.5 + 700));   // più prudente: le immagini arrivano dopo l'«OK»
     setTimeout(() => { if (gSetT[ix] === t0) gReady[ix] = true; }, w); }));
 }
 // ---- vista «Foto Google migliorata» (21/12/2026): stesso riquadro Google della CICLOAPP (2 caricamenti), più:
 // 1) zoom verso il punto dove va la strada (non il centro dello schermo); 2) corpo: dondolio a ritmo di cadenza e piega in curva;
 // 3) velocità: bordi sfocati e più scuri con i km/h; 5) luce: mattina / giorno / sera.
-const ENV = { phase: 0, roll: 0, ox: null, oy: null, sp: 0 };
+const ENV = { phase: 0, roll: 0, ox: null, oy: null, sp: 0, fade: 0 };
 const FILT = { mattina: 'brightness(1.05) saturate(0.95) contrast(1.02) hue-rotate(6deg)', giorno: 'saturate(1.1) contrast(1.05)', sera: 'sepia(0.28) saturate(1.2) brightness(0.9) contrast(1.08) hue-rotate(-10deg)' };
 const GRAD = { mattina: 'linear-gradient(to bottom, rgba(255,215,160,.20), rgba(170,200,255,.08) 60%, transparent)',
   giorno: 'radial-gradient(ellipse at 72% 8%, rgba(255,250,215,.22), transparent 55%)',
@@ -378,8 +378,8 @@ function riquadroTick(i, t, kA, kB, dt) {
   if (i0 < gIdx || i0 - gIdx > 25) {   // salto (cursore): ricarico i due pannelli
     gIdx = i0; gSet(gFront, KEYS[i0].id); gBk = Math.min(KEYS.length - 1, i0 + 1); if (gBk > i0) gSet(1 - gFront, KEYS[gBk].id);
     ds[gFront].style.opacity = 1; ds[1 - gFront].style.opacity = 0;
-  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront]) {   // scambio solo quando il pannello dietro è PRONTO
-    gFront = 1 - gFront; gIdx = gBk;
+  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront] && ENV.fade >= 0.97) {   // scambio solo quando il pannello dietro è PRONTO e già tutto visibile
+    gFront = 1 - gFront; gIdx = gBk; ENV.fade = 0;
     let nb = v0 > 10 ? keyIndex(cs0 + v0 * 1.2) : gIdx + 1; if (nb <= gIdx) nb = gIdx + 1; nb = Math.min(nb, KEYS.length - 1);
     if (nb > gIdx) { gBk = nb; gSet(1 - gFront, KEYS[nb].id); } else gBk = gIdx;
   } else if (i0 > gIdx && !gReady[1 - gFront] && gBk > gIdx && performance.now() - gSetT[1 - gFront] > 4000 && gBk < KEYS.length - 1) {
@@ -408,7 +408,7 @@ function riquadroTick(i, t, kA, kB, dt) {
   const kOf = gap => Math.max(0.15, Math.min(0.9, gap / (30 - Math.min(gap, 40) * 0.5)));
   let f;
   if (FL) { f = Math.max(0, Math.min(1, (t - 0.7) / 0.3)); ds[gFront].style.transform = ''; ds[1 - gFront].style.transform = ''; }
-  else { const k = kOf(dAB); f = sstep(0.3, 0.95, t);
+  else { const k = kOf(dAB); f = sstep(0.3, 0.95, Math.min(1, t));
     ds[gFront].style.transform = `scale(${(1 + t * k).toFixed(4)})`; ds[1 - gFront].style.transform = `scale(${((1 + t * k) / (1 + k)).toFixed(4)})`; }
   // 1) zoom verso il punto della strada 28 m avanti
   if (EN) {
@@ -427,7 +427,9 @@ function riquadroTick(i, t, kA, kB, dt) {
     gsv.style.filter = FILT[LUCE] || ''; $('fxLight').style.background = GRAD[LUCE] || 'none';
   } else { ds[0].style.transformOrigin = ds[1].style.transformOrigin = '50% 50%'; gsv.style.transform = ''; gsv.style.filter = ''; }
   ds[gFront].style.zIndex = 1; ds[gFront].style.opacity = 1;
-  ds[1 - gFront].style.zIndex = 2; ds[1 - gFront].style.opacity = backOK ? f : 0;   // il pannello dietro compare solo se pronto: niente nero
+  // il pannello dietro compare solo se pronto e sale con dolcezza (al massimo in 0,4 s): se avesse ancora un buco si vede sfumato, non un lampo nero
+  const fT = backOK ? f : 0; ENV.fade = fT > ENV.fade ? Math.min(fT, ENV.fade + dt / 0.4) : fT;
+  ds[1 - gFront].style.zIndex = 2; ds[1 - gFront].style.opacity = ENV.fade.toFixed(3);
 }
 function keyIndex(s) { let lo = 0, hi = KEYS.length - 1; if (!KEYS.length) return -1; if (s < KEYS[0].s) return -1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (KEYS[m].s <= s) lo = m; else hi = m - 1; } return lo; }
