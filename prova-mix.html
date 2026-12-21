@@ -43,7 +43,7 @@
 <span id="pwK" class="hid">2,9</span><button id="avWho" class="hid"></button><button id="avBtn" class="hid"></button>
 <div id="hud">
   <h1>PROVA MIX · GIRO NOCCIOLE (65 km)</h1>
-  <div>Sceglie da solo, tratto per tratto: <b style="color:#3ddc84">Foto 3D Mapillary</b> (gratis) → <b style="color:#4ea3ff">Google come la CICLOAPP</b> dove Mapillary manca → <b style="color:#c9a26b">3D</b> dove non c'è niente.</div>
+  <div>Sceglie da solo, tratto per tratto: <b style="color:#3ddc84">Foto 3D Mapillary</b> (gratis) → <b style="color:#4ea3ff">Google come la CICLOAPP</b> dove Mapillary manca → <b style="color:#c9a26b">satellite</b> dove non c'è niente, come nella CICLOAPP.</div>
   <div style="margin-top:8px">
     <button id="play">▶ Pedala</button>
     <span>Velocità <b id="vv">30</b> km/h</span>
@@ -128,6 +128,7 @@ const FS = `
 precision highp float;
 varying vec3 wp;
 uniform sampler2D tA, tB; uniform vec3 pA, pB, cam; uniform mat3 RA, RB;
+uniform sampler2D sat; uniform vec4 satBox; uniform float hasSat;
 uniform float oA, oB, mA, mB, fxA, fyA, fxB, fyB, mixT, hasA, hasB, kind, wPhoto; uniform vec3 base;
 vec4 samp(sampler2D t, vec3 p, mat3 R, float m, float fx, float fy, float o){
   vec3 d = kind > 1.5 ? normalize(wp - cam) : normalize(wp - p);
@@ -148,10 +149,12 @@ void main(){
   if (kind > 0.5 && kind < 1.5) { if (normalize(wp - pA).y > 0.37 && hasA > 0.5) discard; }   // pareti lontane: sopra i 22° si vede il cielo
   vec4 a = hasA > 0.5 ? samp(tA, pA, RA, mA, fxA, fyA, oA) : vec4(0.0);
   vec4 b = hasB > 0.5 ? samp(tB, pB, RB, mB, fxB, fyB, oB) : vec4(0.0);
-  vec3 c = base; float w = 0.0;
+  vec3 bc = base;
+  if (hasSat > 0.5) { vec2 q = (vec2(wp.x, wp.z) - satBox.xy) / (satBox.zw - satBox.xy); bc = texture2D(sat, vec2(q.x, 1.0 - q.y)).rgb; }   // satellite come nella CICLOAPP
+  vec3 c = bc; float w = 0.0;
   if (a.a > 0.5 && b.a > 0.5) { c = mix(a.rgb, b.rgb, mixT); w = 1.0; }
   else if (a.a > 0.5) { c = a.rgb; w = 1.0; } else if (b.a > 0.5) { c = b.rgb; w = 1.0; }
-  c = mix(base, c, w * wPhoto);
+  c = mix(bc, c, w * wPhoto);
   gl_FragColor = vec4(c, 1.0);
 }`;
 const mats = [];
@@ -159,7 +162,7 @@ function projMat(hex, kind) {
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
     uniforms: { tA: { value: null }, tB: { value: null }, pA: { value: new THREE.Vector3() }, pB: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3() },
       RA: { value: new THREE.Matrix3() }, RB: { value: new THREE.Matrix3() }, oA: { value: 1 }, oB: { value: 1 }, mA: { value: 1 }, mB: { value: 1 }, fxA: { value: 1 }, fyA: { value: 1 }, fxB: { value: 1 }, fyB: { value: 1 },
-      mixT: { value: 0 }, hasA: { value: 0 }, hasB: { value: 0 }, kind: { value: kind }, wPhoto: { value: 0 }, base: { value: new THREE.Color(hex) } } });
+      mixT: { value: 0 }, sat: { value: null }, satBox: { value: new THREE.Vector4(0, 0, 1, 1) }, hasSat: { value: 0 }, hasA: { value: 0 }, hasB: { value: 0 }, kind: { value: kind }, wPhoto: { value: 0 }, base: { value: new THREE.Color(hex) } } });
   mats.push(m); return m;
 }
 const groundMat = projMat(0x76925a, 0), wallMat = projMat(0x8a8f7c, 1), skyMat = projMat(0x9cc3e6, 2), caseMat = projMat(0xb9b2a6, 0);
@@ -179,6 +182,26 @@ function ribbonPart(s0, s1, off0, off1, y0, y1, vertical) {
     if (n > 0) { const k = (n - 1) * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } n++;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+}
+
+// ---------- satellite (Esri World Imagery, lo stesso della CICLOAPP) sotto ogni pezzo da 500 m ----------
+const GROUNDS = [], WALLS = [];
+function t2lon(x, z) { return x / 2 ** z * 360 - 180; }
+function t2lat(y, z) { const n = Math.PI - 2 * Math.PI * y / 2 ** z; return 180 / Math.PI * Math.atan(Math.sinh(n)); }
+async function loadSat(s0, s1, mat) {
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  for (let s = s0; s <= s1; s += 20) { const [la, lo] = latLonAt(s); la0 = Math.min(la0, la); la1 = Math.max(la1, la); lo0 = Math.min(lo0, lo); lo1 = Math.max(lo1, lo); }
+  const m = 0.0007; la0 -= m; la1 += m; lo0 -= m * 1.4; lo1 += m * 1.4;
+  const z = 17, x0 = lon2t(lo0, z), x1 = lon2t(lo1, z), y0 = lat2t(la1, z), y1 = lat2t(la0, z);
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1; if (nx * ny > 64) return;
+  const cv = document.createElement('canvas'); cv.width = nx * 256; cv.height = ny * 256; const g = cv.getContext('2d');
+  const jobs = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { g.drawImage(im, (x - x0) * 256, (y - y0) * 256); ok(); }; im.onerror = ok;
+    im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`; }));
+  await Promise.all(jobs);
+  const tx = new THREE.CanvasTexture(cv); tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+  const [ax, az] = toXZ(t2lat(y0, z), t2lon(x0, z)), [bx, bz] = toXZ(t2lat(y1 + 1, z), t2lon(x1 + 1, z));
+  mat.uniforms.sat.value = tx; mat.uniforms.satBox.value.set(ax, az, bx, bz); mat.uniforms.hasSat.value = 1;
 }
 
 // ---------- OpenFreeMap: case vere vicino alla strada ----------
@@ -299,9 +322,9 @@ const CHK = []; // {st:'', mk:[ids ogni 4 m], src:[...]}
 async function loadChunk(c) {
   if (c < 0 || c >= NCH || CHK[c]) return; const s0 = c * CH, s1 = Math.min(PATH.L, s0 + CH); const C = CHK[c] = { st: 'L', mk: [] };
   try {
-    addMesh(ribbonPart(s0, s1, -45, 45, 0, 0, false), groundMat);
-    addMesh(ribbonPart(s0, s1, -28, 0, -2, 18, true), wallMat); addMesh(ribbonPart(s0, s1, 28, 0, -2, 18, true), wallMat);
-    const tasks = [];
+    const gm = projMat(0x76925a, 0); GROUNDS.push(gm); addMesh(ribbonPart(s0, s1, -70, 70, 0, 0, false), gm);
+    WALLS.push(addMesh(ribbonPart(s0, s1, -28, 0, -2, 18, true), wallMat), addMesh(ribbonPart(s0, s1, 28, 0, -2, 18, true), wallMat));
+    const tasks = [loadSat(s0, s1, gm).catch(e => console.warn('satellite', e))];
     if (MLY) tasks.push(mlyChunk(s0 - 10, s1 + 10).then(() => { C.mk = mlyKeys(s0, s1); return GKEY ? gooChunk(s0, s1, C.mk) : null; }));
     if (USE_CASE) tasks.push(loadHouses(s0, s1).then(gs => gs.forEach(g => addMesh(g, caseMat))).catch(e => console.warn('case', e)));
     await Promise.all(tasks);
@@ -390,6 +413,8 @@ function frame(now) {
   const BASE = [[groundMat, 0x76925a, 'bot'], [wallMat, 0x8a8f7c, 'mid'], [caseMat, 0xb9b2a6, 'mid'], [skyMat, 0x9cc3e6, 'top']];
   for (const [mt, hex, k] of BASE) { const want = new THREE.Color(hex), av = blendAvg(k); if (av) want.lerp(av, 0.85 * Math.min(1, wM * 1.2));
     mt.uniforms.base.value.lerp(want, Math.min(1, dt * 4)); }
+  for (const gm of GROUNDS) gm.uniforms.base.value.copy(groundMat.uniforms.base.value);
+  for (const w of WALLS) w.visible = wM > 0.02;   // senza foto: niente pareti, si vede il satellite fino all'orizzonte
   for (const m of mats) { const u = m.uniforms;
     u.hasA.value = tA ? 1 : 0; u.hasB.value = tB ? 1 : 0; u.tA.value = tA; u.tB.value = tB; u.mixT.value = t; u.cam.value.set(P[0], cy, P[1]); u.wPhoto.value = wM;
     if (A) { const pa = nearestS(A.x, A.z, cs, 40); u.pA.value.set(A.x, atP(pa.s)[2] + 2.2, A.z); u.RA.value.copy(A.R); u.mA.value = A.m; u.oA.value = A.o; u.fxA.value = A.fx; u.fyA.value = A.fy; }
@@ -397,7 +422,7 @@ function frame(now) {
   { const fv = A && !A.sph && wM > 0.5 ? 52 : 70; if (Math.abs(camera.fov - fv) > 0.05) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 2); camera.updateProjectionMatrix(); } }
   renderer.render(scene, camera);
 
-  const names = { m: 'Foto 3D Mapillary', g: 'Google (come la CICLOAPP)', '3': '3D (qui niente foto)', '?': 'carico…' };
+  const names = { m: 'Foto 3D Mapillary', g: 'Google (come la CICLOAPP)', '3': 'Satellite (qui niente foto)', '?': 'carico…' };
   $('src').querySelector('.d').style.background = COL[srcNow]; $('srcT').textContent = names[srcNow];
   const tot = dist3.m + dist3.g + dist3['3'] || 1;
   $('info').innerHTML = `Pedalato: Mapillary <b>${Math.round(dist3.m / tot * 100)}%</b> · Google <b>${Math.round(dist3.g / tot * 100)}%</b> · 3D <b>${Math.round(dist3['3'] / tot * 100)}%</b><br>` +
