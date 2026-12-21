@@ -344,8 +344,16 @@ let gIdx = 0, gBk = 1, gReady = [true, false], gSetT = [0, 0];
 // come pedala.html: comando direzione e zoom a Google SOLO quando cambiano davvero (prima ogni fotogramma → fotogrammi neri)
 const gPovH = [null, null], gPovP = [null, null], gZoom = [null, null];
 function gPov(ix, h, p) { if (gPovH[ix] === null || Math.abs(((h - gPovH[ix] + 540) % 360) - 180) > 0.12 || Math.abs(p - gPovP[ix]) > 0.2) { GP[ix].setPov({ heading: h, pitch: p }); gPovH[ix] = h; gPovP[ix] = p; } }
+// ---- controllo VERO dei pixel (21/12/2026): leggo il riquadro Google rimpicciolito a 32×16. Alfa 0 = non ridisegnato in questo fotogramma (ignoro);
+// alfa pieno = disegnato: conto i punti neri. Il pannello dietro è «pronto» solo se è anche davvero disegnato senza nero.
+const PX = document.createElement('canvas'); PX.width = 32; PX.height = 16; const PXG = PX.getContext('2d', { willReadFrequently: true });
+const gVer = [false, false], gNudge = [0, 0]; let NERI = 0, neroT = 0, SMPN = 0;
+function gSample(ix) { const pane = document.querySelectorAll('#gsv .gp')[ix]; if (!pane) return null; let c = null; pane.querySelectorAll('canvas').forEach(x => { if (!c || x.width > c.width) c = x; }); if (!c || c.width < 200) return null;
+  try { PXG.clearRect(0, 0, 32, 16); PXG.drawImage(c, 0, 0, 32, 16); const d = PXG.getImageData(0, 0, 32, 16).data; let a = 0, dark = 0, n = 0;
+    for (let k = 0; k < d.length; k += 4) { a += d[k + 3]; if (d[k + 3] > 200) { n++; if (d[k] + d[k + 1] + d[k + 2] < 36) dark++; } }
+    if (a / 512 < 200) return null; return { dark: dark / Math.max(1, n) }; } catch (e) { return null; } }
 function gZm(ix, z) { if (gZoom[ix] === null || Math.abs(z - gZoom[ix]) > 0.02) { GP[ix].setZoom(z); gZoom[ix] = z; } }
-function gSet(ix, id) { gPovH[ix] = null; gZoom[ix] = null; gReady[ix] = false; gSetT[ix] = performance.now(); try { if (GP[ix].getPano() === id && GP[ix].getStatus() === 'OK') { gReady[ix] = true; return; } } catch (e) {} GP[ix].setPano(id); }
+function gSet(ix, id) { gPovH[ix] = null; gZoom[ix] = null; gReady[ix] = false; gVer[ix] = false; gSetT[ix] = performance.now(); try { if (GP[ix].getPano() === id && GP[ix].getStatus() === 'OK') { gReady[ix] = true; return; } } catch (e) {} GP[ix].setPano(id); }
 function loadMapsJS() { return new Promise((ok, ko) => { if (window.google && google.maps && google.maps.StreetViewPanorama) return ok();
   window.__gInit = ok; const sc = document.createElement('script'); sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GKEY)}&callback=__gInit&v=weekly`; sc.onerror = () => ko(new Error('Google Maps non caricato')); document.head.appendChild(sc); }); }
 async function riquadroStart(i0) {
@@ -378,14 +386,22 @@ function riquadroTick(i, t, kA, kB, dt) {
   if (i0 < gIdx || i0 - gIdx > 25) {   // salto (cursore): ricarico i due pannelli
     gIdx = i0; gSet(gFront, KEYS[i0].id); gBk = Math.min(KEYS.length - 1, i0 + 1); if (gBk > i0) gSet(1 - gFront, KEYS[gBk].id);
     ds[gFront].style.opacity = 1; ds[1 - gFront].style.opacity = 0;
-  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront]) {   // scambio solo quando il pannello dietro è PRONTO
+  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront] && gVer[1 - gFront]) {   // scambio solo quando il pannello dietro è PRONTO e i suoi pixel non sono neri
     gFront = 1 - gFront; gIdx = gBk;
     let nb = v0 > 10 ? keyIndex(cs0 + v0 * 1.2) : gIdx + 1; if (nb <= gIdx) nb = gIdx + 1; nb = Math.min(nb, KEYS.length - 1);
     if (nb > gIdx) { gBk = nb; gSet(1 - gFront, KEYS[nb].id); } else gBk = gIdx;
   } else if (i0 > gIdx && !gReady[1 - gFront] && gBk > gIdx && performance.now() - gSetT[1 - gFront] > 4000 && gBk < KEYS.length - 1) {
     gBk = Math.max(gBk + 1, i0); gSet(1 - gFront, KEYS[Math.min(gBk, KEYS.length - 1)].id);   // panorama che non arriva: provo il successivo
   }
-  const ka = KEYS[gIdx], kb = gBk > gIdx ? KEYS[gBk] : null, backOK = gReady[1 - gFront];
+  if ((++SMPN % 3) === 0) { const bi = 1 - gFront, now = performance.now();   // ogni 3 fotogrammi (leggere i pixel costa)
+    if (!gVer[bi]) { const sm = gSample(bi);
+      if (sm && sm.dark < 0.03 && now - gSetT[bi] > 300) gVer[bi] = true;
+      else if (now - gNudge[bi] > 150) { gNudge[bi] = now; const h0 = gPovH[bi] === null ? (head * 180 / Math.PI + 360) % 360 : gPovH[bi]; GP[bi].setPov({ heading: h0 + (Math.random() < 0.5 ? 0.15 : -0.15), pitch: -2 }); gPovH[bi] = null; } }   // lo faccio ridisegnare per guardarlo
+    // contatore dei neri davvero visibili: pannello davanti, e quello dietro se si vede
+    const sf = gSample(gFront); let nero = sf && sf.dark > 0.2;
+    const ob = +ds[bi].style.opacity || 0; if (!nero && ob > 0.15) { const sb = gSample(bi); nero = sb && sb.dark > 0.2; }
+    if (nero && playing && now - neroT > 400) { NERI++; neroT = now; } }
+  const ka = KEYS[gIdx], kb = gBk > gIdx ? KEYS[gBk] : null, backOK = gReady[1 - gFront] && gVer[1 - gFront];
   const dAB = kb ? kb.s - ka.s : 10, pp = Math.max(0, Math.min(kb && !backOK ? 1.3 : 1, (cs0 - ka.s) / (dAB || 1))); t = pp;
   const D = 22, adv = Math.min(1, t) * dAB;
   const zA = FL ? Math.min(2.2, 1 + Math.log2(D / Math.max(4, D - adv))) : 1;
@@ -468,6 +484,7 @@ function frame(now) {
     (SRC === 'google' ? `<br>Pezzi Google caricati: <b>${TILES}</b> (gratis fino a 100.000 al mese)` +
       (rideT > 20 ? `<br>Consumo: circa <b>${Math.round((TILES - tiles0) / rideT * 3600).toLocaleString('it-IT')}</b> pezzi per ora di pedalata` : '') : '') +
     (gLoads ? `<br>Caricamenti Street View (vista fluida): <b>${gLoads}</b> (viste Google attuale e fluida insieme: 2, come la CICLOAPP)` : '') +
+    (GP ? `<br>Neri visti sullo schermo: <b>${NERI}</b>` : '') +
     `<br>Fluidità: <b>${FPS}</b> fotogrammi al secondo`;
   $('attr').textContent = SRC === 'google' ? 'Foto: © Google' + (A && A.cp ? ' · ' + A.cp.replace(/^From the Owner, /, '') : '') : 'Foto: Mapillary, CC BY-SA';
   renderer.render(scene, camera);
