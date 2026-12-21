@@ -134,6 +134,7 @@ vec4 samp(sampler2D t, vec3 p, mat3 R, float m, float fx, float fy, float o){
   vec3 c = R * vec3(d.x, -d.z, d.y);                       // nostro mondo → est-nord-su → fotocamera (x destra, y giù, z avanti)
   if (m < 1.5) {
     float lon = atan(c.x, c.z), lat = atan(-c.y, length(c.xz));
+    if (kind < 0.5 && lat < -0.5) lat = -0.5;   // sotto i 29° c'è il cofano dell'auto che ha scattato: prendo la strada appena davanti
     return vec4(texture2D(t, vec2(fract(0.5 + lon / 6.2831853), 0.5 + lat / 3.14159265)).rgb, 1.0);
   }
   if (c.z < 0.05) return vec4(0.0);
