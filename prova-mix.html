@@ -128,8 +128,8 @@ const FS = `
 precision highp float;
 varying vec3 wp;
 uniform sampler2D tA, tB; uniform vec3 pA, pB, cam; uniform mat3 RA, RB;
-uniform float mA, mB, fxA, fyA, fxB, fyB, mixT, hasA, hasB, kind, wPhoto; uniform vec3 base;
-vec4 samp(sampler2D t, vec3 p, mat3 R, float m, float fx, float fy){
+uniform float oA, oB, mA, mB, fxA, fyA, fxB, fyB, mixT, hasA, hasB, kind, wPhoto; uniform vec3 base;
+vec4 samp(sampler2D t, vec3 p, mat3 R, float m, float fx, float fy, float o){
   vec3 d = kind > 1.5 ? normalize(wp - cam) : normalize(wp - p);
   vec3 c = R * vec3(d.x, -d.z, d.y);                       // nostro mondo → est-nord-su → fotocamera (x destra, y giù, z avanti)
   if (m < 1.5) {
@@ -137,14 +137,16 @@ vec4 samp(sampler2D t, vec3 p, mat3 R, float m, float fx, float fy){
     return vec4(texture2D(t, vec2(fract(0.5 + lon / 6.2831853), 0.5 + lat / 3.14159265)).rgb, 1.0);
   }
   if (c.z < 0.05) return vec4(0.0);
-  vec2 uv = vec2(0.5 + fx * c.x / c.z, 0.5 - fy * c.y / c.z);
+  float a = 0.5 + fx * c.x / c.z, b = 0.5 + fy * c.y / c.z;   // posizione nel file originale (da sinistra, dall'alto)
+  if (o > 2.5) { a = 1.0 - a; b = 1.0 - b; }                   // foto scattata capovolta: l'anteprima è già raddrizzata
+  vec2 uv = vec2(a, 1.0 - b);
   if (uv.x < 0.005 || uv.x > 0.995 || uv.y < 0.005 || uv.y > 0.995) return vec4(0.0);
   return vec4(texture2D(t, uv).rgb, 1.0);
 }
 void main(){
   if (kind > 0.5 && kind < 1.5) { if (normalize(wp - pA).y > 0.37 && hasA > 0.5) discard; }   // pareti lontane: sopra i 22° si vede il cielo
-  vec4 a = hasA > 0.5 ? samp(tA, pA, RA, mA, fxA, fyA) : vec4(0.0);
-  vec4 b = hasB > 0.5 ? samp(tB, pB, RB, mB, fxB, fyB) : vec4(0.0);
+  vec4 a = hasA > 0.5 ? samp(tA, pA, RA, mA, fxA, fyA, oA) : vec4(0.0);
+  vec4 b = hasB > 0.5 ? samp(tB, pB, RB, mB, fxB, fyB, oB) : vec4(0.0);
   vec3 c = base; float w = 0.0;
   if (a.a > 0.5 && b.a > 0.5) { c = mix(a.rgb, b.rgb, mixT); w = 1.0; }
   else if (a.a > 0.5) { c = a.rgb; w = 1.0; } else if (b.a > 0.5) { c = b.rgb; w = 1.0; }
@@ -155,11 +157,11 @@ const mats = [];
 function projMat(hex, kind) {
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
     uniforms: { tA: { value: null }, tB: { value: null }, pA: { value: new THREE.Vector3() }, pB: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3() },
-      RA: { value: new THREE.Matrix3() }, RB: { value: new THREE.Matrix3() }, mA: { value: 1 }, mB: { value: 1 }, fxA: { value: 1 }, fyA: { value: 1 }, fxB: { value: 1 }, fyB: { value: 1 },
+      RA: { value: new THREE.Matrix3() }, RB: { value: new THREE.Matrix3() }, oA: { value: 1 }, oB: { value: 1 }, mA: { value: 1 }, mB: { value: 1 }, fxA: { value: 1 }, fyA: { value: 1 }, fxB: { value: 1 }, fyB: { value: 1 },
       mixT: { value: 0 }, hasA: { value: 0 }, hasB: { value: 0 }, kind: { value: kind }, wPhoto: { value: 0 }, base: { value: new THREE.Color(hex) } } });
   mats.push(m); return m;
 }
-const groundMat = projMat(0x76925a, 0), wallMat = projMat(0x8a8f7c, 1), skyMat = projMat(0x9cc3e6, 2), caseMat = projMat(0xc9a26b, 0);
+const groundMat = projMat(0x76925a, 0), wallMat = projMat(0x8a8f7c, 1), skyMat = projMat(0x9cc3e6, 2), caseMat = projMat(0xb9b2a6, 0);
 const wireMat = new THREE.MeshBasicMaterial({ color: 0xff3b30, wireframe: true, transparent: true, opacity: .35 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 48, 24), skyMat); scene.add(sky);
 const WIRES = []; let wireOn = false;
@@ -221,18 +223,19 @@ const IMGS = new Map(); // id -> {id,x,z,y,R(Matrix3),m,fx,fy,url,date,cam}
 function rodrigues(r) { const th = Math.hypot(r[0], r[1], r[2]) || 1e-9, k = r.map(x => x / th), c = Math.cos(th), s = Math.sin(th), v = 1 - c;
   return [[c + k[0] * k[0] * v, k[0] * k[1] * v - k[2] * s, k[0] * k[2] * v + k[1] * s], [k[1] * k[0] * v + k[2] * s, c + k[1] * k[1] * v, k[1] * k[2] * v - k[0] * s], [k[2] * k[0] * v - k[1] * s, k[2] * k[1] * v + k[0] * s, c + k[2] * k[2] * v]]; }
 async function mlyChunk(s0, s1) {
-  const fields = 'id,is_pano,camera_type,camera_parameters,computed_rotation,computed_geometry,geometry,width,height,thumb_2048_url,captured_at';
+  const fields = 'id,is_pano,camera_type,camera_parameters,computed_rotation,computed_geometry,geometry,width,height,thumb_2048_url,captured_at,exif_orientation';
   const boxes = []; for (let s = s0; s <= s1; s += 40) boxes.push(latLonAt(s));
   const one = async ([la, lo]) => { const dy = 0.00027, dx = 0.00038; const bb = [lo - dx, la - dy, lo + dx, la + dy].map(v => v.toFixed(6)).join(',');
     try { const j = await (await fetch(`https://graph.mapillary.com/images?access_token=${encodeURIComponent(MLY)}&fields=${fields}&bbox=${bb}&limit=200`)).json();
       for (const im of (j.data || [])) { if (IMGS.has(im.id) || !im.thumb_2048_url || !im.computed_rotation) continue;
         const ct = im.camera_type || (im.is_pano ? 'spherical' : 'perspective'); if (ct === 'fisheye') continue;
         const sph = ct === 'spherical' || ct === 'equirectangular'; if (!sph && !(im.camera_parameters && im.camera_parameters[0] > 0.3)) continue;
+        const eo = im.exif_orientation || 1; if (!sph && eo !== 1 && eo !== 3) continue;   // foto girate di 90°: le salto
         const g = (im.computed_geometry || im.geometry).coordinates, [x, z] = toXZ(g[1], g[0]), Rm = rodrigues(im.computed_rotation);
         const fwd = [Rm[2][0], Rm[2][1]];  // direzione della fotocamera in est-nord
         const W = im.width || 4, H = im.height || 3, mx = Math.max(W, H), f = sph ? 1 : im.camera_parameters[0];
         const M = new THREE.Matrix3(); M.set(Rm[0][0], Rm[0][1], Rm[0][2], Rm[1][0], Rm[1][1], Rm[1][2], Rm[2][0], Rm[2][1], Rm[2][2]);
-        IMGS.set(im.id, { id: im.id, x, z, R: M, fwd, m: sph ? 1 : 2, fx: f * mx / W, fy: f * mx / H, url: im.thumb_2048_url, date: im.captured_at || 0, sph }); } } catch (e) {} };
+        IMGS.set(im.id, { id: im.id, x, z, R: M, fwd, o: (!sph && eo === 3) ? 3 : 1, m: sph ? 1 : 2, fx: f * mx / W, fy: f * mx / H, url: im.thumb_2048_url, date: im.captured_at || 0, sph }); } } catch (e) {} };
   for (let i = 0; i < boxes.length; i += 6) await Promise.all(boxes.slice(i, i + 6).map(one));
 }
 // ogni 4 m scelgo la foto migliore entro 10 m: meglio 360°, meglio recente, le normali solo se guardano avanti (±45°)
@@ -369,8 +372,8 @@ function frame(now) {
   $('gsv').style.opacity = wG.toFixed(3);
   for (const m of mats) { const u = m.uniforms;
     u.hasA.value = tA ? 1 : 0; u.hasB.value = tB ? 1 : 0; u.tA.value = tA; u.tB.value = tB; u.mixT.value = t; u.cam.value.set(P[0], cy, P[1]); u.wPhoto.value = wM;
-    if (A) { const pa = nearestS(A.x, A.z, cs, 40); u.pA.value.set(A.x, atP(pa.s)[2] + 2.2, A.z); u.RA.value.copy(A.R); u.mA.value = A.m; u.fxA.value = A.fx; u.fyA.value = A.fy; }
-    if (B) { const pb = nearestS(B.x, B.z, cs, 40); u.pB.value.set(B.x, atP(pb.s)[2] + 2.2, B.z); u.RB.value.copy(B.R); u.mB.value = B.m; u.fxB.value = B.fx; u.fyB.value = B.fy; } }
+    if (A) { const pa = nearestS(A.x, A.z, cs, 40); u.pA.value.set(A.x, atP(pa.s)[2] + 2.2, A.z); u.RA.value.copy(A.R); u.mA.value = A.m; u.oA.value = A.o; u.fxA.value = A.fx; u.fyA.value = A.fy; }
+    if (B) { const pb = nearestS(B.x, B.z, cs, 40); u.pB.value.set(B.x, atP(pb.s)[2] + 2.2, B.z); u.RB.value.copy(B.R); u.mB.value = B.m; u.oB.value = B.o; u.fxB.value = B.fx; u.fyB.value = B.fy; } }
   renderer.render(scene, camera);
 
   const names = { m: 'Foto 3D Mapillary', g: 'Google (come la CICLOAPP)', '3': '3D (qui niente foto)', '?': 'carico…' };
