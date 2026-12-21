@@ -58,12 +58,11 @@
     <button data-m="salti">Salti (come Street View)</button>
     <button data-m="solo3d">Solo 3D</button>
     <button data-m="attuale">Foto Google attuale (come la CICLOAPP)</button>
-    <button data-m="migliorata">Foto Google migliorata</button>
-    <br>Dondolio: <button data-d="0">no</button><button data-d="1">leggero</button>
-    <br>Luce (vista migliorata): <button data-l="mattina">mattina</button><button data-l="giorno">giorno</button><button data-l="sera">sera</button>
+    <button data-m="morbida">Foto Google morbida (senza respiro)</button>
     <button data-m="riquadro">Foto Google zoom Google</button>
   </div>
-  <div><button id="wire">Mostra la struttura 3D</button> <button id="avOn" class="on">Avatar: sì</button></div>
+  <div><button id="wire">Mostra la struttura 3D</button> <button id="avOn" class="on">Avatar: sì</button>
+    <br>Controllo neri prima del cambio foto: <button id="ctrl" class="on">sì</button> <span class="small">(no = come la CICLOAPP online)</span></div>
   <div id="info"></div>
   <div class="small" id="attr"></div><div class="small">Pagina di prova nascosta. Chiavi: quelle della CICLOAPP salvate in questo browser.</div>
 </div>
@@ -85,7 +84,8 @@ const SITO = '';
 let SRC = 'google';
 try { SRC = localStorage.getItem('prova3d.fonte') || 'google'; } catch (e) {}
 let QZ = 2, PASSO = 10;
-let DOND = 1; try { DOND = +(localStorage.getItem('prova3d.dond') ?? 1); } catch (e) {}
+let CTRL = true;
+let DOND = 0; try { DOND = +(localStorage.getItem('prova3d.dond') ?? 1); } catch (e) {}
 let LUCE = 'giorno'; try { LUCE = localStorage.getItem('prova3d.luce') || 'giorno'; } catch (e) {}
 try { QZ = +(localStorage.getItem('prova3d.z') || 2); PASSO = +(localStorage.getItem('prova3d.passo') || 10); } catch (e) {}
 // giro nocciole 14/12/2026, un punto ogni ~10 m, da km 4 a km 9 (tratto con foto 360° Mapillary)
@@ -339,6 +339,7 @@ document.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('on', +b
 let rideT = 0, tiles0 = -1, fpsN = 0, fpsT = 0, FPS = 0;
 document.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === SRC); b.onclick = () => { try { localStorage.setItem('prova3d.fonte', b.dataset.f); } catch (e) {} location.reload(); }; });
 $('wire').onclick = () => { const on = !wires[0].visible; wires.forEach(w => w.visible = on); $('wire').classList.toggle('on', on); };
+$('ctrl').onclick = () => { CTRL = !CTRL; $('ctrl').classList.toggle('on', CTRL); $('ctrl').textContent = CTRL ? 'sì' : 'no'; NERI = 0; };
 $('avOn').onclick = () => { avOn = !avOn; $('avOn').classList.toggle('on', avOn); $('avOn').textContent = 'Avatar: ' + (avOn ? 'sì' : 'no'); $('av').style.display = avOn ? '' : 'none'; $('tag').style.display = avOn ? '' : 'none'; };
 // ---- vista «Foto Google fluida»: il riquadro Street View di Google (come nella CICLOAPP, 2 caricamenti) ----
 // mentre ti avvicini al panorama dopo, quello davanti si ingrandisce piano (sembra di andare avanti); alla fine sfuma nel successivo.
@@ -381,7 +382,7 @@ const GRAD = { mattina: 'linear-gradient(to bottom, rgba(255,215,160,.20), rgba(
   sera: 'linear-gradient(to bottom, rgba(255,130,50,.30), rgba(140,60,90,.16) 55%, rgba(20,10,30,.28))' };
 function riquadroTick(i, t, kA, kB, dt) {
   const gsv = $('gsv'), fx = $('fx');
-  const EN = mode === 'migliorata', RQ = mode === 'riquadro' || mode === 'attuale' || EN, FL = mode === 'riquadro';
+  const EN = false, MB = mode === 'morbida', RQ = mode === 'riquadro' || mode === 'attuale' || MB, FL = mode === 'riquadro';
   if (!RQ) { gsv.style.display = 'none'; fx.style.display = 'none'; return; }
   gsv.style.display = 'block'; fx.style.display = EN ? 'block' : 'none';
   if (SRC !== 'google' || !GKEY) { msg.hidden = false; msg.textContent = 'Questa vista usa Google: scegli «Google Street View» in alto.'; return; }
@@ -390,7 +391,7 @@ function riquadroTick(i, t, kA, kB, dt) {
   if (i0 < gIdx || i0 - gIdx > 25) {   // salto (cursore): ricarico i due pannelli
     gIdx = i0; gSet(gFront, KEYS[i0].id); gBk = Math.min(KEYS.length - 1, i0 + 1); if (gBk > i0) gSet(1 - gFront, KEYS[gBk].id);
     ds[gFront].style.opacity = 1; ds[1 - gFront].style.opacity = 0;
-  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront] && gVer[1 - gFront]) {   // scambio solo quando il pannello dietro è PRONTO e i suoi pixel non sono neri
+  } else if (i0 > gIdx && gBk > gIdx && gReady[1 - gFront] && (gVer[1 - gFront] || !CTRL)) {   // scambio solo quando il pannello dietro è PRONTO e i suoi pixel non sono neri
     gFront = 1 - gFront; gIdx = gBk;
     let nb = v0 > 10 ? keyIndex(cs0 + v0 * 1.2) : gIdx + 1; if (nb <= gIdx) nb = gIdx + 1; nb = Math.min(nb, KEYS.length - 1);
     if (nb > gIdx) { gBk = nb; gSet(1 - gFront, KEYS[nb].id); } else gBk = gIdx;
@@ -405,7 +406,7 @@ function riquadroTick(i, t, kA, kB, dt) {
     const sf = gSample(gFront); let nero = sf && sf.dark > 0.2;
     const ob = +ds[bi].style.opacity || 0; if (!nero && ob > 0.15) { const sb = gSample(bi); nero = sb && sb.dark > 0.2; }
     if (nero && playing && now - neroT > 400) { NERI++; neroT = now; } }
-  const ka = KEYS[gIdx], kb = gBk > gIdx ? KEYS[gBk] : null, backOK = gReady[1 - gFront] && gVer[1 - gFront];
+  const ka = KEYS[gIdx], kb = gBk > gIdx ? KEYS[gBk] : null, backOK = gReady[1 - gFront] && (gVer[1 - gFront] || !CTRL);
   const dAB = kb ? kb.s - ka.s : 10, pp = Math.max(0, Math.min(kb && !backOK ? 1.3 : 1, (cs0 - ka.s) / (dAB || 1))); t = pp;
   const D = 22, adv = Math.min(1, t) * dAB;
   const zA = FL ? Math.min(2.2, 1 + Math.log2(D / Math.max(4, D - adv))) : 1;
@@ -428,6 +429,8 @@ function riquadroTick(i, t, kA, kB, dt) {
   const kOf = gap => Math.max(0.15, Math.min(0.9, gap / (30 - Math.min(gap, 40) * 0.5)));
   let f;
   if (FL) { f = Math.max(0, Math.min(1, (t - 0.7) / 0.3)); ds[gFront].style.transform = ''; ds[1 - gFront].style.transform = ''; }
+  else if (MB) { const k = Math.min(0.12, kOf(dAB)); f = sstep(0.2, 0.95, Math.min(1, t));   // morbida: ingrandimento piccolo, niente avanti-indietro
+    ds[gFront].style.transform = `scale(${(1 + t * k).toFixed(4)})`; ds[1 - gFront].style.transform = `scale(${((1 + t * k) / (1 + k)).toFixed(4)})`; }
   else { const k = kOf(dAB); f = sstep(0.3, 0.95, Math.min(1, t));
     ds[gFront].style.transform = `scale(${(1 + t * k).toFixed(4)})`; ds[1 - gFront].style.transform = `scale(${((1 + t * k) / (1 + k)).toFixed(4)})`; }
   // 1) zoom verso il punto della strada 28 m avanti
@@ -473,9 +476,9 @@ function frame(now) {
   camera.position.set(cx, cy, cz);
   camera.lookAt(cx + Math.sin(head) * 10, cy - 0.35, cz - Math.cos(head) * 10);
   sky.position.set(cx, 0, cz);
-  if (mode !== 'riquadro' && mode !== 'attuale' && mode !== 'migliorata') for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
+  if (mode !== 'riquadro' && mode !== 'attuale' && mode !== 'morbida') for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
   riquadroTick(i, t, kA, kB, dt);
-  const noTex = mode === 'solo3d' || mode === 'riquadro' || mode === 'attuale' || mode === 'migliorata';
+  const noTex = mode === 'solo3d' || mode === 'riquadro' || mode === 'attuale' || mode === 'morbida';
   const tA = A && !noTex ? tex(A.id) : null, tB = B && !noTex ? tex(B.id) : null;
   for (const m of mats) {
     const u = m.uniforms;
