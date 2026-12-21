@@ -53,6 +53,7 @@
     <button data-m="fusione" class="on">Foto 3D (fusione)</button>
     <button data-m="salti">Salti (come Street View)</button>
     <button data-m="solo3d">Solo 3D</button>
+    <button data-m="attuale">Foto Google attuale (come ora)</button>
     <button data-m="riquadro">Foto Google fluida (costo di adesso)</button>
   </div>
   <div><button id="wire">Mostra la struttura 3D</button> <button id="avOn" class="on">Avatar: sì</button></div>
@@ -339,7 +340,8 @@ async function riquadroStart(i0) {
 }
 function riquadroTick(i, t, kA, kB) {
   const gsv = $('gsv');
-  if (mode !== 'riquadro') { gsv.style.display = 'none'; return; }
+  const RQ = mode === 'riquadro' || mode === 'attuale', FL = mode === 'riquadro';
+  if (!RQ) { gsv.style.display = 'none'; return; }
   gsv.style.display = 'block';
   if (SRC !== 'google' || !GKEY) { msg.hidden = false; msg.textContent = 'Questa vista usa Google: scegli «Google Street View» in alto.'; return; }
   if (!GP) { if (!GPstart) { GPstart = true; riquadroStart(i).catch(e => { msg.hidden = false; msg.textContent = e.message; }); } return; }
@@ -347,11 +349,11 @@ function riquadroTick(i, t, kA, kB) {
   if (GSHOW[gFront] !== iA) { if (GSHOW[1 - gFront] === iA) gFront = 1 - gFront; else { GP[gFront].setPano(KEYS[iA].id); GSHOW[gFront] = iA; } }
   if (GSHOW[1 - gFront] !== nb) { GP[1 - gFront].setPano(KEYS[nb].id); GSHOW[1 - gFront] = nb; }
   const dAB = kA && kB && kB.s > kA.s ? kB.s - kA.s : 10, D = 22, adv = t * dAB;
-  const zA = Math.min(2.2, 1 + Math.log2(D / Math.max(4, D - adv)));   // avvicinarsi di «adv» metri a un punto 22 m avanti
+  const zA = FL ? Math.min(2.2, 1 + Math.log2(D / Math.max(4, D - adv))) : 1;   // attuale: nessun avvicinamento   // avvicinarsi di «adv» metri a un punto 22 m avanti
   const hd = (head * 180 / Math.PI + 360) % 360;
   GP[gFront].setPov({ heading: hd, pitch: -2 }); GP[gFront].setZoom(zA);
   GP[1 - gFront].setPov({ heading: hd, pitch: -2 }); GP[1 - gFront].setZoom(1);
-  const f = Math.max(0, Math.min(1, (t - 0.7) / 0.3));                  // ultimo 30% del tratto: sfuma nel panorama dopo
+  const f = FL ? Math.max(0, Math.min(1, (t - 0.7) / 0.3)) : (t >= 0.5 ? 1 : 0); // attuale: a metà strada salta al panorama dopo                  // ultimo 30% del tratto: sfuma nel panorama dopo
   ds[gFront].style.zIndex = 1; ds[gFront].style.opacity = 1;
   ds[1 - gFront].style.zIndex = 2; ds[1 - gFront].style.opacity = f;
 }
@@ -378,9 +380,9 @@ function frame(now) {
   camera.position.set(cx, cy, cz);
   camera.lookAt(cx + Math.sin(head) * 10, cy - 0.35, cz - Math.cos(head) * 10);
   sky.position.set(cx, 0, cz);
-  if (mode !== 'riquadro') for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
+  if (mode !== 'riquadro' && mode !== 'attuale') for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
   riquadroTick(i, t, kA, kB);
-  const noTex = mode === 'solo3d' || mode === 'riquadro';
+  const noTex = mode === 'solo3d' || mode === 'riquadro' || mode === 'attuale';
   const tA = A && !noTex ? tex(A.id) : null, tB = B && !noTex ? tex(B.id) : null;
   for (const m of mats) {
     const u = m.uniforms;
@@ -392,7 +394,7 @@ function frame(now) {
   $('info').innerHTML = `Panorami trovati: <b>${PANOS.size}</b> · usati: <b>${KEYS.length}</b><br>Foto: ${dt_(A)}${mode === 'fusione' && B && B !== A ? ` → ${dt_(B)} (fusione ${Math.round(t * 100)}%)` : ''}` +
     (SRC === 'google' ? `<br>Pezzi Google caricati: <b>${TILES}</b> (gratis fino a 100.000 al mese)` +
       (rideT > 20 ? `<br>Consumo: circa <b>${Math.round((TILES - tiles0) / rideT * 3600).toLocaleString('it-IT')}</b> pezzi per ora di pedalata` : '') : '') +
-    (gLoads ? `<br>Caricamenti Street View (vista fluida): <b>${gLoads}</b> (come la CICLOAPP: 2 a pedalata)` : '') +
+    (gLoads ? `<br>Caricamenti Street View (vista fluida): <b>${gLoads}</b> (viste Google attuale e fluida insieme: 2, come la CICLOAPP)` : '') +
     `<br>Fluidità: <b>${FPS}</b> fotogrammi al secondo`;
   $('attr').textContent = SRC === 'google' ? 'Foto: © Google' + (A && A.cp ? ' · ' + A.cp.replace(/^From the Owner, /, '') : '') : 'Foto: Mapillary, CC BY-SA';
   renderer.render(scene, camera);
