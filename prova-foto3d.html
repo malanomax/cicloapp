@@ -59,6 +59,7 @@
     <button data-m="solo3d">Solo 3D</button>
     <button data-m="attuale">Foto Google attuale (come la CICLOAPP)</button>
     <button data-m="migliorata">Foto Google migliorata</button>
+    <br>Dondolio: <button data-d="0">no</button><button data-d="1">leggero</button>
     <br>Luce (vista migliorata): <button data-l="mattina">mattina</button><button data-l="giorno">giorno</button><button data-l="sera">sera</button>
     <button data-m="riquadro">Foto Google zoom Google</button>
   </div>
@@ -80,6 +81,7 @@ const SITO = '';
 let SRC = 'google';
 try { SRC = localStorage.getItem('prova3d.fonte') || 'google'; } catch (e) {}
 let QZ = 2, PASSO = 10;
+let DOND = 1; try { DOND = +(localStorage.getItem('prova3d.dond') ?? 1); } catch (e) {}
 let LUCE = 'giorno'; try { LUCE = localStorage.getItem('prova3d.luce') || 'giorno'; } catch (e) {}
 try { QZ = +(localStorage.getItem('prova3d.z') || 2); PASSO = +(localStorage.getItem('prova3d.passo') || 10); } catch (e) {}
 // giro nocciole 14/12/2026, un punto ogni ~10 m, da km 4 a km 9 (tratto con foto 360° Mapillary)
@@ -327,6 +329,7 @@ document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
   $('modeTag').textContent = b.textContent;
 });
 document.querySelectorAll('[data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === LUCE); b.onclick = () => { LUCE = b.dataset.l; try { localStorage.setItem('prova3d.luce', LUCE); } catch (e) {} document.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); }; });
+document.querySelectorAll('[data-d]').forEach(b => { b.classList.toggle('on', +b.dataset.d === DOND); b.onclick = () => { DOND = +b.dataset.d; try { localStorage.setItem('prova3d.dond', DOND); } catch (e) {} document.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); }; });
 document.querySelectorAll('[data-z]').forEach(b => { b.classList.toggle('on', +b.dataset.z === QZ); b.onclick = () => { try { localStorage.setItem('prova3d.z', b.dataset.z); } catch (e) {} location.reload(); }; });
 document.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('on', +b.dataset.p === PASSO); b.onclick = () => { try { localStorage.setItem('prova3d.passo', b.dataset.p); } catch (e) {} location.reload(); }; });
 let rideT = 0, tiles0 = -1, fpsN = 0, fpsT = 0, FPS = 0;
@@ -388,11 +391,11 @@ function riquadroTick(i, t, kA, kB, dt) {
   if (EN) {
     const cad = playing ? Math.max(70, Math.min(100, 70 + kmh * 0.7)) : 0; ENV.phase += cad / 60 * 2 * Math.PI * dt;
     let dh = bearingAt(cs + 15) - bearingAt(cs); while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
-    const lean = Math.max(-1.8, Math.min(1.8, -(dh / 15) * v * v / 9.81 * 57.3 * 0.25));   // piega in curva (gradi), come in bici
-    ENV.roll += (lean - ENV.roll) * Math.min(1, dt * 2);
-    roll = ENV.roll + (playing ? Math.sin(ENV.phase) * 0.35 : 0);                      // dondolio a ogni pedalata
-    bob = playing ? Math.sin(ENV.phase * 2) * 2.2 : 0;
-    pitch = -2 + (playing ? Math.sin(ENV.phase * 2) * 0.35 : 0);
+    const lean = DOND ? Math.max(-1, Math.min(1, -(dh / 15) * v * v / 9.81 * 57.3 * 0.12)) : 0;   // piega in curva (gradi), come in bici
+    ENV.roll += (lean - ENV.roll) * Math.min(1, dt * 1.2);
+    roll = ENV.roll + (playing && DOND ? Math.sin(ENV.phase) * 0.07 : 0);                      // dondolio a ogni pedalata
+    bob = playing && DOND ? Math.sin(ENV.phase * 2) * 0.6 : 0;
+    pitch = -2 + (playing && DOND ? Math.sin(ENV.phase * 2) * 0.08 : 0);
   }
   GP[gFront].setPov({ heading: hd, pitch }); GP[gFront].setZoom(zA);
   GP[1 - gFront].setPov({ heading: hd, pitch }); GP[1 - gFront].setZoom(1);
