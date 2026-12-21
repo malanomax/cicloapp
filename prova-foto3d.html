@@ -74,6 +74,10 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js"></script>
 <script>
+(function () { const g0 = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (t, o) { if (t === 'webgl' || t === 'webgl2' || t === 'experimental-webgl') o = Object.assign({}, o || {}, { preserveDrawingBuffer: true }); return g0.call(this, t, o); }; })();
+</script>
+<script>
 // ===================== dati =====================
 let MLY_TOKEN = '', GKEY = '';
 try { MLY_TOKEN = localStorage.getItem('rulli.mly') || ''; GKEY = localStorage.getItem('rulli.gkey') || ''; } catch (e) {}
@@ -351,7 +355,7 @@ const gVer = [false, false], gNudge = [0, 0]; let NERI = 0, neroT = 0, SMPN = 0;
 function gSample(ix) { const pane = document.querySelectorAll('#gsv .gp')[ix]; if (!pane) return null; let c = null; pane.querySelectorAll('canvas').forEach(x => { if (!c || x.width > c.width) c = x; }); if (!c || c.width < 200) return null;
   try { PXG.clearRect(0, 0, 32, 16); PXG.drawImage(c, 0, 0, 32, 16); const d = PXG.getImageData(0, 0, 32, 16).data; let a = 0, dark = 0, n = 0;
     for (let k = 0; k < d.length; k += 4) { a += d[k + 3]; if (d[k + 3] > 200) { n++; if (d[k] + d[k + 1] + d[k + 2] < 36) dark++; } }
-    if (a / 512 < 200) return null; return { dark: dark / Math.max(1, n) }; } catch (e) { return null; } }
+    if (n < 100) return null; return { dark: dark / n }; } catch (e) { return null; } }
 function gZm(ix, z) { if (gZoom[ix] === null || Math.abs(z - gZoom[ix]) > 0.02) { GP[ix].setZoom(z); gZoom[ix] = z; } }
 function gSet(ix, id) { gPovH[ix] = null; gZoom[ix] = null; gReady[ix] = false; gVer[ix] = false; gSetT[ix] = performance.now(); try { if (GP[ix].getPano() === id && GP[ix].getStatus() === 'OK') { gReady[ix] = true; return; } } catch (e) {} GP[ix].setPano(id); }
 function loadMapsJS() { return new Promise((ok, ko) => { if (window.google && google.maps && google.maps.StreetViewPanorama) return ok();
