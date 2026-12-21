@@ -53,8 +53,8 @@
     <button data-m="fusione" class="on">Foto 3D (fusione)</button>
     <button data-m="salti">Salti (come Street View)</button>
     <button data-m="solo3d">Solo 3D</button>
-    <button data-m="attuale">Foto Google attuale (come ora)</button>
-    <button data-m="riquadro">Foto Google fluida (costo di adesso)</button>
+    <button data-m="attuale">Foto Google attuale (come la CICLOAPP)</button>
+    <button data-m="riquadro">Foto Google zoom Google</button>
   </div>
   <div><button id="wire">Mostra la struttura 3D</button> <button id="avOn" class="on">Avatar: sì</button></div>
   <div id="info"></div>
@@ -353,7 +353,14 @@ function riquadroTick(i, t, kA, kB) {
   const hd = (head * 180 / Math.PI + 360) % 360;
   GP[gFront].setPov({ heading: hd, pitch: -2 }); GP[gFront].setZoom(zA);
   GP[1 - gFront].setPov({ heading: hd, pitch: -2 }); GP[1 - gFront].setZoom(1);
-  const f = FL ? Math.max(0, Math.min(1, (t - 0.7) / 0.3)) : (t >= 0.5 ? 1 : 0); // attuale: a metà strada salta al panorama dopo                  // ultimo 30% del tratto: sfuma nel panorama dopo
+  // attuale = come pedala.html (righe 1105-1109): ingrandimento del riquadro con la scheda grafica (scale), il pannello dietro parte più piccolo
+  // e cresce, dissolvenza dal 30% al 95% del tratto (sstep), k secondo la distanza tra i due panorami (kOf)
+  const sstep = (e0, e1, x) => { const q = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return q * q * (3 - 2 * q); };
+  const kOf = gap => Math.max(0.15, Math.min(0.9, gap / (30 - Math.min(gap, 40) * 0.5)));
+  let f;
+  if (FL) { f = Math.max(0, Math.min(1, (t - 0.7) / 0.3)); ds[gFront].style.transform = ''; ds[1 - gFront].style.transform = ''; }
+  else { const k = kOf(dAB); f = sstep(0.3, 0.95, t);
+    ds[gFront].style.transform = `scale(${(1 + t * k).toFixed(4)})`; ds[1 - gFront].style.transform = `scale(${((1 + t * k) / (1 + k)).toFixed(4)})`; }                  // ultimo 30% del tratto: sfuma nel panorama dopo
   ds[gFront].style.zIndex = 1; ds[gFront].style.opacity = 1;
   ds[1 - gFront].style.zIndex = 2; ds[1 - gFront].style.opacity = f;
 }
