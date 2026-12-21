@@ -9,6 +9,7 @@
   :root{--primario:#c8102e;--zone:#ffcc00}
   html,body{margin:0;height:100%;background:#111;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
   #c,#av{position:fixed;inset:0;width:100%;height:100%}
+  #gsv{position:fixed;inset:0;z-index:1;display:none;background:#000}#gsv .gp{position:absolute;inset:0}
   #av{z-index:2;pointer-events:none}
   #hud{position:fixed;left:12px;top:12px;z-index:10;background:rgba(0,0,0,.65);padding:12px 14px;border-radius:12px;max-width:340px;font-size:13px;line-height:1.45}
   #hud h1{font-size:15px;margin:0 0 6px;color:#ff3b30}
@@ -31,6 +32,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="gsv"><div class="gp"></div><div class="gp"></div></div>
 <canvas id="av" aria-label="Avatar ciclista"></canvas>
 <div id="tag" class="ov" hidden><div class="l"><span id="tagN">MAX</span><span class="k"><span id="tagK">2,9</span><small>W/KG</small></span></div><div class="b"><div id="tagBar"></div></div></div>
 <span id="pwK" class="hid">2,9</span><button id="avWho" class="hid"></button><button id="avBtn" class="hid"></button>
@@ -51,6 +53,7 @@
     <button data-m="fusione" class="on">Foto 3D (fusione)</button>
     <button data-m="salti">Salti (come Street View)</button>
     <button data-m="solo3d">Solo 3D</button>
+    <button data-m="riquadro">Foto Google fluida (costo di adesso)</button>
   </div>
   <div><button id="wire">Mostra la struttura 3D</button> <button id="avOn" class="on">Avatar: sì</button></div>
   <div id="info"></div>
@@ -321,6 +324,37 @@ let rideT = 0, tiles0 = -1, fpsN = 0, fpsT = 0, FPS = 0;
 document.querySelectorAll('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === SRC); b.onclick = () => { try { localStorage.setItem('prova3d.fonte', b.dataset.f); } catch (e) {} location.reload(); }; });
 $('wire').onclick = () => { const on = !wires[0].visible; wires.forEach(w => w.visible = on); $('wire').classList.toggle('on', on); };
 $('avOn').onclick = () => { avOn = !avOn; $('avOn').classList.toggle('on', avOn); $('avOn').textContent = 'Avatar: ' + (avOn ? 'sì' : 'no'); $('av').style.display = avOn ? '' : 'none'; $('tag').style.display = avOn ? '' : 'none'; };
+// ---- vista «Foto Google fluida»: il riquadro Street View di Google (come nella CICLOAPP, 2 caricamenti) ----
+// mentre ti avvicini al panorama dopo, quello davanti si ingrandisce piano (sembra di andare avanti); alla fine sfuma nel successivo.
+let GP = null, GPstart = false, gFront = 0, GSHOW = [-1, -1], gLoads = 0;
+function loadMapsJS() { return new Promise((ok, ko) => { if (window.google && google.maps && google.maps.StreetViewPanorama) return ok();
+  window.__gInit = ok; const sc = document.createElement('script'); sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GKEY)}&callback=__gInit&v=weekly`; sc.onerror = () => ko(new Error('Google Maps non caricato')); document.head.appendChild(sc); }); }
+async function riquadroStart(i0) {
+  await loadMapsJS();
+  const ds = document.querySelectorAll('#gsv .gp');
+  const opt = id => ({ pano: id, pov: { heading: 0, pitch: -2 }, zoom: 1, disableDefaultUI: true, linksControl: false, clickToGo: false, showRoadLabels: false, motionTracking: false, scrollwheel: false, panControl: false, zoomControl: false, addressControl: false, fullscreenControl: false });
+  const a = Math.max(0, i0), b = Math.min(KEYS.length - 1, a + 1);
+  GP = [new google.maps.StreetViewPanorama(ds[0], opt(KEYS[a].id)), new google.maps.StreetViewPanorama(ds[1], opt(KEYS[b].id))];
+  gLoads += 2; gFront = 0; GSHOW = [a, b]; ds[1].style.opacity = 0;
+}
+function riquadroTick(i, t, kA, kB) {
+  const gsv = $('gsv');
+  if (mode !== 'riquadro') { gsv.style.display = 'none'; return; }
+  gsv.style.display = 'block';
+  if (SRC !== 'google' || !GKEY) { msg.hidden = false; msg.textContent = 'Questa vista usa Google: scegli «Google Street View» in alto.'; return; }
+  if (!GP) { if (!GPstart) { GPstart = true; riquadroStart(i).catch(e => { msg.hidden = false; msg.textContent = e.message; }); } return; }
+  const ds = gsv.children, iA = Math.max(0, i), nb = Math.min(KEYS.length - 1, iA + 1);
+  if (GSHOW[gFront] !== iA) { if (GSHOW[1 - gFront] === iA) gFront = 1 - gFront; else { GP[gFront].setPano(KEYS[iA].id); GSHOW[gFront] = iA; } }
+  if (GSHOW[1 - gFront] !== nb) { GP[1 - gFront].setPano(KEYS[nb].id); GSHOW[1 - gFront] = nb; }
+  const dAB = kA && kB && kB.s > kA.s ? kB.s - kA.s : 10, D = 22, adv = t * dAB;
+  const zA = Math.min(2.2, 1 + Math.log2(D / Math.max(4, D - adv)));   // avvicinarsi di «adv» metri a un punto 22 m avanti
+  const hd = (head * 180 / Math.PI + 360) % 360;
+  GP[gFront].setPov({ heading: hd, pitch: -2 }); GP[gFront].setZoom(zA);
+  GP[1 - gFront].setPov({ heading: hd, pitch: -2 }); GP[1 - gFront].setZoom(1);
+  const f = Math.max(0, Math.min(1, (t - 0.7) / 0.3));                  // ultimo 30% del tratto: sfuma nel panorama dopo
+  ds[gFront].style.zIndex = 1; ds[gFront].style.opacity = 1;
+  ds[1 - gFront].style.zIndex = 2; ds[1 - gFront].style.opacity = f;
+}
 function keyIndex(s) { let lo = 0, hi = KEYS.length - 1; if (!KEYS.length) return -1; if (s < KEYS[0].s) return -1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (KEYS[m].s <= s) lo = m; else hi = m - 1; } return lo; }
 
@@ -344,8 +378,10 @@ function frame(now) {
   camera.position.set(cx, cy, cz);
   camera.lookAt(cx + Math.sin(head) * 10, cy - 0.35, cz - Math.cos(head) * 10);
   sky.position.set(cx, 0, cz);
-  for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
-  const tA = A && mode !== 'solo3d' ? tex(A.id) : null, tB = B && mode !== 'solo3d' ? tex(B.id) : null;
+  if (mode !== 'riquadro') for (let k = Math.max(0, i); k < Math.min(KEYS.length, i + 5); k++) tex(KEYS[k].id);
+  riquadroTick(i, t, kA, kB);
+  const noTex = mode === 'solo3d' || mode === 'riquadro';
+  const tA = A && !noTex ? tex(A.id) : null, tB = B && !noTex ? tex(B.id) : null;
   for (const m of mats) {
     const u = m.uniforms;
     u.hasA.value = tA ? 1 : 0; u.hasB.value = tB ? 1 : 0; u.tA.value = tA; u.tB.value = tB; u.mixT.value = t; u.cam.value.set(cx, cy, cz);
@@ -356,6 +392,7 @@ function frame(now) {
   $('info').innerHTML = `Panorami trovati: <b>${PANOS.size}</b> · usati: <b>${KEYS.length}</b><br>Foto: ${dt_(A)}${mode === 'fusione' && B && B !== A ? ` → ${dt_(B)} (fusione ${Math.round(t * 100)}%)` : ''}` +
     (SRC === 'google' ? `<br>Pezzi Google caricati: <b>${TILES}</b> (gratis fino a 100.000 al mese)` +
       (rideT > 20 ? `<br>Consumo: circa <b>${Math.round((TILES - tiles0) / rideT * 3600).toLocaleString('it-IT')}</b> pezzi per ora di pedalata` : '') : '') +
+    (gLoads ? `<br>Caricamenti Street View (vista fluida): <b>${gLoads}</b> (come la CICLOAPP: 2 a pedalata)` : '') +
     `<br>Fluidità: <b>${FPS}</b> fotogrammi al secondo`;
   $('attr').textContent = SRC === 'google' ? 'Foto: © Google' + (A && A.cp ? ' · ' + A.cp.replace(/^From the Owner, /, '') : '') : 'Foto: Mapillary, CC BY-SA';
   renderer.render(scene, camera);
