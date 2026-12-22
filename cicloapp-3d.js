@@ -899,7 +899,7 @@ let gJob = null;
     try { varieta(ch, idx, add); } catch (e) { log('3D varietà: ' + e.message); }
     SIGNS.filter(s => idx.includes(s.i)).forEach(s => { const i = s.i, [dx, dz] = dirAt(i), x = RX[i] - dz * (w + 1.0), z = RZ[i] + dx * (w + 1.0), y = RY[i]; if (!offRoad(x, z, 0.6)) return;
       const po = new T.Mesh(S.spole, S.grey); po.position.set(x, y + 1.2, z); po.castShadow = true; add(po);
-      const pl = new T.Mesh(S.plate, new T.MeshLambertMaterial({ map: signTex(s.right), alphaTest: 0.5, side: T.DoubleSide })); pl.position.set(x, y + 2.25, z); pl.rotation.y = Math.atan2(-dx, -dz); pl.castShadow = true; add(pl); });
+      const pl = new T.Mesh(S.plate, new T.MeshLambertMaterial({ map: signTex(s.right), alphaTest: 0.5, side: T.DoubleSide })); { const yw = Math.atan2(-dx, -dz); pl.position.set(x + Math.sin(yw) * 0.06, y + 2.25, z + Math.cos(yw) * 0.06); pl.rotation.y = yw; } pl.castShadow = true; add(pl); });
   }
   // ---------- case: piano terra con portoni, balconi, comignoli, grondaie ----------
   let _gm = null, _xm = null;
@@ -1281,7 +1281,7 @@ let gJob = null;
             if (kind) { g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = '#1f5fbf'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 9; for (let k = 0; k < 3; k++) { const a0 = k * 2.094 + 0.3; g.beginPath(); g.arc(64, 64, 30, a0, a0 + 1.4); g.stroke(); const a1 = a0 + 1.4, ax = 64 + Math.cos(a1) * 30, ay = 64 + Math.sin(a1) * 30; g.beginPath(); g.moveTo(ax + Math.cos(a1) * 12, ay + Math.sin(a1) * 12); g.lineTo(ax - Math.cos(a1) * 12, ay - Math.sin(a1) * 12); g.lineTo(ax - Math.sin(a1) * 14, ay + Math.cos(a1) * 14); g.closePath(); g.fillStyle = '#fff'; g.fill(); } }
             else { g.beginPath(); g.moveTo(6, 14); g.lineTo(122, 14); g.lineTo(64, 116); g.closePath(); g.fillStyle = '#c8102e'; g.fill(); g.beginPath(); g.moveTo(30, 28); g.lineTo(98, 28); g.lineTo(64, 90); g.closePath(); g.fillStyle = '#f7f7f2'; g.fill(); }
             const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
-          [[2.25, 1], [1.45, 0]].forEach(([h, k]) => { const pl = new T.Mesh(S.plate, tx(k)); pl.scale.setScalar(k ? 0.75 : 0.9); pl.position.set(x, yy + h, z); pl.rotation.y = yaw; G.add(pl); }); } } }
+          [[2.25, 1], [1.45, 0]].forEach(([h, k]) => { const pl = new T.Mesh(S.plate, tx(k)); pl.scale.setScalar(k ? 0.75 : 0.9); pl.position.set(x + Math.sin(yaw) * 0.06, yy + h, z + Math.cos(yaw) * 0.06); pl.rotation.y = yaw; G.add(pl); }); } } }
     ZP.why.walls = walls.length; ZP.why.cars = cars.length; sc.add(G); log('3D: zona di partenza fatta a mano (Carignano) ' + JSON.stringify(ZP.why)); }
   // ---------- PONTI (19/12/2026 sera): dove il percorso passa su un ponte di OpenStreetMap: impalcato, parapetti, ringhiere e piloni fino alla valle vera ----------
   const BRG = { grp: null, t: 0 };
@@ -1402,7 +1402,7 @@ let gJob = null;
   function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
     const G = new T.Group(); JX.grp = G; const M = jxMats(), S = shared(), w = ROAD_W / 2, why = JX.why = { incroci: 0, rotonde: 0, cartelli: 0, saltati: 0 };
     const dash = [], signs = [], IP = new Map(), put = (geo, mt, x, y, z, yaw, s) => { let l = IP.get(mt); if (!l) IP.set(mt, l = { geo, L: [] }); l.L.push([x, y, z, yaw, s]); };   // pali e cartelli istanziati: pochi oggetti da disegnare
-    const place = (x, y, z, yaw, mats) => { put(S.spole, M.pole, x, y + 1.2, z, 0, 1); mats.forEach(([mt, h, s]) => put(S.plate, mt, x, y + h, z, yaw, s)); signs.push([x, z]); why.cartelli++; };
+    const place = (x, y, z, yaw, mats) => { put(S.spole, M.pole, x, y + 1.2, z, 0, 1); mats.forEach(([mt, h, s]) => put(S.plate, mt, x + Math.sin(yaw) * 0.06, y + h, z + Math.cos(yaw) * 0.06, yaw, s)); signs.push([x, z]); why.cartelli++; };
     const free = (x, z) => !signs.some(p => Math.hypot(p[0] - x, p[1] - z) < 25);
     const inRing = (x, z, e) => JX.rings.some(r => Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + e);
     // --- sbocchi delle strade laterali ---
@@ -1460,7 +1460,7 @@ let gJob = null;
         let best = null, bd = 1e9; for (const q of JX.pl) { const d = Math.hypot(q.x - RX[im], q.z - RZ[im]) + pri[q.c] * 400; if (d < bd) { bd = d; best = q; } } if (!best || bd > 3500) continue;
         [[i0, false], [i1, true]].forEach(([i, fine]) => { if (i <= 2 || i >= RX.length - 3) return; const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 1.3), z = RZ[i] + dx * (w + 1.3); if (!offRoad(x, z, 0.5)) return;
           const yy = RY[i], yaw = Math.atan2(-dx, -dz), mt = tex(best.n, fine); [-0.55, 0.55].forEach(o => put(S.spole, M.pole, x + Math.cos(yaw) * o, yy + 1.2, z - Math.sin(yaw) * o, 0, 1));
-          const pl = new T.Mesh(plate, mt); pl.userData.own = false; pl.scale.set(1.5, 0.56, 1); pl.position.set(x, yy + 2.0, z); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); signs.push([x, z]); why.paesi++; }); } }
+          const pl = new T.Mesh(plate, mt); pl.userData.own = false; pl.scale.set(1.5, 0.56, 1); pl.position.set(x + Math.sin(yaw) * 0.06, yy + 2.0, z + Math.cos(yaw) * 0.06); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); signs.push([x, z]); why.paesi++; }); } }
     { const mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
       IP.forEach((l, mt) => { const im = new T.InstancedMesh(l.geo, mt, l.L.length); l.L.forEach((r, k) => { ee.set(0, r[3], 0); qq.setFromEuler(ee); mm.compose(vv.set(r[0], r[1], r[2]), qq, ss.set(r[4], r[4], r[4])); im.setMatrixAt(k, mm); });
         im.castShadow = true; im.frustumCulled = false; G.add(im); }); }
