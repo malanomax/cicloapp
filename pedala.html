@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-22-1230';
+var CICLOAPP_BUILD='2026-12-22-1300';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -1062,7 +1062,7 @@ function corsiaRaw(i){const g=gList[i];if(!g||!corsiaOpp(g))return 0;
   const o=[];for(let j=Math.max(0,i-6);j<=Math.min(gList.length-1,i+6);j++){const q=gList[j];if(!corsiaOpp(q))continue;const u=corsiaVia(q);if(u&&u.w.id===v.w.id)o.push(u.o);}
   o.sort((a,b)=>a-b);const med=o.length?o[o.length>>1]:v.o;
   if(v.w.k==='L')return med>1?0:v.w.sh; // fotocamera gia' a destra dell'asse: non tocco
-  return o.length>=5&&med<=-2?CORSIA.LARGA:0; // tertiary senza corsie: solo se e' chiaramente nella corsia di sinistra
+  return o.length>=5&&med<=-0.8?CORSIA.LARGA:0; // tertiary senza corsie: se la fotocamera sta a sinistra dell'asse (22/12: soglia -2 -> -0,8 m, giro nocciole 1,4-3 km restava contromano)
 }
 // spostamento (metri di scena, verso destra) per il panorama i: mediana con i due prima e i due dopo
 function corsiaShift(i){const g=gList[i];if(!g)return 0;const key=CORSIA.rev*1e6+gList.length;if(g.cv===key)return g.cs;
