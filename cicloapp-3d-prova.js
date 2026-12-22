@@ -1397,7 +1397,7 @@ let gJob = null;
         g.fillStyle = '#151515'; g.fillRect(58, 44, 12, 48); g.fillRect(44, 62, 40, 7); }
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
     return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), grass: new T.MeshLambertMaterial({ color: 0x5f8a3a }) }; }
-  function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
     const G = new T.Group(); JX.grp = G; const M = jxMats(), S = shared(), w = ROAD_W / 2, why = JX.why = { incroci: 0, rotonde: 0, cartelli: 0, saltati: 0 };
     const dash = [], signs = [], place = (x, y, z, yaw, mats) => { const po = new T.Mesh(S.spole, S.grey); po.position.set(x, y + 1.2, z); po.castShadow = true; G.add(po);
       mats.forEach(([mt, h, s]) => { const pl = new T.Mesh(S.plate, mt); pl.scale.setScalar(s); pl.position.set(x, y + h, z); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); }); signs.push([x, z]); why.cartelli++; };
@@ -1423,16 +1423,16 @@ let gJob = null;
         if (hw >= 3) { let k = i; while (k > 0 && RD[i] - RD[k] < 55) k--; if (RD[i] - RD[k] >= 50 && !inRing(RX[k], RZ[k], 20)) { const [ex, ez] = segDir(k), x = RX[k] - ez * (w + 0.9), z = RZ[k] + ex * (w + 0.9);
           if (offRoad(x, z, 0.4) && free(x, z)) place(x, RY[k], z, Math.atan2(-ex, -ez), [[M.inc, 2.1, 0.85]]); } } } }
     P.forEach((pp, k) => { if (!pp.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); const uv = []; for (let j = 0; j < pp.length; j += 3) uv.push(pp[j] / 4, pp[j + 2] / 4); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-      const ms = new T.Mesh(g, M.mouth[k]); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
+      const ms = new T.Mesh(g, M.mouth[k]); ms.userData.own = true; ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
     // --- rotonde ---
     for (const r of JX.rings) { let ys = 0, n = 0, first = -1; for (let i = 0; i < RX.length; i += 1) { const d = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (d < r.R + 4) { ys += RY[i]; n++; if (first < 0) first = i; } } if (!n) { why.saltati++; continue; }
       const y = ys / n + 0.045, Ro = r.R + 3.2, Ri = Math.max(2.5, r.R - 3.2);
-      const an = new T.Mesh(new T.RingGeometry(Ri - 0.3, Ro, 56, 1), M.ring); an.rotation.x = -Math.PI / 2; an.position.set(r.cx, y, r.cz); an.receiveShadow = true; G.add(an);
-      [[Ri + 0.15, Ri + 0.32], [Ro - 0.4, Ro - 0.25]].forEach(([a, b]) => { const ln = new T.Mesh(new T.RingGeometry(a, b, 56, 1), M.white); ln.rotation.x = -Math.PI / 2; ln.position.set(r.cx, y + 0.01, r.cz); G.add(ln); });
-      const cu = new T.Mesh(new T.CylinderGeometry(Ri, Ri, 0.24, 48, 1, true), M.curb); cu.position.set(r.cx, y + 0.12, r.cz); G.add(cu);
-      const gr = new T.Mesh(new T.CircleGeometry(Ri - 0.05, 48), M.grass); gr.rotation.x = -Math.PI / 2; gr.position.set(r.cx, y + 0.22, r.cz); gr.receiveShadow = true; G.add(gr);
+      const an = new T.Mesh(new T.RingGeometry(Ri - 0.3, Ro, 56, 1), M.ring); an.userData.own = true; an.rotation.x = -Math.PI / 2; an.position.set(r.cx, y, r.cz); an.receiveShadow = true; G.add(an);
+      [[Ri + 0.15, Ri + 0.32], [Ro - 0.4, Ro - 0.25]].forEach(([a, b]) => { const ln = new T.Mesh(new T.RingGeometry(a, b, 56, 1), M.white); ln.userData.own = true; ln.rotation.x = -Math.PI / 2; ln.position.set(r.cx, y + 0.01, r.cz); G.add(ln); });
+      const cu = new T.Mesh(new T.CylinderGeometry(Ri, Ri, 0.24, 48, 1, true), M.curb); cu.userData.own = true; cu.position.set(r.cx, y + 0.12, r.cz); G.add(cu);
+      const gr = new T.Mesh(new T.CircleGeometry(Ri - 0.05, 48), M.grass); gr.userData.own = true; gr.rotation.x = -Math.PI / 2; gr.position.set(r.cx, y + 0.22, r.cz); gr.receiveShadow = true; G.add(gr);
       const nb = Math.max(3, Math.min(12, Math.round(Ri * 1.5))), bush = new T.InstancedMesh(treeGeo('bush'), leafMat('bush'), nb), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
-      for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + hsh(r.cx + k), rr = k ? Ri * (0.35 + 0.3 * hsh(k * 3 + r.cz)) : 0, s = k ? 0.7 + hsh(k) * 0.4 : 1.2; ee.set(0, a, 0); qq.setFromEuler(ee); mm.compose(vv.set(r.cx + Math.cos(a) * rr, y + 0.22 + s * 0.45, r.cz + Math.sin(a) * rr), qq, ss.set(s, s, s)); bush.setMatrixAt(k, mm); }
+      for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + hsh(r.cx + k), rr = k ? Ri * (0.35 + 0.3 * hsh(k * 3 + r.cz)) : 0, s = k ? 0.7 + hsh(k) * 0.4 : 1.2; ee.set(0, a, 0); qq.setFromEuler(ee); mm.compose(vv.set(r.cx + Math.cos(a) * rr, y + 0.22 + s * 0.45, r.cz + Math.sin(a) * rr), qq, ss.set(s, s, s)); bush.setMatrixAt(k, mm); bush.setColorAt(k, new T.Color().setHSL(0.27 + hsh(k + r.cx) * 0.06, 0.45, 0.28 + hsh(k * 7) * 0.08)); }
       bush.castShadow = true; G.add(bush); why.rotonde++;
       // ingressi del percorso: dare precedenza (righe tratteggiate e cartelli rotatoria + dare precedenza a destra)
       for (let i = Math.max(1, first - 30); i < Math.min(RX.length, first + 400); i++) { const d0 = Math.hypot(RX[i - 1] - r.cx, RZ[i - 1] - r.cz), d1 = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (!(d0 > Ro + 0.5 && d1 <= Ro + 0.5)) continue;
@@ -1440,7 +1440,7 @@ let gJob = null;
         let k = i; while (k > 0 && RD[i] - RD[k] < 6) k--; const x = RX[k] - ez * (w + 1.0), z = RZ[k] + ex * (w + 1.0); if (offRoad(x, z, 0.4)) place(x, RY[k], z, Math.atan2(-ex, -ez), [[M.rot, 2.25, 0.75], [M.prec, 1.45, 0.9]]); } }
     if (dash.length) { const im = new T.InstancedMesh(new T.PlaneGeometry(0.5, 0.3), M.white, dash.length), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), one = new T.Vector3(1, 1, 1);
       dash.forEach((d, k) => { ee.set(-Math.PI / 2, 0, d[3], 'YXZ'); ee.set(-Math.PI / 2, 0, 0); qq.setFromEuler(new T.Euler(0, d[3], 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))); mm.compose(vv.set(d[0], d[1], d[2]), qq, one); im.setMatrixAt(k, mm); });
-      im.frustumCulled = false; G.add(im); }
+      im.userData.own = true; im.frustumCulled = false; G.add(im); }
     sc.add(G); log('3D: incroci e rotonde ' + JSON.stringify(why)); }
   // ---------- SEMAFORI e BENZINAI (19/12/2026 sera): da OpenStreetMap, semafori sempre verdi, benzinai generici senza marchi ----------
   const SEG = { sem: [], fuel: [], grp: null, t: 0 };
