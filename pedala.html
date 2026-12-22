@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-21-1800';
+var CICLOAPP_BUILD='2026-12-22-1230';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -113,7 +113,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <style>
 #view{position:fixed;inset:0;background:#000;overflow:hidden;isolation:isolate}
 #cv,#gsv,#av{position:absolute;inset:0;width:100%;height:100%}
-#gsv{display:none;z-index:1}#gsv .gp{position:absolute;inset:0;will-change:transform,opacity;transform-origin:50% 52%}
+#gsv{display:none;z-index:1}#gris{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transform-origin:50% 52%}#gsv .gp{position:absolute;inset:0;will-change:transform,opacity;transform-origin:50% 52%}
 #av{z-index:2;pointer-events:none}
 .sn .bat{font-size:.82em;opacity:.85;margin-left:2px}.sn .bat.low{background:#d6232b;color:#fff;opacity:1;border-radius:6px;padding:0 4px}
 #w3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:none}
@@ -137,7 +137,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #play{min-width:110px}
 </style>
 <main id="view">
-  <canvas id="cv"></canvas><div id="gsv"></div><div id="nav"><div id="navIn"></div><div id="navFog"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="w3d" aria-label="Mondo 3D"></canvas><canvas id="av" aria-label="Avatar ciclista"></canvas>
+  <canvas id="cv"></canvas><div id="gsv"></div><canvas id="gris"></canvas><div id="nav"><div id="navIn"></div><div id="navFog"></div><div id="navTag">Vista satellitare · qui non ci sono foto della strada</div></div><canvas id="w3d" aria-label="Mondo 3D"></canvas><canvas id="av" aria-label="Avatar ciclista"></canvas>
 
   <style>
   #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
@@ -775,7 +775,13 @@ let gPano=null,gList=[],gDivs=[],gFront=0,gIdx=0,gBk=1,gReady=[false,false],gPov
 // Paracadute: se non si riesce a guardarlo o dopo 2,5 s dalla richiesta non risulta verificato, si va come prima (solo gReady).
 // Contatore nascosto: localStorage cicloapp.neri (ultime pedalate) e window.cicloNeri().
 let gVer=[true,false],gNudge=[0,0],gSmpN=0,gNeroT=0;const gPX=(()=>{try{const c=document.createElement('canvas');c.width=32;c.height=16;return c.getContext('2d',{willReadFrequently:true});}catch(e){return null;}})();
-const NERI={data:new Date().toISOString().slice(0,16),neri:0,verificati:0,paracadute:0,senzaLettura:0};
+const NERI={data:new Date().toISOString().slice(0,16),neri:0,verificati:0,paracadute:0,senzaLettura:0,riserva:0};
+// 22/12/2026 «fermo immagine di riserva»: ogni 0,5 s copia piccola (max 960 px) dell'ultima immagine buona davanti, solo in memoria;
+// se il panorama davanti diventa nero o non è pronto, si vede la copia che continua a ingrandirsi (max +15%) finché Google ha ridisegnato.
+const RIS={c:null,x:null,t:0,ok:false,s:1,d:0,k:0,gap:10,on:false,nero:false,sw:0};NERI.coperti=0;
+function risCopia(ix,sc,k,gap){if(!gDivs[ix])return;let c=null;gDivs[ix].querySelectorAll('canvas').forEach(x=>{if(!c||x.width>c.width)c=x;});if(!c||c.width<200)return;
+  try{if(!RIS.c){RIS.c=document.getElementById('gris');RIS.x=RIS.c.getContext('2d');}const W=Math.min(960,c.width),H=Math.max(1,Math.round(W*c.height/c.width));if(RIS.c.width!==W||RIS.c.height!==H){RIS.c.width=W;RIS.c.height=H;}
+    RIS.x.drawImage(c,0,0,W,H);RIS.ok=true;RIS.t=performance.now();RIS.s=sc;RIS.d=dist;RIS.k=k;RIS.gap=gap||10;}catch(e){}}
 window.cicloNeri=()=>{try{return JSON.parse(localStorage.getItem('cicloapp.neri')||'[]');}catch(e){return [];}};
 function neriSalva(){try{const a=window.cicloNeri().filter(x=>x.data!==NERI.data);a.push(Object.assign({km:Math.round(rideDist/100)/10},NERI));localStorage.setItem('cicloapp.neri',JSON.stringify(a.slice(-20)));}catch(e){}}
 function gPix(ix){if(!gPX||!gDivs[ix])return null;let c=null;gDivs[ix].querySelectorAll('canvas').forEach(x=>{if(!c||x.width>c.width)c=x;});if(!c||c.width<200)return null;
@@ -1101,31 +1107,35 @@ function render(){gateSat();
     // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
     const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
     if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
-      gIdx=i;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
+      gIdx=i;RIS.ok=false;RIS.nero=false;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gSet(gFront,gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
       gBk=Math.min(i+1,gList.length-1);if(gBk>i)gSet(bk,gList[gBk].id);
     }else if(i>gIdx&&gBk>gIdx&&gOK(1-gFront)){ // scambio: il pannello dietro (già caricato) diventa quello davanti
-      gFront=1-gFront;gIdx=gBk;const back=1-gFront;
+      gFront=1-gFront;gIdx=gBk;RIS.sw=performance.now();const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
       const nb=gNext();if(nb>gIdx){gBk=nb;gSet(back,gList[nb].id);}else gBk=gIdx;
     }else if(i>gIdx&&!gOK(1-gFront)){FD.gAttesa++; // il prossimo non è ancora pronto: resto su quello che ho (niente nero)
       // 18/12: se dopo 4 s non è ancora pronto (panorama che Google non dà), lo salto e provo il successivo
       const back=1-gFront;if(gBk>gIdx&&performance.now()-gSetT[back]>4000&&gBk<gList.length-1){FD.gSalto=(FD.gSalto||0)+1;gBk=Math.max(gBk+1,Math.min(i,gList.length-1));if(gBk<=gIdx)gBk=gIdx+1;gSet(back,gList[gBk].id);}}
-    const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=Math.min(0.12,kOf(gap)),p=Math.max(0,Math.min(b&&!gOK(1-gFront)?1.3:1,(dist-a.s)/(gap||1)));
+    const a=gList[gIdx],b=gBk>gIdx?gList[gBk]:null,gap=b?b.s-a.s:10,k=kOf(gap),p=Math.max(0,Math.min(b&&!gOK(1-gFront)?1.1:1,(dist-a.s)/(gap||1)));
     const fi=gFront,bi=1-gFront;
     const gpit=LEVEL?Math.max(-8,Math.min(8,Math.round(Math.atan(gradeAt(dist)/100)*180/Math.PI*4)/4)):0; // vista inclinata come la strada
     const pov=(ix)=>{if(gPovH[ix]===null||Math.abs(angDiff(head,gPovH[ix]))>0.12||gPovP[ix]!==gpit){gPano[ix].setPov({heading:head,pitch:gpit});gPovH[ix]=head;gPovP[ix]=gpit;}};
     pov(fi);gDivs[fi].style.transform=`scale(${(1+p*k).toFixed(4)})`; // zoom fluido con la scheda grafica, senza ricaricare le tessere
-    if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gOK(bi)?sstep(0.2,0.95,p):0;}
-    if((++gSmpN%3)===0){const t0=performance.now(); // ogni 3 fotogrammi: guardo il pannello dietro finché non è verificato, e conto i neri davanti (nascosto)
+    if(b){pov(bi);gDivs[bi].style.transform=`scale(${((1+p*k)/(1+k)).toFixed(4)})`;gDivs[bi].style.opacity=gOK(bi)?sstep(0.3,0.95,p):0;}
+    if((++gSmpN%3)===0||performance.now()-RIS.sw<700){const t0=performance.now();const dfr=gPix(fi);if(dfr!==null)RIS.nero=dfr>0.2;
+      if(dfr!==null&&dfr<0.03&&gw>0.5&&gVer[fi]!==false&&t0-RIS.t>500)risCopia(fi,1+p*k,k,gap); // ogni 3 fotogrammi: guardo il pannello dietro finché non è verificato, e conto i neri davanti (nascosto)
       if(b&&gReady[bi]&&!gVer[bi]){const dk=gPix(bi);if(dk===null)NERI.senzaLettura++;
         if(dk!==null&&dk<0.03&&t0-gSetT[bi]>300){gVer[bi]=true;NERI.verificati++;}
         else if(t0-gNudge[bi]>150){gNudge[bi]=t0;try{gPano[bi].setPov({heading:head+(Math.random()<0.5?0.15:-0.15),pitch:gPovP[bi]||0});}catch(e){}gPovH[bi]=null;}} // lo faccio ridisegnare per guardarlo
-      if(running&&gw>0.5&&t0-gNeroT>400){const df=gPix(fi);if(df!==null&&df>0.2){NERI.neri++;gNeroT=t0;neriSalva();}}
+      if(running&&gw>0.5&&!RIS.on&&t0-gNeroT>400){const df=dfr;const cop=RIS.ok&&t0-RIS.t<8000;if(df!==null&&df>0.2&&cop){NERI.coperti++;gNeroT=t0;}if(df!==null&&df>0.2&&!cop){NERI.neri++;gNeroT=t0;neriSalva();}}
       if(running&&gSmpN%300===0)neriSalva();}
+    {const el=RIS.c||document.getElementById('gris'),want=RIS.ok&&performance.now()-RIS.t<8000&&gRaw>0.5&&(RIS.nero||gw<0.5);
+     if(want&&!RIS.on){RIS.on=true;NERI.riserva++;}else if(!want&&RIS.on)RIS.on=false;
+     if(el){el.style.transition=RIS.on?'none':'opacity .3s';if(RIS.on)el.style.transform=`scale(${Math.min(RIS.s*1.15,RIS.s+Math.max(0,dist-RIS.d)/RIS.gap*RIS.k).toFixed(4)})`;el.style.opacity=RIS.on?1:0;}}
     {if(!CORSIA.busy&&now>CORSIA.t){CORSIA.t=now+1500;corsiaLoad();}
-     const sa=corsiaShift(gIdx),sb=b?corsiaShift(gBk):sa,bl=b&&gOK(bi)?sstep(0.2,0.95,p):0;
+     const sa=corsiaShift(gIdx),sb=b?corsiaShift(gBk):sa,bl=b&&gOK(bi)?sstep(0.3,0.95,p):0;
      AVOPP=corsiaOpp(a);AVLAT=(sa+(sb-sa)*bl)*Math.min(1,gw*1.5);}
     if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`+(AVLAT>0.05?' · <span title="Panorama scattato nel senso opposto: avatar spostato nella corsia giusta">↔</span>':'');
     }
