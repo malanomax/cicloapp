@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-22-1500';
+var CICLOAPP_BUILD='2026-12-22-1600';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -274,8 +274,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   #race{left:16px;top:calc(var(--topH,58px) + 14px);width:330px;display:grid;gap:10px;z-index:12;pointer-events:none}
   #race>div{border-radius:10px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #segC{border-left:5px solid #ffc400}#climbC{border-left:5px solid var(--primario)}
-  #race .k{font-family:var(--display);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:15px;color:#ffc400}
-  #climbC .k{color:var(--primario)}
+  #race .k{font-family:var(--display);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:15px;color:#fff}
+  #climbC .k{color:#fff}
   #race .n{font-weight:800;font-size:17px;line-height:1.2;margin:2px 0}
   #race .m{font-size:14px;color:var(--mut)}#race .m b{color:#fff}
   #race .big{font-family:var(--display);font-style:italic;font-weight:800;font-size:46px;line-height:1;font-variant-numeric:tabular-nums}
@@ -351,7 +351,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   #hrBar{position:relative;display:flex;gap:3px;margin:4px 0 2px}#hrBar i{flex:1;height:6px;border-radius:2px;opacity:.9}
   #hrMark{position:absolute;top:-4px;width:4px;height:14px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(0,0,0,.5);transition:left .3s;display:none}
   #hrInfo{font-size:11px;color:var(--mut);line-height:1.3}
-  #stats{display:flex;gap:18px;margin-top:8px}#ctS b{color:#ffb35c}#ctS b{font-size:34px}.st b{display:block;font-size:40px}.st span{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
+  #stats{display:flex;gap:24px;margin-top:8px}#ctS .an{color:#ffb35c}#ctS[hidden]{display:none}#tv{text-transform:none}.st b{display:block;font-size:35px}
+  .avc{display:inline-flex;flex-direction:column;justify-content:flex-end;gap:6px;margin-left:10px;align-self:flex-end;padding-bottom:10px}.avc .avs{margin-left:0;padding-bottom:0}.st .sv .avs{margin-left:10px}.st span{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
   /* basso centro: altimetria */
   #elevBox{left:340px;right:290px;bottom:16px}
   #elev{width:100%;height:110px;display:block;cursor:ew-resize;touch-action:none}
@@ -376,7 +377,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   @media(max-width:1100px){
     #top h1{display:none}#top .r{font-size:12px;max-width:30vw}
     #elevBox{left:16px;right:16px;bottom:10px}#elev{height:80px}#eInfo{font-size:18px;gap:16px}#eInfo span{font-size:13px}#hint{display:none}
-    #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:14px}#ctS b{font-size:24px}
+    #pw{left:16px;bottom:128px;width:240px}#pwV{font-size:58px}#pw .p small{font-size:28px}#hrV{font-size:58px}#hr small{font-size:28px}#hr .heart{width:30px;height:27px}#hrZ{font-size:22px}#pw .bolt{width:26px;height:38px}.st b{font-size:30px}#stats{gap:22px}
     #gr{right:16px;bottom:128px;width:200px}#gmini{height:50px}#gv{font-size:36px}#alt{font-size:36px}
   }
   @media(max-width:700px){
@@ -385,7 +386,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     #race{left:10px;width:220px;gap:6px}#race>div{padding:7px 10px}#race .big{font-size:32px}#race .n{font-size:14px}#race .m{font-size:12px}#race svg{height:40px}#race .dl{font-size:18px}
     #mapBox{width:200px;right:10px}#mapClip{height:140px}#cred .chip{font-size:10px;padding:1px 6px}
     #elevBox{left:8px;right:8px;bottom:6px}#elev{height:58px}#eInfo{font-size:15px;gap:10px}#eInfo span{font-size:11px}
-    #pw{left:10px;bottom:96px;width:170px}#pwV{font-size:44px}#pw .p small{font-size:22px}#pw .bolt{width:20px;height:30px}#zl{font-size:11px}.st b{font-size:22px}.st span{font-size:10px;letter-spacing:1px}#stats{gap:10px;margin-top:4px}
+    #pw{left:10px;bottom:96px;width:170px}#pwV{font-size:44px}#pw .p small{font-size:22px}#pw .bolt{width:20px;height:30px}#zl{font-size:11px}.st b{font-size:22px}.st span{font-size:10px;letter-spacing:1px}#stats{gap:16px;margin-top:4px}
     #hrV{font-size:44px}#hr small{font-size:22px}#hrZ{font-size:18px}#hrInfo{display:none}#hr .heart{width:22px;height:20px}
     #gr{right:10px;bottom:96px;width:140px}#gmini{height:40px}#gv{font-size:28px}#alt{font-size:28px}#alt small{font-size:16px}#gline small{font-size:16px}#rr{font-size:10px}
     #fin{padding:16px}#fin h2{font-size:28px}#fin b{font-size:24px}#fin button{font-size:15px}
@@ -441,10 +442,10 @@ button.go:hover,.strava-btn:hover{animation:none}
 </style>
   <div id="pw" class="ov sh">
     <div id="sens" aria-label="Sensori Bluetooth"><button id="snRl" class="sn" title="Rullo: clic per collegare">🚴 Rullo</button><button id="snPm" class="sn" title="Misuratore di potenza (pedali/pedivella): clic per collegare">⚡ Pedali</button><button id="snCs" class="sn" hidden>⟳ Cadenza</button><button id="snHr" class="sn" title="Fascia cardio: clic per collegare">♥ Cardio</button></div>
-    <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span><span class="avs" title="Watt normalizzati (NP) dell’uscita: tengono conto dei cambi di ritmo"><span class="an d" id="pwA">—</span><span class="al">NP</span></span></div>
+    <div class="p" title="Clicca per collegare il rullo Bluetooth"><svg class="bolt" viewBox="0 0 24 36" aria-hidden="true"><path d="M14 0 2 20h8l-3 16L22 13h-8l4-13z"/></svg><span class="d"><span id="pwV">200</span><small>W</small></span><span class="avc"><span class="avs" id="ctS" hidden title="Temperatura corporea dal sensore CORE"><span class="an d" id="ctv">—</span><span class="al">°C core</span></span><span class="avs" title="Watt normalizzati (NP) dell’uscita: tengono conto dei cambi di ritmo"><span class="an d" id="pwA">—</span><span class="al">NP</span></span></span></div>
     <div id="zones"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ffd23f"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="zMark"></span></div>
     <div id="zl"><span class="d" id="pwZ" style="font-size:18px">Z2</span><span><b id="pwK">2,5</b> W/kg <small style="opacity:.75">· media 3"</small></span></div>
-    <div id="stats"><div class="st"><div class="sv"><b class="d" id="vv">0,0</b><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="vA">—</span><span class="al">media</span></span></div><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div><div class="st" id="ctS" hidden title="Temperatura corporea dal sensore CORE"><b class="d" id="ctv">—</b><span>°C core</span></div></div>
+    <div id="stats"><div class="st"><div class="sv"><b class="d" id="vv">0,0</b><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="vA">—</span><span class="al">media</span></span></div><span>km/h</span></div><div class="st"><b class="d" id="cv2">0</b><span>rpm</span></div><div class="st"><b class="d" id="tv">0:00</b><span>tempo</span></div></div>
     <div id="hr" role="button" tabindex="0" title="Clicca per collegare la fascia cardio Bluetooth">
       <div class="hl"><svg class="heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.5 10.3 20C4.2 14.5.5 11.1.5 6.9.5 3.5 3.1 1 6.5 1c1.9 0 3.8.9 5 2.3C12.7 1.9 14.6 1 16.5 1c3.4 0 6 2.5 6 5.9 0 4.2-3.7 7.6-9.8 13.1z"/></svg><span class="d" id="hrV">0</span><small class="d">bpm</small><span class="avs" title="Media dell’uscita (solo il tempo pedalato)"><span class="an d" id="hrA">—</span><span class="al">bpm medi</span></span><span class="d" id="hrZ">—</span></div>
       <div id="hrBar"><i style="background:#9aa3a8"></i><i style="background:#3f8cff"></i><i style="background:#3ccf6b"></i><i style="background:#ff8a3d"></i><i style="background:#ff3b3b"></i><span id="hrMark"></span></div>
@@ -467,7 +468,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-22-1500"></script>
+<script src="cicloapp-3d.js?v=2026-12-22-1600"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
@@ -1205,7 +1206,7 @@ function ui(){hrUi();
   const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
   $('pwA').textContent=time>0?Math.round(npVal()):'—';$('vA').textContent=time>0?it(rideDist/time*3.6):'—';$('hrA').textContent=hrT>0?Math.round(hrSum/hrT):'—';
   $('vv').textContent=it(v*3.6);
-  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
+  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=time>=3600?Math.floor(time/3600)+'h'+String(Math.floor(time%3600/60)).padStart(2,'0'):fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
@@ -1880,7 +1881,7 @@ function autoTick(){const dt=0.25,fin=$('fin');
     if(AU.cd){if(AU.off>=1.5){cdStop();log('⏱ Partenza annullata: hai smesso di pedalare');}return;}
     if(AU.armed&&AU.on>=0.75&&!startWhenReady){AU.armed=false;
       if(time<1&&!recT0)cdStart();else{log('▶ Riparto: hai ripreso a pedalare');$('play').click();}}
-  }else if(AU.off>=3&&(gradeAt(dist)>-2||v<0.6)){AU.armed=true;AU.off=0;log('⏸ Pausa automatica: non pedali');$('play').click();}}
+  }else if(AU.off>=3&&(v<1.2||AU.off>=30)){AU.armed=true;AU.off=0;log('⏸ Pausa automatica: non pedali');$('play').click();}} // 22/12/2026: prima la bici va avanti per inerzia, la pausa arriva sotto ~4 km/h (o dopo 30 s)
 setInterval(autoTick,250);
 setInterval(()=>{if(!AU.cd)return;const el=(performance.now()-AU.cdT)/1000,n=3-Math.floor(el);
   if(el>=3){AU.cd=0;const e=$('cd');e.innerHTML='<b>VIA!</b>';beep(990,450);setTimeout(()=>{if(!AU.cd)e.hidden=true;},900);if(!running)$('play').click();return;}

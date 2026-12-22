@@ -1451,7 +1451,7 @@ let gJob = null;
       const mg = []; seg.forEach(q => { const p = mg[mg.length - 1]; if (p && RD[st[q[0]][0]] - RD[st[p[1]][0]] < 120) p[1] = q[1]; else mg.push([q[0], q[1]]); });
       const pri = { city: 0, town: 0, village: 1, suburb: 2, hamlet: 3 }, txc = new Map(), plate = new T.PlaneGeometry(1, 1);
       const tex = (nm, fine) => { const key = nm + (fine ? '|f' : ''); if (txc.has(key)) return txc.get(key); const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
-        g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(14, 14, 484, 164); g.fillStyle = '#111'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
+        g.fillStyle = '#1f4fa8'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#f4f4f0'; g.lineWidth = 10; g.strokeRect(14, 14, 484, 164); g.fillStyle = '#f7f7f4'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
         while (g.measureText(t).width > 450 && fs > 34) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 100);
         if (fine) { g.strokeStyle = '#c8102e'; g.lineWidth = 16; g.beginPath(); g.moveTo(40, 170); g.lineTo(472, 22); g.stroke(); }
         const tt = new T.CanvasTexture(c); tt.encoding = T.sRGBEncoding; tt.anisotropy = 4; const m = new T.MeshLambertMaterial({ map: tt, side: T.DoubleSide }); txc.set(key, m); return m; };
