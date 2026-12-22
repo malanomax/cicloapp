@@ -167,6 +167,8 @@
     const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { await yld(); const f = WA.feature(i), c = f.properties.class; if (c === 'ocean') { vtPolys(f, VTZ, tx, ty).forEach(P => P.forEach(R => O14.push(ring(R)))); continue; } if (c === 'swimming_pool') continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 900)) way(P[0], { natural: 'water' }); }); }
     try { srAddTile(vt, tx, ty, touched); } catch (e) { log('3D strade laterali: ' + e.message); }
+    try { const PL = vt.layers.place; if (PL) for (let i = 0; i < PL.length; i++) { const f = PL.feature(i), pr = f.properties; if (!/^(city|town|village|suburb|hamlet)$/.test(pr.class)) continue; const nm = pr['name:it'] || pr.name; if (!nm) continue;   // 22/12: nomi per i cartelli di inizio/fine paese
+      const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g || g.type !== 'Point') continue; const x = X(g.coordinates[0]), z = Z(g.coordinates[1]); if (!nearRoute(x, z, 3000) || JX.pl.some(q => q.n === nm && Math.hypot(q.x - x, q.z - z) < 500)) continue; JX.pl.push({ x, z, n: nm, c: pr.class }); jxSoon(); } } catch (e) {}
     try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); if (f.properties.class !== 'fuel') continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') fuelAdd(X(g.coordinates[0]), Z(g.coordinates[1])); } } catch (e) {}
     vtAfter(tx, ty, O14, nu);
   }
@@ -1373,7 +1375,7 @@ let gJob = null;
       const ms = new T.Mesh(g, M[kind]); ms.receiveShadow = true; ms.frustumCulled = false; ms.userData.own = true; add(ms); }); }
   // ---------- INCROCI e ROTONDE (22/12/2026): raccordo d'asfalto agli sbocchi (niente erba agli angoli), riga di dare precedenza e cartelli;
   // rotonde vere dagli anelli chiusi di OpenFreeMap: anello d'asfalto, isola con cordolo e prato, righe, cartelli all'ingresso ----------
-  const JX = { c: [], rings: [], cell: new Map(), grp: null, t: 0, why: {} };
+  const JX = { c: [], rings: [], pl: [], cell: new Map(), grp: null, t: 0, why: {} };
   function jxCell(x, z, r) { const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); let l = JX.cell.get(k); if (!l) JX.cell.set(k, l = []); l.push([x, z, r]); }
   function jxOn(x, z, m) { for (const r of JX.rings) if (Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + m) return true;
     const cx = Math.floor(x / 20), cz = Math.floor(z / 20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = JX.cell.get((cx + a) + ',' + (cz + b)); if (l) for (const q of l) if (Math.hypot(x - q[0], z - q[1]) < q[2] + m) return true; }
@@ -1441,6 +1443,22 @@ let gJob = null;
     if (dash.length) { const im = new T.InstancedMesh(new T.PlaneGeometry(0.5, 0.3), M.white, dash.length), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), one = new T.Vector3(1, 1, 1);
       dash.forEach((d, k) => { ee.set(-Math.PI / 2, 0, d[3], 'YXZ'); ee.set(-Math.PI / 2, 0, 0); qq.setFromEuler(new T.Euler(0, d[3], 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))); mm.compose(vv.set(d[0], d[1], d[2]), qq, one); im.setMatrixAt(k, mm); });
       im.userData.own = true; im.frustumCulled = false; G.add(im); }
+    // --- inizio e fine paese: dove il percorso entra ed esce dalle zone abitate (OpenFreeMap), col nome del paese più vicino ---
+    if (JX.pl.length) { const st = [], STEP = 10; let last = -1e9; for (let i = 0; i < RX.length; i++) { if (RD[i] - last < STEP) continue; last = RD[i]; st.push([i, urbanAt(RX[i], RZ[i]) ? 1 : 0]); }
+      const seg = []; let a = -1; for (let k = 0; k < st.length; k++) { if (st[k][1] && a < 0) a = k; if ((!st[k][1] || k === st.length - 1) && a >= 0) { seg.push([a, k - (st[k][1] ? 0 : 1)]); a = -1; } }
+      const mg = []; seg.forEach(q => { const p = mg[mg.length - 1]; if (p && RD[st[q[0]][0]] - RD[st[p[1]][0]] < 120) p[1] = q[1]; else mg.push([q[0], q[1]]); });
+      const pri = { city: 0, town: 0, village: 1, suburb: 2, hamlet: 3 }, txc = new Map(), plate = new T.PlaneGeometry(1, 1);
+      const tex = (nm, fine) => { const key = nm + (fine ? '|f' : ''); if (txc.has(key)) return txc.get(key); const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
+        g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(14, 14, 484, 164); g.fillStyle = '#111'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
+        while (g.measureText(t).width > 450 && fs > 34) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 100);
+        if (fine) { g.strokeStyle = '#c8102e'; g.lineWidth = 16; g.beginPath(); g.moveTo(40, 170); g.lineTo(472, 22); g.stroke(); }
+        const tt = new T.CanvasTexture(c); tt.encoding = T.sRGBEncoding; tt.anisotropy = 4; const m = new T.MeshLambertMaterial({ map: tt, side: T.DoubleSide }); txc.set(key, m); return m; };
+      why.paesi = 0;
+      for (const [a0, a1] of mg) { const i0 = st[a0][0], i1 = st[a1][0]; if (RD[i1] - RD[i0] < 150) continue; const im = st[(a0 + a1) >> 1][0];
+        let best = null, bd = 1e9; for (const q of JX.pl) { const d = Math.hypot(q.x - RX[im], q.z - RZ[im]) + pri[q.c] * 400; if (d < bd) { bd = d; best = q; } } if (!best || bd > 3500) continue;
+        [[i0, false], [i1, true]].forEach(([i, fine]) => { if (i <= 2 || i >= RX.length - 3) return; const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 1.3), z = RZ[i] + dx * (w + 1.3); if (!offRoad(x, z, 0.5)) return;
+          const yy = RY[i], yaw = Math.atan2(-dx, -dz), mt = tex(best.n, fine); [-0.55, 0.55].forEach(o => put(S.spole, M.pole, x + Math.cos(yaw) * o, yy + 1.2, z - Math.sin(yaw) * o, 0, 1));
+          const pl = new T.Mesh(plate, mt); pl.userData.own = false; pl.scale.set(1.5, 0.56, 1); pl.position.set(x, yy + 2.0, z); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); signs.push([x, z]); why.paesi++; }); } }
     { const mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
       IP.forEach((l, mt) => { const im = new T.InstancedMesh(l.geo, mt, l.L.length); l.L.forEach((r, k) => { ee.set(0, r[3], 0); qq.setFromEuler(ee); mm.compose(vv.set(r[0], r[1], r[2]), qq, ss.set(r[4], r[4], r[4])); im.setMatrixAt(k, mm); });
         im.castShadow = true; im.frustumCulled = false; G.add(im); }); }
