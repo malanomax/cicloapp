@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-22-1300';
+var CICLOAPP_BUILD='2026-12-22-1325';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -142,12 +142,15 @@ button.go:hover,.strava-btn:hover{animation:none}
   <style>
   #tag{left:0;top:0;z-index:9;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;will-change:transform}
   #tag[hidden]{display:none}
+  #tag .wk{margin-top:3px;background:rgba(17,20,20,.88);border-radius:3px;padding:3px 5px 4px;box-shadow:0 2px 8px rgba(0,0,0,.5);font:700 13px Muli,sans-serif;color:#fff;min-width:150px}#tag .wk[hidden]{display:none}
+  #tag .wr{display:flex;justify-content:space-between;gap:10px;padding:2px 6px;border-radius:3px;margin-top:2px;white-space:nowrap}#tag .wr.ok{background:#27500A;color:#C0DD97}#tag .wr.gi{background:#633806;color:#FAC775}#tag .wr.ro{background:#791F1F;color:#F7C1C1}#tag .wr.nn{background:rgba(255,255,255,.08);color:#ddd}
+  #tag .wb{display:flex;justify-content:space-between;font-size:11px;color:#bbb;margin-top:3px;padding:0 2px}#tag .wp{height:3px;background:#444;border-radius:2px;overflow:hidden;margin-top:2px}#tagWP{height:100%;width:0;background:#97C459}
   #tag .l{display:flex;align-items:stretch;border-radius:3px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.5)}
   #tagN{background:rgba(17,20,20,.88);padding:3px 10px;font-size:17px}
   #tag .k{background:var(--primario);padding:2px 7px;text-align:center;font-size:17px}#tag .k small{display:block;font-size:9px;letter-spacing:1px}
   #tag .b{height:4px;background:rgba(0,0,0,.55);margin-top:3px;border-radius:2px;overflow:hidden}#tagBar{height:100%;background:var(--zone)}
   </style>
-  <div id="tag" class="ov"><div class="l"><span id="tagN" class="d">MAX</span><span class="k d"><span id="tagK">2,5</span><small>W/KG</small></span></div><div class="b"><div id="tagBar"></div></div></div>
+  <div id="tag" class="ov"><div class="l"><span id="tagN" class="d">MAX</span><span class="k d"><span id="tagK">2,5</span><small>W/KG</small></span></div><div class="b"><div id="tagBar"></div></div><div id="tagW" class="wk" hidden><div id="tagWw" class="wr"></div><div id="tagWc" class="wr"></div><div class="wb"><span id="tagWb"></span><span id="tagWt"></span></div><div class="wp"><div id="tagWP"></div></div></div></div>
 
   <header id="top" class="ov">
     <img src="immagini/logo_malanomax.png" alt="MALANOMAX">
@@ -1585,7 +1588,7 @@ if(window.THREE){
     {const gp=shadow.getWorldPosition(new T.Vector3());gp.project(cam);const nx=cr.left+(gp.x+1)/2*cr.width,ny=cr.top+(1-gp.y)/2*cr.height,k=AVGP&&performance.now()-AVGP.t<500?Math.min(1,dt*3):1; // smussato: il dondolio dell'avatar non fa tremare la mappa
      AVGP={x:AVGP&&k<1?AVGP.x+(nx-AVGP.x)*k:nx,y:AVGP&&k<1?AVGP.y+(ny-AVGP.y)*k:ny,t:performance.now()};} // punto a terra sotto la bici (per la vista satellite)
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,-100%)`;
-    $('tagK').textContent=$('pwK').textContent;$('tagBar').style.width=Math.min(100,watt/FTP/1.5*100)+'%';
+    $('tagK').textContent=$('pwK').textContent;$('tagBar').style.width=Math.min(100,watt/FTP/1.5*100)+'%';try{tagWk();}catch(e){}
   };
   $('avWho').textContent=avWhoTxt();
   $('avWho').addEventListener('click',()=>{if(running){log('La figura dell’avatar si cambia a bici ferma');return;}
@@ -2019,6 +2022,20 @@ let WK=window.CicloICU?CicloICU.scelto():null;
 if(WK){WK.t=0;WK.pct=100;WK.trace=[];WK.i=-1;WK.fine=false;RL.mode='erg';try{localStorage.setItem('rulli.rmode','erg');}catch(e){}}
 const wkOn=()=>!!(WK&&!WK.fine&&RL.mode==='erg');
 window.cicloWK=()=>WK; // in console: l'allenamento in corso
+// 22/12/2026: sopra la testa dell'avatar, con un workout in ERG: watt e cadenza (media 3 s) rispetto al bersaglio del blocco, tempo del blocco
+// watt: verde entro ±5%, giallo entro ±10%, rosso oltre · cadenza: verde entro 3 rpm, giallo entro 8, rosso oltre · ▲ salire, ▼ scendere
+const TWK={t:0,s:[]};
+function tagWk(){const el=$('tagW');if(!el)return;const on=wkOn();if(el.hidden===on)el.hidden=!on;if(!on){TWK.s.length=0;return;}
+  const n=performance.now();TWK.s.push([n,watt,cadNow()]);while(TWK.s.length&&n-TWK.s[0][0]>3000)TWK.s.shift();if(n-TWK.t<250)return;TWK.t=n;
+  const g=wkTgt();if(!g){el.hidden=true;return;}const b=g.b,N=TWK.s.length||1;
+  const aw=Math.round(TWK.s.reduce((a,x)=>a+x[1],0)/N),ac=Math.round(TWK.s.reduce((a,x)=>a+(x[2]||0),0)/N);
+  const col=(d,a,c)=>d<=a?'ok':d<=c?'gi':'ro',fr=(d,s)=>d===0?'✓':s<0?'▲':'▼';
+  let cw='nn',tw=`<span>⚡ ${aw} W</span><span>libero</span>`;
+  if(b.w0!=null&&g.w>0){const d=(aw-g.w)/g.w,ad=Math.abs(d);cw=col(ad,0.05,0.10);tw=`<span>⚡ ${aw} / ${g.w} W</span><span>${ad<=0.05?'✓':(d<0?'▲':'▼')}</span>`;}
+  let cc='nn',tc=`<span>↻ ${ac} rpm</span><span></span>`;const m=String(b.c||'').match(/(\d+)\s*[–-]\s*(\d+)/),m1=String(b.c||'').match(/(\d+)/);
+  if(m||m1){const lo=+(m?m[1]:m1[1]),hi=+(m?m[2]:m1[1]),dv=ac<lo?ac-lo:ac>hi?ac-hi:0,ad=Math.abs(dv);cc=col(ad,3,8);tc=`<span>↻ ${ac} / ${m?lo+'–'+hi:lo} rpm</span><span>${ad<=3?'✓':(dv<0?'▲':'▼')}</span>`;}
+  const ew=$('tagWw'),ec=$('tagWc');ew.className='wr '+cw;ew.innerHTML=tw;ec.className='wr '+cc;ec.innerHTML=tc;
+  $('tagWb').textContent=`Blocco ${g.i+1}/${WK.b.length}`;$('tagWt').textContent=fmtMS(Math.max(0,b.t0+b.d-WK.t));$('tagWP').style.width=Math.max(0,Math.min(100,(WK.t-b.t0)/b.d*100)).toFixed(1)+'%';}
 function wkTgt(){if(!WK)return null;const b=CicloICU.bersaglio(WK,WK.t);if(!b)return null;return{...b,w:Math.round((b.w==null?WK.ftp*0.55:b.w)*WK.pct/100)};}
 function wkTick(dt){if(!wkOn())return;WK.t+=dt;
   if(WK.t>=WK.dur){WK.fine=true;RL.mode='sim';rlSave();wkMsg('🏁 Allenamento finito ✔ · ERG spento: ora pedali sull’altimetria',7000);log('Allenamento «'+WK.nome+'» finito');return;}
