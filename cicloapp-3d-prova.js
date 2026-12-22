@@ -1396,11 +1396,11 @@ let gJob = null;
       else { g.beginPath(); g.moveTo(64, 8); g.lineTo(122, 112); g.lineTo(6, 112); g.closePath(); g.fillStyle = '#c8102e'; g.fill(); g.beginPath(); g.moveTo(64, 30); g.lineTo(102, 98); g.lineTo(26, 98); g.closePath(); g.fillStyle = '#f7f7f2'; g.fill();
         g.fillStyle = '#151515'; g.fillRect(58, 44, 12, 48); g.fillRect(44, 62, 40, 7); }
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
-    return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), grass: new T.MeshLambertMaterial({ color: 0x5f8a3a }) }; }
+    return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), pole: new T.MeshLambertMaterial({ color: 0x9aa0a4 }), grass: new T.MeshLambertMaterial({ color: 0x5f8a3a }) }; }
   function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
     const G = new T.Group(); JX.grp = G; const M = jxMats(), S = shared(), w = ROAD_W / 2, why = JX.why = { incroci: 0, rotonde: 0, cartelli: 0, saltati: 0 };
-    const dash = [], signs = [], place = (x, y, z, yaw, mats) => { const po = new T.Mesh(S.spole, S.grey); po.position.set(x, y + 1.2, z); po.castShadow = true; G.add(po);
-      mats.forEach(([mt, h, s]) => { const pl = new T.Mesh(S.plate, mt); pl.scale.setScalar(s); pl.position.set(x, y + h, z); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); }); signs.push([x, z]); why.cartelli++; };
+    const dash = [], signs = [], IP = new Map(), put = (geo, mt, x, y, z, yaw, s) => { let l = IP.get(mt); if (!l) IP.set(mt, l = { geo, L: [] }); l.L.push([x, y, z, yaw, s]); };   // pali e cartelli istanziati: pochi oggetti da disegnare
+    const place = (x, y, z, yaw, mats) => { put(S.spole, M.pole, x, y + 1.2, z, 0, 1); mats.forEach(([mt, h, s]) => put(S.plate, mt, x, y + h, z, yaw, s)); signs.push([x, z]); why.cartelli++; };
     const free = (x, z) => !signs.some(p => Math.hypot(p[0] - x, p[1] - z) < 25);
     const inRing = (x, z, e) => JX.rings.some(r => Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + e);
     // --- sbocchi delle strade laterali ---
@@ -1441,7 +1441,10 @@ let gJob = null;
     if (dash.length) { const im = new T.InstancedMesh(new T.PlaneGeometry(0.5, 0.3), M.white, dash.length), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), one = new T.Vector3(1, 1, 1);
       dash.forEach((d, k) => { ee.set(-Math.PI / 2, 0, d[3], 'YXZ'); ee.set(-Math.PI / 2, 0, 0); qq.setFromEuler(new T.Euler(0, d[3], 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))); mm.compose(vv.set(d[0], d[1], d[2]), qq, one); im.setMatrixAt(k, mm); });
       im.userData.own = true; im.frustumCulled = false; G.add(im); }
-    sc.add(G); log('3D: incroci e rotonde ' + JSON.stringify(why)); }
+    { const mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
+      IP.forEach((l, mt) => { const im = new T.InstancedMesh(l.geo, mt, l.L.length); l.L.forEach((r, k) => { ee.set(0, r[3], 0); qq.setFromEuler(ee); mm.compose(vv.set(r[0], r[1], r[2]), qq, ss.set(r[4], r[4], r[4])); im.setMatrixAt(k, mm); });
+        im.castShadow = true; im.frustumCulled = false; G.add(im); }); }
+    why.oggetti = G.children.length; sc.add(G); log('3D: incroci e rotonde ' + JSON.stringify(why)); }
   // ---------- SEMAFORI e BENZINAI (19/12/2026 sera): da OpenStreetMap, semafori sempre verdi, benzinai generici senza marchi ----------
   const SEG = { sem: [], fuel: [], grp: null, t: 0 };
   function segNearIdx(x, z, R) { const cx = Math.floor(x / HC), cz = Math.floor(z / HC); let best = R * R, bi = -1;
