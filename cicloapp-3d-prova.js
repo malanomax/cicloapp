@@ -1444,7 +1444,9 @@ let gJob = null;
       dash.forEach((d, k) => { ee.set(-Math.PI / 2, 0, d[3], 'YXZ'); ee.set(-Math.PI / 2, 0, 0); qq.setFromEuler(new T.Euler(0, d[3], 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))); mm.compose(vv.set(d[0], d[1], d[2]), qq, one); im.setMatrixAt(k, mm); });
       im.userData.own = true; im.frustumCulled = false; G.add(im); }
     // --- inizio e fine paese: dove il percorso entra ed esce dalle zone abitate (OpenFreeMap), col nome del paese più vicino ---
-    if (JX.pl.length) { const st = [], STEP = 10; let last = -1e9; for (let i = 0; i < RX.length; i++) { if (RD[i] - last < STEP) continue; last = RD[i]; st.push([i, urbanAt(RX[i], RZ[i]) ? 1 : 0]); }
+    // abitato = zona residenziale di OpenFreeMap, oppure vicino a un paese con case entro 35 m (Villastellone: il giro passa ai margini, fuori dalla zona residenziale)
+    const PR = { city: 2500, town: 1500, village: 900, suburb: 600, hamlet: 350 }, abit = (x, z) => urbanAt(x, z) || (JX.pl.some(q => Math.hypot(q.x - x, q.z - z) < PR[q.c]) && nearBuilding(x, z, 35) < 35);
+    if (JX.pl.length) { const st = [], STEP = 10; let last = -1e9; for (let i = 0; i < RX.length; i++) { if (RD[i] - last < STEP) continue; last = RD[i]; st.push([i, abit(RX[i], RZ[i]) ? 1 : 0]); }
       const seg = []; let a = -1; for (let k = 0; k < st.length; k++) { if (st[k][1] && a < 0) a = k; if ((!st[k][1] || k === st.length - 1) && a >= 0) { seg.push([a, k - (st[k][1] ? 0 : 1)]); a = -1; } }
       const mg = []; seg.forEach(q => { const p = mg[mg.length - 1]; if (p && RD[st[q[0]][0]] - RD[st[p[1]][0]] < 120) p[1] = q[1]; else mg.push([q[0], q[1]]); });
       const pri = { city: 0, town: 0, village: 1, suburb: 2, hamlet: 3 }, txc = new Map(), plate = new T.PlaneGeometry(1, 1);
