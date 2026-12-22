@@ -167,6 +167,8 @@
     const WA = vt.layers.water; if (WA) for (let i = 0; i < WA.length; i++) { await yld(); const f = WA.feature(i), c = f.properties.class; if (c === 'ocean') { vtPolys(f, VTZ, tx, ty).forEach(P => P.forEach(R => O14.push(ring(R)))); continue; } if (c === 'swimming_pool') continue;
       vtPolys(f, VTZ, tx, ty).forEach(P => { if (near(P[0], 900)) way(P[0], { natural: 'water' }); }); }
     try { srAddTile(vt, tx, ty, touched); } catch (e) { log('3D strade laterali: ' + e.message); }
+    try { const PL = vt.layers.place; if (PL) for (let i = 0; i < PL.length; i++) { const f = PL.feature(i), pr = f.properties; if (!/^(city|town|village|suburb|hamlet)$/.test(pr.class)) continue; const nm = pr['name:it'] || pr.name; if (!nm) continue;   // 22/12: nomi per i cartelli di inizio/fine paese
+      const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g || g.type !== 'Point') continue; const x = X(g.coordinates[0]), z = Z(g.coordinates[1]); if (!nearRoute(x, z, 3000) || JX.pl.some(q => q.n === nm && Math.hypot(q.x - x, q.z - z) < 500)) continue; JX.pl.push({ x, z, n: nm, c: pr.class }); jxSoon(); } } catch (e) {}
     try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); if (f.properties.class !== 'fuel') continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') fuelAdd(X(g.coordinates[0]), Z(g.coordinates[1])); } } catch (e) {}
     vtAfter(tx, ty, O14, nu);
   }
@@ -1341,18 +1343,22 @@ let gJob = null;
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       if (pr.brunnel === 'bridge') { if (pr.class !== 'path') brMark(lines); continue; }
       const hw = hw0 / 2, kind = pr.class === 'track' ? 1 : pr.class === 'path' ? 2 : 0;
+      if (kind === 0) for (const Ln of lines) if (Ln.length > 6) { const ax = X(Ln[0][0]), az = Z(Ln[0][1]), bx = X(Ln[Ln.length - 1][0]), bz = Z(Ln[Ln.length - 1][1]); if (Math.hypot(ax - bx, az - bz) < 1.5) {   // 22/12: anello chiuso = rotonda
+        let cx = 0, cz = 0; Ln.forEach(p => { cx += X(p[0]); cz += Z(p[1]); }); cx /= Ln.length; cz /= Ln.length; let rs = 0, mn = 1e9, mxr = 0; Ln.forEach(p => { const r = Math.hypot(X(p[0]) - cx, Z(p[1]) - cz); rs += r; mn = Math.min(mn, r); mxr = Math.max(mxr, r); });
+        const Rr = rs / Ln.length; if (Rr >= 5 && Rr <= 40 && mxr - mn < Rr * 0.4 && nearRoute(cx, cz, Rr + 10)) rgAdd(cx, cz, Rr); } }
       for (const Ln of lines) for (let k = 0; k + 1 < Ln.length; k++) { const ax = X(Ln[k][0]), az = Z(Ln[k][1]), bx = X(Ln[k + 1][0]), bz = Z(Ln[k + 1][1]), L = Math.hypot(bx - ax, bz - az); if (L < 0.2) continue;
         const ux = (bx - ax) / L, uz = (bz - az) / L, np = Math.ceil(L / 4);
         for (let q = 0; q < np; q++) { const t0 = q / np * L, t1 = (q + 1) / np * L, x0 = ax + ux * t0, z0 = az + uz * t0, x1 = ax + ux * t1, z1 = az + uz * t1, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
           if (!nearRoute(mx, mz, 300)) continue;
           if (kind === 2 && urbanAt(mx, mz)) continue;   // in paese i sentieri sono marciapiedi e piste: niente strisce di terra
           const lim = kind ? w + 10 : w + hw + 1.5, nr = nearRoad(mx, mz, lim + 1.5); if (nr && nr.r < lim) { const i = segNearIdx(mx, mz, lim + 3); if (i >= 0) { const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) > 0.75) continue; } }   // è la strada del percorso: c'è già
+          if (nr && nr.r < lim && kind !== 2) jxCand(mx, mz, ux, uz, hw, kind);   // 22/12: sbocco sul percorso
           const pc = [x0, z0, x1, z1, hw, kind], ck = Math.floor(mx / CH) + ',' + Math.floor(mz / CH); let l = SR.byCh.get(ck); if (!l) SR.byCh.set(ck, l = []); l.push(pc); if (touched) touched.add(ck);
           const ek = Math.floor(mx / 20) + ',' + Math.floor(mz / 20); let e = SR.cell.get(ek); if (!e) SR.cell.set(ek, e = []); e.push(pc); } } } }
   // un punto è sopra una strada laterale? (per non mettere marciapiedi, siepi, paletti e persone in mezzo al suo sbocco)
   function onSide(x, z, m) { const cx = Math.floor(x / 20), cz = Math.floor(z / 20);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = SR.cell.get((cx + a) + ',' + (cz + b)); if (l) for (const p of l) if (segD(x, z, [p[0], p[1]], [p[2], p[3]]) < p[4] + m) return true; }
-    return false; }
+    return jxOn(x, z, m); }
   let _srM = null;
   function srMats() { if (_srM) return _srM; const mk = (base, dots, a) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 128, 128);
       for (let i = 0; i < 2600; i++) { const v = dots[0] + Math.random() * dots[1] | 0; g.fillStyle = 'rgba(' + v + ',' + (v - a) + ',' + (v - 2 * a) + ',.45)'; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random(), 1 + Math.random()); }
@@ -1367,6 +1373,98 @@ let gJob = null;
       [[0, 0, v0], [1, uw, v0], [2, uw, v1], [0, 0, v0], [2, uw, v1], [3, 0, v1]].forEach(([k, u, v]) => { P[kind].push(...pts[k]); U[kind].push(u, v); }); }
     const M = srMats(); P.forEach((pp, kind) => { if (!pp.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U[kind], 2)); g.computeVertexNormals();
       const ms = new T.Mesh(g, M[kind]); ms.receiveShadow = true; ms.frustumCulled = false; ms.userData.own = true; add(ms); }); }
+  // ---------- INCROCI e ROTONDE (22/12/2026): raccordo d'asfalto agli sbocchi (niente erba agli angoli), riga di dare precedenza e cartelli;
+  // rotonde vere dagli anelli chiusi di OpenFreeMap: anello d'asfalto, isola con cordolo e prato, righe, cartelli all'ingresso ----------
+  const JX = { c: [], rings: [], pl: [], cell: new Map(), grp: null, t: 0, why: {} };
+  function jxCell(x, z, r) { const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); let l = JX.cell.get(k); if (!l) JX.cell.set(k, l = []); l.push([x, z, r]); }
+  function jxOn(x, z, m) { for (const r of JX.rings) if (Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + m) return true;
+    const cx = Math.floor(x / 20), cz = Math.floor(z / 20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = JX.cell.get((cx + a) + ',' + (cz + b)); if (l) for (const q of l) if (Math.hypot(x - q[0], z - q[1]) < q[2] + m) return true; }
+    return false; }
+  function jxSoon() { clearTimeout(JX.t); JX.t = setTimeout(() => { try { jxBuild(); } catch (e) { log('3D incroci: ' + e.message); } }, 1500); }
+  function jxCand(mx, mz, ux, uz, hw, kind) { const w = ROAD_W / 2, i = segNearIdx(mx, mz, w + hw + 6); if (i < 0 || DUP[i] || BR[i]) return; const [dx, dz] = segDir(i), nx = -dz, nz = dx;
+    const sd = ((mx - RX[i]) * nx + (mz - RZ[i]) * nz) >= 0 ? 1 : -1; let sx = ux, sz = uz; if ((sx * nx + sz * nz) * sd < 0) { sx = -sx; sz = -sz; } if (Math.abs(sx * dx + sz * dz) > 0.75) return;
+    for (const c of JX.c) if (c.sd === sd && Math.abs(c.i - i) < 6 && Math.hypot(RX[c.i] - RX[i], RZ[c.i] - RZ[i]) < 10) { if (hw > c.hw) { c.hw = hw; c.kind = kind; } return; }
+    let jx = RX[i], jz = RZ[i]; const den = sx * dz - sz * dx; if (Math.abs(den) > 0.25) { const a = ((RX[i] - mx) * dz - (RZ[i] - mz) * dx) / den; const qx = mx + sx * a, qz = mz + sz * a; if (Math.hypot(qx - RX[i], qz - RZ[i]) < 6) { jx = qx; jz = qz; } }
+    JX.c.push({ i, sd, sx, sz, hw, kind, jx, jz }); jxCell(jx + sx * (w + 1.5), jz + sz * (w + 1.5), hw + Math.min(4, 1.5 + hw * 0.6) + 0.5); jxSoon(); }
+  function rgAdd(cx, cz, R) { if (JX.rings.some(r => Math.hypot(r.cx - cx, r.cz - cz) < 6)) return; if (ZP.on && Math.hypot(X(ZP.rlo) - cx, Z(ZP.rla) - cz) < 18) return;
+    JX.rings.push({ cx, cz, R }); jxSoon(); }
+  let _jxM = null;
+  function jxMats() { if (_jxM) return _jxM; const sm = srMats(); const ring = sm[0].clone(); ring.polygonOffsetFactor = -2.4; ring.polygonOffsetUnits = -2.4; const mouth = [sm[0].clone(), sm[1].clone()]; mouth.forEach(mm => { mm.polygonOffsetFactor = -2.2; mm.polygonOffsetUnits = -2.2; });
+    const white = new T.MeshLambertMaterial({ color: 0xeeeee6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const sign = kind => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      if (kind === 'rot') { g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = '#1f5fbf'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 9; for (let k = 0; k < 3; k++) { const a0 = k * 2.094 + 0.3, a1 = a0 + 1.4; g.beginPath(); g.arc(64, 64, 30, a0, a1); g.stroke();
+          const ax = 64 + Math.cos(a1) * 30, ay = 64 + Math.sin(a1) * 30, tx = -Math.sin(a1), ty = Math.cos(a1); g.beginPath(); g.moveTo(ax + tx * 12, ay + ty * 12); g.lineTo(ax - ty * 10, ay + tx * 10); g.lineTo(ax + ty * 10, ay - tx * 10); g.closePath(); g.fillStyle = '#fff'; g.fill(); } }
+      else if (kind === 'prec') { g.beginPath(); g.moveTo(6, 14); g.lineTo(122, 14); g.lineTo(64, 116); g.closePath(); g.fillStyle = '#c8102e'; g.fill(); g.beginPath(); g.moveTo(30, 28); g.lineTo(98, 28); g.lineTo(64, 90); g.closePath(); g.fillStyle = '#f7f7f2'; g.fill(); }
+      else { g.beginPath(); g.moveTo(64, 8); g.lineTo(122, 112); g.lineTo(6, 112); g.closePath(); g.fillStyle = '#c8102e'; g.fill(); g.beginPath(); g.moveTo(64, 30); g.lineTo(102, 98); g.lineTo(26, 98); g.closePath(); g.fillStyle = '#f7f7f2'; g.fill();
+        g.fillStyle = '#151515'; g.fillRect(58, 44, 12, 48); g.fillRect(44, 62, 40, 7); }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
+    return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), pole: new T.MeshLambertMaterial({ color: 0x9aa0a4 }), grass: new T.MeshLambertMaterial({ color: 0x5f8a3a }) }; }
+  function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
+    const G = new T.Group(); JX.grp = G; const M = jxMats(), S = shared(), w = ROAD_W / 2, why = JX.why = { incroci: 0, rotonde: 0, cartelli: 0, saltati: 0 };
+    const dash = [], signs = [], IP = new Map(), put = (geo, mt, x, y, z, yaw, s) => { let l = IP.get(mt); if (!l) IP.set(mt, l = { geo, L: [] }); l.L.push([x, y, z, yaw, s]); };   // pali e cartelli istanziati: pochi oggetti da disegnare
+    const place = (x, y, z, yaw, mats) => { put(S.spole, M.pole, x, y + 1.2, z, 0, 1); mats.forEach(([mt, h, s]) => put(S.plate, mt, x, y + h, z, yaw, s)); signs.push([x, z]); why.cartelli++; };
+    const free = (x, z) => !signs.some(p => Math.hypot(p[0] - x, p[1] - z) < 25);
+    const inRing = (x, z, e) => JX.rings.some(r => Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + e);
+    // --- sbocchi delle strade laterali ---
+    const P = [[], []];
+    for (const c of JX.c) { if (inRing(c.jx, c.jz, c.hw + 6)) { why.saltati++; continue; }
+      const i = c.i, [dx, dz] = segDir(i), nx = -dz * c.sd, nz = dx * c.sd, sx = c.sx, sz = c.sz, px = -sz, pz = sx, hw = c.hw, Rc = Math.min(4, 1.5 + hw * 0.6), det = -sx * dz + dx * sz; if (Math.abs(det) < 0.3) { why.saltati++; continue; }
+      const cor = sg => { const rx = nx * w - px * hw * sg, rz = nz * w - pz * hw * sg, b = (rx * -dz + dx * rz) / det, a = (sx * rz - sz * rx) / det; return { a, b, x: c.jx + nx * w + dx * a, z: c.jz + nz * w + dz * a }; };
+      const L = cor(1), R = cor(-1); if (Math.abs(L.a) > 14 || Math.abs(R.a) > 14) { why.saltati++; continue; }
+      const aw = L.a >= R.a ? 1 : -1, pts = [];
+      const side = (C, sg, away, rev) => { const A = [C.x + dx * Rc * away, C.z + dz * Rc * away], B = [c.jx + px * hw * sg + sx * (C.b + Rc), c.jz + pz * hw * sg + sz * (C.b + Rc)], q = [];
+        for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; q.push([u * u * A[0] + 2 * u * t * C.x + t * t * B[0], u * u * A[1] + 2 * u * t * C.z + t * t * B[1]]); } return rev ? q.reverse() : q; };
+      const qL = side(L, 1, aw, false), qR = side(R, -1, -aw, true);
+      pts.push([qL[0][0] - nx * 0.5, qL[0][1] - nz * 0.5]); pts.push(...qL); pts.push(...qR); pts.push([qR[qR.length - 1][0] - nx * 0.5, qR[qR.length - 1][1] - nz * 0.5]);
+      const v2 = pts.map(p => new T.Vector2(p[0], p[1])); let tri; try { tri = T.ShapeUtils.triangulateShape(v2, []); } catch (e) { why.saltati++; continue; }
+      const yIn = RY[i] + 0.035, kk = c.kind ? 1 : 0, Y = (p, k) => (k === 0 || k === pts.length - 1) ? yIn : srY(p[0], p[1]) + 0.03;
+      tri.forEach(t => t.forEach(k => { const p = pts[k]; P[kk].push(p[0], Y(p, k), p[1]); })); why.incroci++;
+      if (c.kind === 0 && hw >= 2.4) { const bE = Math.max(L.b, R.b) + 0.7; for (let u = -hw + 0.4; u <= hw - 0.4; u += 0.8) { const x = c.jx + sx * bE + px * u, z = c.jz + sz * bE + pz * u; dash.push([x, srY(x, z) + 0.06, z, Math.atan2(sx, sz)]); }
+        const rx = sz, rz = -sx, sp = [c.jx + sx * (bE + 1.2) + rx * (hw + 0.7), c.jz + sz * (bE + 1.2) + rz * (hw + 0.7)];
+        if (offRoad(sp[0], sp[1], 0.5) && free(sp[0], sp[1])) place(sp[0], srY(sp[0], sp[1]), sp[1], Math.atan2(sx, sz), [[M.prec, 2.0, 0.8]]);
+        if (hw >= 3) { let k = i; while (k > 0 && RD[i] - RD[k] < 55) k--; if (RD[i] - RD[k] >= 50 && !inRing(RX[k], RZ[k], 20)) { const [ex, ez] = segDir(k), x = RX[k] - ez * (w + 0.9), z = RZ[k] + ex * (w + 0.9);
+          if (offRoad(x, z, 0.4) && free(x, z)) place(x, RY[k], z, Math.atan2(-ex, -ez), [[M.inc, 2.1, 0.85]]); } } } }
+    P.forEach((pp, k) => { if (!pp.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); const uv = []; for (let j = 0; j < pp.length; j += 3) uv.push(pp[j] / 4, pp[j + 2] / 4); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+      const ms = new T.Mesh(g, M.mouth[k]); ms.userData.own = true; ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
+    // --- rotonde ---
+    for (const r of JX.rings) { let ys = 0, n = 0, first = -1; for (let i = 0; i < RX.length; i += 1) { const d = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (d < r.R + 4) { ys += RY[i]; n++; if (first < 0) first = i; } } if (!n) { why.saltati++; continue; }
+      const y = ys / n + 0.045, Ro = r.R + 3.2, Ri = Math.max(2.5, r.R - 3.2);
+      const an = new T.Mesh(new T.RingGeometry(Ri - 0.3, Ro, 56, 1), M.ring); an.userData.own = true; an.rotation.x = -Math.PI / 2; an.position.set(r.cx, y, r.cz); an.receiveShadow = true; G.add(an);
+      [[Ri + 0.15, Ri + 0.32], [Ro - 0.4, Ro - 0.25]].forEach(([a, b]) => { const ln = new T.Mesh(new T.RingGeometry(a, b, 56, 1), M.white); ln.userData.own = true; ln.rotation.x = -Math.PI / 2; ln.position.set(r.cx, y + 0.01, r.cz); G.add(ln); });
+      const cu = new T.Mesh(new T.CylinderGeometry(Ri, Ri, 0.24, 48, 1, true), M.curb); cu.userData.own = true; cu.position.set(r.cx, y + 0.12, r.cz); G.add(cu);
+      const gr = new T.Mesh(new T.CircleGeometry(Ri - 0.05, 48), M.grass); gr.userData.own = true; gr.rotation.x = -Math.PI / 2; gr.position.set(r.cx, y + 0.22, r.cz); gr.receiveShadow = true; G.add(gr);
+      const nb = Math.max(3, Math.min(12, Math.round(Ri * 1.5))), bush = new T.InstancedMesh(treeGeo('bush'), leafMat('bush'), nb), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
+      for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + hsh(r.cx + k), rr = k ? Ri * (0.35 + 0.3 * hsh(k * 3 + r.cz)) : 0, s = k ? 0.7 + hsh(k) * 0.4 : 1.2; ee.set(0, a, 0); qq.setFromEuler(ee); mm.compose(vv.set(r.cx + Math.cos(a) * rr, y + 0.22 + s * 0.45, r.cz + Math.sin(a) * rr), qq, ss.set(s, s, s)); bush.setMatrixAt(k, mm); bush.setColorAt(k, new T.Color().setHSL(0.27 + hsh(k + r.cx) * 0.06, 0.45, 0.28 + hsh(k * 7) * 0.08)); }
+      bush.castShadow = true; G.add(bush); why.rotonde++;
+      // ingressi del percorso: dare precedenza (righe tratteggiate e cartelli rotatoria + dare precedenza a destra)
+      for (let i = Math.max(1, first - 30); i < Math.min(RX.length, first + 400); i++) { const d0 = Math.hypot(RX[i - 1] - r.cx, RZ[i - 1] - r.cz), d1 = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (!(d0 > Ro + 0.5 && d1 <= Ro + 0.5)) continue;
+        const [ex, ez] = segDir(i); for (let u = -w + 0.4; u <= w - 0.4; u += 0.8) { const x = RX[i] - ez * u, z = RZ[i] + ex * u; dash.push([x, RY[i] + 0.07, z, Math.atan2(ex, ez)]); }
+        let k = i; while (k > 0 && RD[i] - RD[k] < 6) k--; const x = RX[k] - ez * (w + 1.0), z = RZ[k] + ex * (w + 1.0); if (offRoad(x, z, 0.4)) place(x, RY[k], z, Math.atan2(-ex, -ez), [[M.rot, 2.25, 0.75], [M.prec, 1.45, 0.9]]); } }
+    if (dash.length) { const im = new T.InstancedMesh(new T.PlaneGeometry(0.5, 0.3), M.white, dash.length), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+      dash.forEach((d, k) => { ee.set(-Math.PI / 2, 0, d[3], 'YXZ'); ee.set(-Math.PI / 2, 0, 0); qq.setFromEuler(new T.Euler(0, d[3], 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))); mm.compose(vv.set(d[0], d[1], d[2]), qq, one); im.setMatrixAt(k, mm); });
+      im.userData.own = true; im.frustumCulled = false; G.add(im); }
+    // --- inizio e fine paese: dove il percorso entra ed esce dalle zone abitate (OpenFreeMap), col nome del paese più vicino ---
+    // abitato = zona residenziale di OpenFreeMap, oppure vicino a un paese con case entro 35 m (Villastellone: il giro passa ai margini, fuori dalla zona residenziale)
+    const PR = { city: 2500, town: 1500, village: 900, suburb: 600, hamlet: 350 }, abit = (x, z) => urbanAt(x, z) || (JX.pl.some(q => Math.hypot(q.x - x, q.z - z) < PR[q.c]) && nearBuilding(x, z, 35) < 35);
+    if (JX.pl.length) { const st = [], STEP = 10; let last = -1e9; for (let i = 0; i < RX.length; i++) { if (RD[i] - last < STEP) continue; last = RD[i]; st.push([i, abit(RX[i], RZ[i]) ? 1 : 0]); }
+      const seg = []; let a = -1; for (let k = 0; k < st.length; k++) { if (st[k][1] && a < 0) a = k; if ((!st[k][1] || k === st.length - 1) && a >= 0) { seg.push([a, k - (st[k][1] ? 0 : 1)]); a = -1; } }
+      const mg = []; seg.forEach(q => { const p = mg[mg.length - 1]; if (p && RD[st[q[0]][0]] - RD[st[p[1]][0]] < 120) p[1] = q[1]; else mg.push([q[0], q[1]]); });
+      const pri = { city: 0, town: 0, village: 1, suburb: 2, hamlet: 3 }, txc = new Map(), plate = new T.PlaneGeometry(1, 1);
+      const tex = (nm, fine) => { const key = nm + (fine ? '|f' : ''); if (txc.has(key)) return txc.get(key); const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
+        g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#111'; g.lineWidth = 12; g.strokeRect(14, 14, 484, 164); g.fillStyle = '#111'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
+        while (g.measureText(t).width > 450 && fs > 34) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 100);
+        if (fine) { g.strokeStyle = '#c8102e'; g.lineWidth = 16; g.beginPath(); g.moveTo(40, 170); g.lineTo(472, 22); g.stroke(); }
+        const tt = new T.CanvasTexture(c); tt.encoding = T.sRGBEncoding; tt.anisotropy = 4; const m = new T.MeshLambertMaterial({ map: tt, side: T.DoubleSide }); txc.set(key, m); return m; };
+      why.paesi = 0;
+      for (const [a0, a1] of mg) { const i0 = st[a0][0], i1 = st[a1][0]; if (RD[i1] - RD[i0] < 150) continue; const im = st[(a0 + a1) >> 1][0];
+        let best = null, bd = 1e9; for (const q of JX.pl) { const d = Math.hypot(q.x - RX[im], q.z - RZ[im]) + pri[q.c] * 400; if (d < bd) { bd = d; best = q; } } if (!best || bd > 3500) continue;
+        [[i0, false], [i1, true]].forEach(([i, fine]) => { if (i <= 2 || i >= RX.length - 3) return; const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 1.3), z = RZ[i] + dx * (w + 1.3); if (!offRoad(x, z, 0.5)) return;
+          const yy = RY[i], yaw = Math.atan2(-dx, -dz), mt = tex(best.n, fine); [-0.55, 0.55].forEach(o => put(S.spole, M.pole, x + Math.cos(yaw) * o, yy + 1.2, z - Math.sin(yaw) * o, 0, 1));
+          const pl = new T.Mesh(plate, mt); pl.userData.own = false; pl.scale.set(1.5, 0.56, 1); pl.position.set(x, yy + 2.0, z); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); signs.push([x, z]); why.paesi++; }); } }
+    { const mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
+      IP.forEach((l, mt) => { const im = new T.InstancedMesh(l.geo, mt, l.L.length); l.L.forEach((r, k) => { ee.set(0, r[3], 0); qq.setFromEuler(ee); mm.compose(vv.set(r[0], r[1], r[2]), qq, ss.set(r[4], r[4], r[4])); im.setMatrixAt(k, mm); });
+        im.castShadow = true; im.frustumCulled = false; G.add(im); }); }
+    why.oggetti = G.children.length; sc.add(G); log('3D: incroci e rotonde ' + JSON.stringify(why)); }
   // ---------- SEMAFORI e BENZINAI (19/12/2026 sera): da OpenStreetMap, semafori sempre verdi, benzinai generici senza marchi ----------
   const SEG = { sem: [], fuel: [], grp: null, t: 0 };
   function segNearIdx(x, z, R) { const cx = Math.floor(x / HC), cz = Math.floor(z / HC); let best = R * R, bi = -1;
@@ -1409,7 +1507,7 @@ let gJob = null;
       im.castShadow = p.mat !== M.green; im.receiveShadow = true; im.frustumCulled = false; G.add(im); });
     sc.add(G); log('3D: ' + SEG.sem.length + ' semafori e ' + SEG.fuel.length + ' benzinai'); }
   // ---------- avvio ----------
-  C3.dbg = () => ({ rd, sun, sc, sH, T, cam, ZP, onSide, nearBuilding: (x, z) => nearBldPoly(x, z), RX, RZ }); C3.init = async function (o) {
+  C3.dbg = () => ({ rd, sun, sc, sH, T, cam, ZP, JX, jxBuild, onSide, nearBuilding: (x, z) => nearBldPoly(x, z), RX, RZ }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
     T = THREE; cv = o.canvas; log = o.log || log; status = o.status || status; pfLog = log;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];

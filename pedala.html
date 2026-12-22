@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-22-1325';
+var CICLOAPP_BUILD='2026-12-22-1445';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -467,7 +467,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-20-1920"></script>
+<script src="cicloapp-3d.js?v=2026-12-22-1445"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
@@ -2034,6 +2034,7 @@ function tagWk(){const el=$('tagW');if(!el)return;const on=wkOn();if(el.hidden==
   if(b.w0!=null&&g.w>0){const d=(aw-g.w)/g.w,ad=Math.abs(d);cw=col(ad,0.05,0.10);tw=`<span>⚡ ${aw} / ${g.w} W</span><span>${ad<=0.05?'✓':(d<0?'▲':'▼')}</span>`;}
   let cc='nn',tc=`<span>↻ ${ac} rpm</span><span></span>`;const m=String(b.c||'').match(/(\d+)\s*[–-]\s*(\d+)/),m1=String(b.c||'').match(/(\d+)/);
   if(m||m1){const lo=+(m?m[1]:m1[1]),hi=+(m?m[2]:m1[1]),dv=ac<lo?ac-lo:ac>hi?ac-hi:0,ad=Math.abs(dv);cc=col(ad,3,8);tc=`<span>↻ ${ac} / ${m?lo+'–'+hi:lo} rpm</span><span>${ad<=3?'✓':(dv<0?'▲':'▼')}</span>`;}
+  if(!running){cw='nn';cc='nn';tw=tw.replace(/<span>[✓▲▼]<\/span>$/,'<span></span>');tc=tc.replace(/<span>[✓▲▼]<\/span>$/,'<span></span>');} // 22/12: a bici ferma niente colori né frecce
   const ew=$('tagWw'),ec=$('tagWc');ew.className='wr '+cw;ew.innerHTML=tw;ec.className='wr '+cc;ec.innerHTML=tc;
   $('tagWb').textContent=`Blocco ${g.i+1}/${WK.b.length}`;$('tagWt').textContent=fmtMS(Math.max(0,b.t0+b.d-WK.t));$('tagWP').style.width=Math.max(0,Math.min(100,(WK.t-b.t0)/b.d*100)).toFixed(1)+'%';}
 function wkTgt(){if(!WK)return null;const b=CicloICU.bersaglio(WK,WK.t);if(!b)return null;return{...b,w:Math.round((b.w==null?WK.ftp*0.55:b.w)*WK.pct/100)};}
