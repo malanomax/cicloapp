@@ -917,7 +917,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{tab
 const SAL={naz:'',L:null,p:null};
 function salLoad(){if(window.SALITE){render();return Promise.resolve();}
   $('stTxt').innerHTML='<span class="spin"></span> Carico le salite…';$('stCnt').textContent='';$('list').innerHTML='';
-  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-23-1600';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
+  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-23-2015';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
   return SAL.p.then(()=>{if(tab==='sal')render();},e=>{if(tab==='sal'){$('stTxt').textContent='';$('list').innerHTML=`<div class="empty">Non riesco a caricare le salite: <b>${esc(e.message)}</b></div>`;}});}
 function salLista(){if(!window.SALITE)return[];$('n-sal').textContent=SALITE.length;
   if(!SAL.L)SAL.L=SALITE.map(s=>{const poly=decodePoly(s.p);let q=0;for(const d of s.e)q+=d;return{key:'c-'+s.id,fonte:'sal',nome:s.n+' '+s.da,cerca:s.naz+' '+s.z,naz:s.naz,z:s.z,dist:s.l,gain:s.g,dur:0,data:null,quota:s.q,media:(q-s.e[0])/10/s.l*100,poly,start:poly[0],s};});

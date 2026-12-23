@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-1950';
+var CICLOAPP_BUILD='2026-12-23-2015';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -468,7 +468,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-22-1600"></script>
+<script src="cicloapp-3d.js?v=2026-12-23-2015"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
@@ -1362,7 +1362,9 @@ if(window.THREE){
   const T=THREE,avc=$('av');
   const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true,powerPreference:'high-performance'});
   let pr=Math.min(1.5,devicePixelRatio||1);rd.setPixelRatio(pr);
-  const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,400);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,400);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);const camQ=cam.quaternion.clone();let camW=0;
+  const camLargo=()=>{const w=V3D&&window.Ciclo3D&&Ciclo3D.largo||0;if(Math.abs(w-camW)<0.0005&&(w||!camW))return;camW=w;cam.quaternion.copy(camQ);if(w)cam.rotateX(0.12*w);cam.fov=42+18*w;cam.updateProjectionMatrix();cam.updateMatrixWorld();}; // 23/12: come la telecamera del 3D vicino ai monumenti
+ 
   // luci: cielo, sole e luce di contorno da dietro (stacca la sagoma dalla foto)
   sc.add(new T.HemisphereLight(0xf4f7ff,0x3b4236,0.75));
   const sun=new T.DirectionalLight(0xfff4e6,1.15);sun.position.set(-2,4,3);sc.add(sun);
@@ -1589,7 +1591,7 @@ if(window.THREE){
   let crank=0,wa=0,roll=0,bob=0,prevH=null,on=true,yaw=Math.PI,introT=0,idle=0,fpsT=0,fpsN=0;
   const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
   avTick=(dt)=>{
-    if(!on){rd.clear();$('tag').hidden=true;avIntro=0;avP=0;AVGP=null;return;}$('tag').hidden=false;
+    if(!on){rd.clear();$('tag').hidden=true;avIntro=0;avP=0;AVGP=null;return;}$('tag').hidden=false;camLargo();
     // qualità automatica: se il PC fatica (meno di ~45 fotogrammi al secondo) abbasso la risoluzione dell'avatar
     fpsT+=dt;fpsN++;if(fpsT>2){const fps=fpsN/fpsT;fpsT=0;fpsN=0;if(fps<45&&pr>0.75){pr=Math.max(0.75,pr-0.25);rd.setPixelRatio(pr);resize();log('Avatar: risoluzione ridotta ('+pr+'x) per tenere fluida la pedalata');}}
     // fermo ↔ pedala: avP = 0 in sella da dietro, 0,8 di lato in sella, 1,5 di lato col piede a terra.

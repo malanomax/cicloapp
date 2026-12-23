@@ -418,7 +418,7 @@
     const OLD = ch.decoObjs || [], NEW = []; ch._NEW = NEW; // i nuovi si mettono tutti insieme alla fine, al posto dei vecchi
     if (b.trees.length) {
       // tipo di albero secondo il posto: noccioli (frutteti), abeti (sopra 1100 m o aghifoglie), pini e qualche palma vicino al mare, latifoglie con pioppi e cipressi in pianura
-      const by = {}; b.trees.forEach(t => { const h = demH(LAT(t.z), LON(t.x)); if (h != null && h < 0.3) return; if (inTown(t.x, t.z)) return; if (onSide(t.x, t.z, 1.2)) return; let k;
+      const by = {}; b.trees.forEach(t => { const h = demH(LAT(t.z), LON(t.x)); if (h != null && h < 0.3) return; if (inTown(t.x, t.z)) return; if (monLib(t.x, t.z)) return; if (onSide(t.x, t.z, 1.2)) return; let k;
         if (t.o) k = 'orch'; else if (t.n || (h != null && h > 1100)) k = 'con';
         else if (ch.seaNear && h != null && h < 220) k = t.c < 0.12 && h < 25 ? 'palm' : 'pine';
         else k = t.c < 0.07 ? 'cyp' : t.c < 0.15 ? 'pop' : 'lat';
@@ -1125,11 +1125,17 @@ let gJob = null;
   }
 
   // ---------- monumenti riconoscibili (19/12/2026): fatti a mano, alla quota vera (q = metri s.l.m. del piede) ----------
-  const MON = [{ nome: 'Superga', lat: 45.08087, lon: 7.76799, q: 669, r: 80, fn: () => buildSuperga() },
+  const MON = [{ nome: 'Superga', lat: 45.08087, lon: 7.76799, q: 669, r: 80, lib: 170, vista: 260, fn: () => buildSuperga() },
     { nome: 'Mole Antonelliana', lat: 45.06903, lon: 7.69326, q: 240, r: 45, fn: () => buildMole() },
     { nome: 'Sacra di San Michele', lat: 45.09770, lon: 7.34315, q: 955, r: 70, fn: () => buildSacra() }];
   function monInit() { MON.forEach(M => { M.x = X(M.lon); M.z = Z(M.lat); }); }
   function monNear(x, z) { for (const M of MON) if (M.x != null && Math.hypot(x - M.x, z - M.z) < M.r) return true; return false; }
+  // 23/12/2026: niente alberi attorno a Superga (la coprivano dalla strada) e inquadratura che si allarga quando il monumento e' davanti e vicino
+  function monLib(x, z) { for (const M of MON) if (M.lib && M.x != null && Math.hypot(x - M.x, z - M.z) < M.lib) return true; return false; }
+  let lgT = 0; C3.largo = 0;
+  function monLargo(bx, bz, fx, fz) { let w = 0; for (const M of MON) { if (!M.vista || M.x == null || !M.grp) continue; const dx = M.x - bx, dz = M.z - bz, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1);
+      if (d < M.vista && c > 0.6) w = Math.max(w, Math.min(1, (M.vista - d) / 80) * Math.min(1, (c - 0.6) / 0.2)); }
+    const t = performance.now(), dt = Math.min(0.1, (t - lgT) / 1000); lgT = t; C3.largo += (w - C3.largo) * Math.min(1, dt * 1.2); if (C3.largo < 0.002 && !w) C3.largo = 0; return C3.largo; }
   function monTick() { MON.forEach(M => { if (M.x == null) return; const d = Math.hypot(M.x - C3.pos.x, M.z - C3.pos.z);
       if (!M.grp && d < 30000) { M.grp = M.fn(); M.grp.position.set(M.x, M.q - (bias || 0) - e0, M.z); sc.add(M.grp); log('3D: monumento ' + M.nome); }
       if (M.grp && !M.dem && bias != null) { let mn = 1e9; for (const [a, b] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15]]) { const h = demH(LAT(M.z + b), LON(M.x + a)); if (h != null) mn = Math.min(mn, h - bias - e0); }
@@ -1157,12 +1163,13 @@ let gJob = null;
     for (const s of [-1, 1]) { const z = s * 22; add(new T.BoxGeometry(8, 34, 8), stone, 4, 17, z); add(new T.BoxGeometry(8.8, 1, 8.8), light, 4, 34.5, z);   // campanili
       add(new T.BoxGeometry(6.5, 9, 6.5), stone, 4, 39.5, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(new T.BoxGeometry(dz ? 2.4 : 0.3, 5.5, dz ? 0.3 : 2.4), dark, 4 + dx * 3.3, 39.5, z + dz * 3.3);
       const cap = new T.SphereGeometry(3.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2); cap.scale(1, 1.4, 1); add(cap, dome, 4, 44, z); add(new T.ConeGeometry(0.9, 4, 10), dome, 4, 50.8, z); add(new T.BoxGeometry(0.2, 2, 0.2), dark, 4, 53.5, z); }
+    add(new T.BoxGeometry(66, 16, 58), stone, 24, -8, 0);   // fondamenta: il terreno scende, prima restava sospesa
     add(new T.BoxGeometry(16, 1.6, 30), light, -24, 0.8, 0);                                                        // gradini
     for (let i = 0; i < 8; i++) add(new T.CylinderGeometry(0.85, 0.95, 14, 14), light, -29, 8.6, -11.6 + i * 3.31);   // pronao con 8 colonne
     for (const z of [-11.6, -8.3, 8.3, 11.6]) add(new T.CylinderGeometry(0.85, 0.95, 14, 14), light, -23.5, 8.6, z);
     add(new T.BoxGeometry(14, 2.2, 28), light, -24, 16.7, 0); add(new T.BoxGeometry(0.4, 8, 4), dark, -17.2, 5.6, 0);
     const sh = new T.Shape(); sh.moveTo(-14.5, 0); sh.lineTo(14.5, 0); sh.lineTo(0, 6.5); sh.closePath(); const pg = new T.ExtrudeGeometry(sh, { depth: 14, bevelEnabled: false }); pg.rotateY(Math.PI / 2); add(pg, light, -31, 17.8, 0);   // frontone
-    add(new T.BoxGeometry(30, 0.6, 56), gravel, -47, 0.3, 0);                                                       // piazzale davanti
+    add(new T.BoxGeometry(53, 16, 56), stone, -35.5, -8.02, 0); add(new T.BoxGeometry(30, 0.6, 56), gravel, -47, 0.3, 0);                                                       // piazzale davanti
     for (const s of [-1, 1]) add(new T.BoxGeometry(30, 0.9, 0.6), light, -47, 0.9, s * 28); add(new T.BoxGeometry(0.6, 0.9, 56), light, -62, 0.9, 0);   // muretti
     return G; }
   function buildMole() { const G = new T.Group(), add = monAdd(G);
@@ -1580,6 +1587,7 @@ let gJob = null;
     const bx = p.x + rx * RIDE_OFF, bz = p.z + rz * RIDE_OFF, by = p.y + 0.04;
     cam.position.set(bx + rx * 0.75 - fx * 5.6, by + 1.75, bz + rz * 0.75 - fz * 5.6);
     cam.lookAt(bx + rx * 0.05 + fx * 3, by + 1.25, bz + rz * 0.05 + fz * 3);
+    { const w = monLargo(bx, bz, fx, fz), fv = 42 + 18 * w; if (w) cam.rotateX(0.12 * w); if (Math.abs(cam.fov - fv) > 0.01) { cam.fov = fv; cam.updateProjectionMatrix(); } }   // stessi valori nell'avatar (pedala.html)
     if (C3.sky) C3.sky.position.copy(cam.position);
     C3.pos = { x: bx, z: bz }; plan(false); pump();
     if (bias != null && (!horAt || Math.hypot(bx - horAt.x, bz - horAt.z) > 9000)) buildHorizon(bx, bz);
