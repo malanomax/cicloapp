@@ -356,7 +356,8 @@ button.go:hover,.strava-btn:hover{animation:none}
 /* 23/12: Grandi salite */
 .tab{white-space:nowrap;flex:none}
 @media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
-#n-sal{display:none}
+#n-sal,#finteBtn[hidden]{display:none!important}
+#finteBtn{font:700 13px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:32px;padding:2px 11px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
 #filters.sal #fNome{flex:1 1 380px;max-width:620px}
 .pf{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:36%!important;z-index:1;pointer-events:none}#list.rows .pf{display:none}
 #nazBox{flex:none;display:flex;gap:8px;flex-wrap:wrap}#nazBox[hidden],#fLuogo[hidden]{display:none!important}
@@ -426,6 +427,7 @@ button.go:hover,.strava-btn:hover{animation:none}
         <button type="button" class="chip" data-v="all">Tutto</button>
         <span id="calNav"><button type="button" class="nv" id="calPrev" aria-label="Periodo precedente">◀</button><span id="calLbl"></span><button type="button" class="nv" id="calNext" aria-label="Periodo successivo">▶</button><button type="button" class="nv" id="calToday" title="Torna a oggi">Oggi</button></span>
       </div>
+      <button type="button" class="chip" id="finteBtn" aria-pressed="false" title="Nasconde le uscite nei mondi inventati di Zwift (Watopia, Makuri, France, Crit City). Restano Rouvy e Zwift in luoghi veri">🏝️ Nascondi Watopia</button>
       <input id="fNome" type="search" placeholder="Cerca per nome" autocomplete="off" aria-label="Cerca per nome">
       <input id="fLuogo" placeholder="Luogo, es. Carignano" autocomplete="off" aria-label="Luogo">
       <select id="fRaggio" aria-label="Raggio"><option value="10">entro 10 km</option><option value="25" selected>entro 25 km</option><option value="50">entro 50 km</option><option value="100">entro 100 km</option></select>
@@ -675,6 +677,9 @@ function calLabel(){const[a,b]=calRange();
   if(CAL.v==='y')return String(a.getFullYear());
   return 'Tutte le uscite';}
 const yearCache={};let attAll=null,attRange=[];
+// 23/12: mondi inventati di Zwift (Watopia, Makuri, France, Crit City): attività virtuali con le coordinate nel Pacifico, fra Salomone e Nuova Caledonia
+const finta=x=>{const p=x.start||x.poly&&x.poly[0];return!!(x.virt&&p&&p[0]>-23&&p[0]<-9.5&&p[1]>165&&p[1]<168.5);};
+let senzaFinte=ls.get('cicloapp.senzaFinte',false)===true;const vedi=L=>senzaFinte?L.filter(x=>!finta(x)):L;
 async function getYear(y){if(yearCache[y])return yearCache[y];
   const q='&after='+Math.floor(new Date(y,0,1).getTime()/1000)+'&before='+Math.floor(new Date(y+1,0,1).getTime()/1000);const out=[];
   for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite del ${y} da Strava… (pagina ${p})`;
@@ -732,8 +737,8 @@ function drawCal(){const box=$('calBox'),nav=$('calNav');
   document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));
   drawSel();nav.style.display=CAL.v==='all'?'none':'';
   if(tab!=='att'||CAL.v==='all'||!CicloStrava.stato()){box.hidden=true;return;}
-  box.hidden=false;const g=$('calGrid'),by={};
-  for(const x of attRange){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
+  box.hidden=false;const g=$('calGrid'),by={},AR=vedi(attRange);
+  for(const x of AR){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
   const km=L=>L.reduce((t,x)=>t+(x.dist||0),0)/1000,oggi=dk(new Date());let h='';
   // nome breve: tolgo «gg/mm/aaaa LUOGO :» all'inizio (la data la dà già la casella)
   const corto=n=>{let t=String(n||'').replace(/^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*/,'');const i=t.indexOf(':');if(/^\s*\d/.test(String(n))&&i>=0&&i<40)t=t.slice(i+1);
@@ -746,13 +751,13 @@ function drawCal(){const box=$('calBox'),nav=$('calNav');
     else if(L.length)body=`<span class="k">${Math.round(km(L))}<small>km</small></span><span class="nm">${esc(corto(L[0].nome))}${L.length>1?' <b>+'+(L.length-1)+'</b>':''}</span>`;
     return `<button type="button" class="${cls}" ${L.length?`data-day="${k}"`:'tabindex="-1"'} title="${esc(tit)}"><span>${d.getDate()}</span>${body}</button>`;};
   if(CAL.v==='y'){g.className='y';const y=CAL.ref.getFullYear();
-    for(let m=0;m<12;m++){const L=attRange.filter(x=>+dayOf(x).slice(5,7)===m+1);
+    for(let m=0;m<12;m++){const L=AR.filter(x=>+dayOf(x).slice(5,7)===m+1);
       h+=`<button type="button" class="d${L.length?' r':''}" data-month="${m}"><span class="mn">${MESI[m].slice(0,3)}</span><span>${L.length?`<span class="k">${L.length}<small>usc.</small> ${Math.round(km(L)).toLocaleString('it-IT')}<small>km</small></span>`:'—'}</span></button>`;}}
   else{g.className=CAL.v;h=['lun','mar','mer','gio','ven','sab','dom'].map(n=>`<div class="h">${n}</div>`).join('');
     const[a,b]=calRange();let s0=new Date(a);s0.setDate(s0.getDate()-((s0.getDay()+6)%7));let e0=new Date(b);e0.setDate(e0.getDate()+(6-(e0.getDay()+6)%7));
     for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1))h+=cell(new Date(d),CAL.v==='m'&&d.getMonth()!==a.getMonth());}
   g.innerHTML=h;
-  const L=CAL.day?attRange.filter(x=>dayOf(x)===CAL.day):attRange,gain=L.reduce((t,x)=>t+(x.gain||0),0);
+  const L=CAL.day?AR.filter(x=>dayOf(x)===CAL.day):AR,gain=L.reduce((t,x)=>t+(x.gain||0),0);
   $('calTot').innerHTML=L.length?`${CAL.day?'Il '+new Date(CAL.day+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'})+': ':''}<b>${L.length}</b> uscit${L.length>1?'e':'a'} · <b>${km(L).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> km · <b>${Math.round(gain).toLocaleString('it-IT')}</b> m ↗`:'Nessuna uscita in bici in questo periodo.';
   g.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{CAL.day=CAL.day===b.dataset.day?null:b.dataset.day;cache.att=CAL.day?attRange.filter(x=>dayOf(x)===CAL.day):attRange;render();});
   g.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{CAL.v='m';CAL.ref=new Date(CAL.ref.getFullYear(),+b.dataset.month,1);CAL.day=null;calSave();cache.att=null;load();});}
@@ -816,8 +821,8 @@ function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const bad
   <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
 
 function render(err){
-  $('n-arc').textContent=archivio().length||'';$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
-  if(tab==='mie')return renderMie();$('n-att').textContent=cache.att?cache.att.length:'';$('n-per').textContent=cache.per?cache.per.length:'';
+  $('n-arc').textContent=archivio().length||'';$('finteBtn').hidden=tab!=='att'||!CicloStrava.stato();$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
+  if(tab==='mie')return renderMie();$('n-att').textContent=cache.att?vedi(cache.att).length:'';$('finteBtn').setAttribute('aria-pressed',String(senzaFinte));$('n-per').textContent=cache.per?cache.per.length:'';
   const list=$('list');
   if(tab!=='arc'&&tab!=='sal'&&!CicloStrava.stato()){$('stTxt').textContent='';$('stCnt').textContent='';list.innerHTML=`<div class="empty"><div>Accedi a <b>Strava</b> per vedere ${tab==='att'?'le tue uscite':'i tuoi percorsi salvati'}.</div><button type="button" class="strava-btn" id="emptySt" style="min-height:56px;font-size:22px;padding:8px 24px">${SV} Accedi con Strava</button><div class="note" style="font-size:15px">Oppure scegli una delle <b>Grandi salite</b>, <b>Importa GPX</b> o <b>Demo</b>, qui sopra.</div></div>`;$('emptySt').onclick=()=>connetti();return;}
   if(loading){list.innerHTML='';return;}
@@ -826,14 +831,16 @@ function render(err){
   if(tab==='arc'){all=archivio().map(r=>Object.assign({},r,{poly:r.raw.filter((_,i)=>i%Math.max(1,Math.floor(r.raw.length/200))===0).map(p=>[p[1],p[2]]),start:[r.raw[0][1],r.raw[0][2]]}));}
   else if(tab==='sal')all=salLista();
   else all=cache[tab]||[];
+  let nasc=0;if(tab==='att'){const n=all.length;all=vedi(all);nasc=n-all.length;}
   drawActive();drawCal();let L=applyFilters(all);if(tab==='sal'){salChips(L);if(SAL.naz&&!$('fNome').value.trim())L=L.filter(x=>x.naz===SAL.naz);if($('fOrd').value!=='data')L=sortL(L);}else L=sortL(L);
   $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':tab==='sal'?'Scegli la salita e pedala: la traccia è già pronta':'';
   if(tab==='arc')arcInfo();
   $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
+  if(nasc)$('stCnt').textContent+=` · ${nasc} ${nasc===1?'nascosta':'nascoste'} (Watopia)`;
   if(tab==='sal')$('stCnt').textContent=L.length+(L.length===1?' salita':' salite');
   let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
   if(tab==='sal'&&L.length)h+=`<div class="note arcNote" style="font-size:13px;padding:8px 2px">Strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> (ODbL), calcolate con BRouter. Quote: Terrain Tiles (Mapzen) e climb-routes (ODbL). Quote e pendenze possono scostarsi un po’ da quelle ufficiali.</div>`;
-  if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':'Nessun percorso trovato.'}</div>`;
+  if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':nasc?'In questo periodo ci sono solo uscite nei mondi inventati di Zwift.<button type="button" class="go" onclick="mostraFinte()" style="font-size:20px;min-height:52px">Mostrale</button>':'Nessun percorso trovato.'}</div>`;
   if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con la CICLOAPP sono in <b>Le mie uscite</b>.</div>`;
   if(false){const U=uscite();if(U.length)h+=`<h3 class="sec d">Uscite fatte</h3>`+U.slice().reverse().map(u=>`<div class="ride" role="listitem"><button type="button" class="del" data-delu="${esc(u.data)}" title="Elimina questa uscita" aria-label="Elimina l’uscita del ${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}">🗑</button><div class="w">${Math.round(u.wmed||0)} W<div class="note" style="font-style:normal;font-family:inherit;font-weight:600">media</div></div><div><div class="t" style="font-weight:800;font-size:17px">${esc(u.nome)}</div><div class="note" style="font-size:14px">${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}${u.strava?' · <span class="badge s">su Strava</span>':''}</div><div class="k" style="display:flex;gap:16px;font:italic 800 26px/1.1 var(--display)"><span>${it(u.dist/1000,1)}<small style="font-size:14px;color:var(--mut)"> km</small></span><span>${fmtDur(u.dur)}</span><span>${it(u.kmh||0)}<small style="font-size:14px;color:var(--mut)"> km/h</small></span></div></div></div>`).join('');}
   list.innerHTML=h;
@@ -867,6 +874,8 @@ document.querySelectorAll('#quick .chip').forEach(c=>c.addEventListener('click',
 $('calPrev').addEventListener('click',()=>calMove(-1));$('calNext').addEventListener('click',()=>calMove(1));
 $('calToday').addEventListener('click',()=>{CAL.ref=new Date();CAL.day=null;calSave();cache.att=null;load();});
 ['fNome','fDmin','fDmax','fTmin','fTmax','fGmin','fGmax','fOrd','fRaggio'].forEach(id=>$(id).addEventListener('input',()=>render()));
+function mostraFinte(){senzaFinte=!senzaFinte;ls.set('cicloapp.senzaFinte',senzaFinte);render();}
+$('finteBtn').addEventListener('click',mostraFinte);
 let geoPending=false,geoT;
 $('fLuogo').addEventListener('input',()=>{center=null;geoMiss=false;geoPending=true;clearTimeout(geoT);geoT=setTimeout(geo,700);render();});
 let geoName='',geoMiss=false;
