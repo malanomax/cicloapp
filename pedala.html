@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-2030';
+var CICLOAPP_BUILD='2026-12-23-2345';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -108,6 +108,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 .lg{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;margin-right:8px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
 .lg svg{width:15px;height:15px;fill:#fff}.lg.st{background:#fc4c02}
 </style>
+<style>/* 23/12/2026: logo RULLIN (prova, misura piccola) */#top img.rl{display:block;width:auto!important;height:30px!important;margin-bottom:3px}#intro h1 img.rl{display:block;width:min(27vw,360px);height:auto;margin:0 0 0 -4px}#intro h1 .rs{display:block;font:600 14px/1.2 Muli,sans-serif;font-style:normal;letter-spacing:4px;color:#aab3b1;margin-top:6px;text-transform:uppercase}@media(max-width:700px){#intro h1 img.rl{width:min(70vw,300px)}#top img.rl{height:24px!important}}</style>
 </head>
 <body>
 <style>
@@ -153,8 +154,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   <div id="tag" class="ov"><div class="l"><span id="tagN" class="d">MAX</span><span class="k d"><span id="tagK">2,5</span><small>W/KG</small></span></div><div class="b"><div id="tagBar"></div></div><div id="tagW" class="wk" hidden><div id="tagWw" class="wr"></div><div id="tagWc" class="wr"></div><div class="wb"><span id="tagWb"></span><span id="tagWt"></span></div><div class="wp"><div id="tagWP"></div></div></div></div>
 
   <header id="top" class="ov">
-    <img src="immagini/logo_malanomax.png" alt="MALANOMAX">
-    <div><h1 class="d"><b>MALANOMAX</b> | CICLOAPP</h1><div class="r" id="rideInfo">Carignano gravel · primi 288 m</div></div>
+    <div><img class="rl" src="immagini/rullin-logo.svg" alt="RULLIN"><div class="r" id="rideInfo">Carignano gravel · primi 288 m</div></div>
     <div class="sp"></div>
     <div id="ctl">
       <button id="ergBtn" class="erg" aria-pressed="false" title="ERG: il rullo tiene i watt. Con l’allenamento di Intervals, al posto dell’altimetria c’è il workout">ERG</button>

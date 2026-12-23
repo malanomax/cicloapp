@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-19-2030';
+var CICLOAPP_BUILD='2026-12-23-2345';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -367,6 +367,7 @@ html.cc-chiuso #iSal,#n-sal,#finteBtn[hidden]{display:none!important}
 #intro .acts #iSal{background:rgba(10,12,12,.72);border:2px solid var(--primario);color:#fff}
 @media(max-width:820px){#nazBox{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 </style>
+<style>/* 23/12/2026: logo RULLIN (prova, misura piccola) */#top img.rl{display:block;width:auto!important;height:30px!important;margin-bottom:3px}#intro h1 img.rl{display:block;width:min(27vw,360px);height:auto;margin:0 0 0 -4px}#intro h1 .rs{display:block;font:600 14px/1.2 Muli,sans-serif;font-style:normal;letter-spacing:4px;color:#aab3b1;margin-top:6px;text-transform:uppercase}@media(max-width:700px){#intro h1 img.rl{width:min(70vw,300px)}#top img.rl{height:24px!important}}</style>
 </head>
 <body>
 <section id="intro" aria-label="Schermata iniziale">
@@ -374,7 +375,7 @@ html.cc-chiuso #iSal,#n-sal,#finteBtn[hidden]{display:none!important}
   <div class="sh1"></div><div class="sh2"></div>
   <div class="in">
     <div class="brand"><img src="immagini/logo_malanomax.png" alt="MALANOMAX"><div><small>Coach · Bikefitting</small><span class="d" style="font-size:20px;letter-spacing:2px">MALANOMAX.IT</span></div></div>
-    <h1 class="d">MALANOMAX<b>CicloAPP</b></h1>
+    <h1 class="d"><img class="rl" src="immagini/rullin-logo.svg" alt="RULLIN"><span class="rs">Indoor cycling app</span></h1>
     <p class="claim">Le tue strade, sui rulli. Scegli un’uscita o un percorso da Strava, pedala come preferisci e salva l’allenamento.</p>
     <div class="modi">
       <div><span class="ic">📷</span><b>Foto</b><small>le foto vere della strada</small></div>
@@ -385,11 +386,10 @@ html.cc-chiuso #iSal,#n-sal,#finteBtn[hidden]{display:none!important}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b>MALANOMAX<span>|</span>CICLOAPP</b> · versione 1.0.0 · 23 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b>RULLIN</b> · versione 1.0.0 · 23 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
-  <img src="immagini/logo_malanomax.png" alt="MALANOMAX" title="Torna alla schermata iniziale">
-  <div><h1 class="d"><b>MALANOMAX</b> | CICLOAPP</h1><div class="r">Scegli il percorso</div></div>
+  <div><img class="rl" src="immagini/rullin-logo.svg" alt="RULLIN" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
   <div class="sp"></div>
   <button type="button" id="who" aria-expanded="false" aria-controls="athPop"></button>
 </header>
