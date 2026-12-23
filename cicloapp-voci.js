@@ -114,9 +114,9 @@
   const metri = m => m < 1000 ? Math.round(m / 10) * 10 + ' metri' : vir(m / 1000) === '1' ? '1 chilometro' : vir(m / 1000) + ' chilometri';
   const orario = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, a = []; if (h) a.push(h === 1 ? '1 ora' : h + ' ore'); if (m) a.push(m === 1 ? '1 minuto' : m + ' minuti'); if (s) a.push(s === 1 ? '1 secondo' : s + ' secondi'); return a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0] || ''; };
   const pulito = n => String(n || '').replace(/CICLOAPP/g, '').replace(/[^\p{L}\p{N}\s'’.,()/-]/gu, ' ').replace(/[()/]| - |_/g, ' ').replace(/\s+/g, ' ').trim();
-  // solo i segmenti (Max 23/12: sulle salite i telecronisti dicono già lunghezza e pendenza); se salita e segmento partono insieme non le ripete
+  // solo i segmenti (Max 23/12: sulle salite i telecronisti dicono già lunghezza e pendenza); se salita e segmento partono insieme e sono lunghi uguali (±20%) non le ripete
   function scheda(g) {
-    const x = g.se.q, avg = +x.avg || 0, max = +x.max || 0, detto = !!g.sa; let t = 'Segmento: ' + (pulito(x.nome) || 'senza nome') + '. ' + (detto ? '' : metri(g.se.len) + '. ');
+    const x = g.se.q, avg = +x.avg || 0, max = +x.max || 0, detto = !!g.sa && Math.abs(g.sa.len - g.se.len) <= 0.2 * g.sa.len; let t = 'Segmento: ' + (pulito(x.nome) || 'senza nome') + '. ' + (detto ? '' : metri(g.se.len) + '. ');
     if (avg >= 1) t += (detto ? (max > avg ? 'Pendenza massima ' + vir(max) + ' per cento. ' : '') : 'Pendenza media ' + vir(avg) + ' per cento' + (max > avg ? ', massima ' + vir(max) : '') + '. ') + Math.round(x.gain || g.se.len * avg / 100) + ' metri di dislivello. ';
     else t += avg <= -1 ? 'In discesa, media ' + vir(avg) + ' per cento. ' : 'Quasi tutto in pianura. ';
     if (x.pr) t += 'Il tuo record è ' + orario(x.pr) + '.';
@@ -125,18 +125,19 @@
 
   // ---------- eventi del percorso ----------
   let INI = null, FIN = null;
-  function gruppi(a, k) { const o = a.slice().sort((p, q) => p[k] - q[k]), out = []; while (o.length) { const g = [o.shift()]; while (o.length && o[0][k] - g[0][k] <= 60) g.push(o.shift()); out.push({ x: g[0][k], sa: g.find(e => e.sal), se: g.find(e => !e.sal), fatto: false }); } return out; }
+  // salita e segmento che partono entro `misti` metri = un annuncio solo; due dello stesso tipo si uniscono entro 60 m
+  function gruppi(a, k, misti) { const o = a.slice().sort((p, q) => p[k] - q[k]), out = []; while (o.length) { const g = [o.shift()]; while (o.length && o[0][k] - g[0][k] <= (g.some(e => e.sal === o[0].sal) ? 60 : misti)) g.push(o.shift()); out.push({ x: g[0][k], sa: g.find(e => e.sal), se: g.find(e => !e.sal), fatto: false }); } return out; }
   function prepara() {
     const { CLIMBS, SEGS, LEN } = S;
     const E = CLIMBS.map(c => ({ sal: true, da: c.a, a: c.b, len: c.len, avg: c.avg, c })).concat(SEGS.map(q => ({ sal: false, da: q.da, a: q.a, len: q.a - q.da, q })));
-    INI = gruppi(E, 'da'); FIN = gruppi(E.filter(e => e.len >= 400), 'a').filter(g => g.x < LEN - 150);
+    INI = gruppi(E, 'da', 200); FIN = gruppi(E.filter(e => e.len >= 400), 'a', 60).filter(g => g.x < LEN - 150);
   }
   let pd = null, pt = 0, prun = false, partito = false, ultimi = false, nseg = 0, kp = 0, pend = 0;
   function percorso(d, t, run, vv, wk) {
     const { LEN, SEGS, segRes } = S;
     if (!INI) prepara();
     if (pd == null || d < pd - 5 || t < pt - 1) { // inizio o ritorno indietro
-      INI.forEach(g => { g.fatto = g.x <= d; g.detta = g.x < d - 5; }); kp = Math.floor(S.rideDist / 5000); pend = 0; FIN.forEach(g => { g.fatto = g.x <= d; g.cima = g.x <= d; }); if (LEN - d > 100) ultimi = false; if (t < 1) partito = false; nseg = segRes.length;
+      INI.forEach(g => { g.fatto = g.x <= d; g.detta = (g.se ? g.se.da : g.x) < d - 5; }); kp = Math.floor(S.rideDist / 5000); pend = 0; FIN.forEach(g => { g.fatto = g.x <= d; g.cima = g.x <= d; }); if (LEN - d > 100) ultimi = false; if (t < 1) partito = false; nseg = segRes.length;
     }
     if (d - pd > 60) FIN.forEach(g => { if (g.x <= d) g.fatto = g.cima = true; });
     if (O.percorso) {
@@ -150,7 +151,7 @@
           else di('segmento', 'inizio', [F('segm' + q), C('segm', 0.5)]);
         }
         for (const g of INI) {
-          const r = d - g.x; if (g.detta || r < 25) continue; g.detta = true; const e = g.se;
+          const e = g.se, r = d - (e ? e.da : g.x); if (g.detta || r < 25) continue; g.detta = true;
           if (O.scheda && e && r < 200 && e.len >= 300 && e.a - d > 200) di('scheda', '', [], 15000, scheda(g));
         }
         for (const g of FIN) {
