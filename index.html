@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-2345';
+var CICLOAPP_BUILD='2026-12-23-2355';
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
@@ -1078,12 +1078,12 @@ function drawIntro(busy){
     $('iBox').innerHTML=`<div id="ath">${foto?`<img src="${esc(foto)}" alt="">`:''}<div><div class="nm">Ciao ${nome}</div>
       <div class="vals"><div><b>${fmtKg(+$('kg').value)}</b><span>kg</span></div><div><b>${esc($('ftp').value)}</b><span>FTP W</span></div><div><b>${it((+$('ftp').value)/(+$('kg').value||80),2)}</b><span>W/kg</span></div>${pf&&pf.hrMax?`<div><b style="color:#ff6b6b">${pf.hrMax}</b><span>FC max bpm</span></div>`:''}</div>
       <div class="hz">${hrLine(pf)}</div></div></div>
-      <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="ghost" id="iSal">⛰ Grandi salite</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
-    $('iGo').onclick=closeIntro;$('iSal').onclick=apriSalite;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
+      <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
+    $('iGo').onclick=closeIntro;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
   }else{
-    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="ghost" id="iSal">⛰ Grandi salite</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
+    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
     $('iSt').onclick=async()=>{drawIntro(true);try{await CicloStrava.collega(t=>{$('iMsg').textContent=t;});$('iMsg').textContent='';await leggiProfilo();load();}catch(e){drawIntro();$('iMsg').textContent='Non riuscito: '+e.message;}};
-    $('iSal').onclick=apriSalite;$('iNo').onclick=closeIntro;}}
+    $('iNo').onclick=closeIntro;}}
 function closeIntro(){$('intro').classList.add('out');setTimeout(()=>{try{$('iVid').pause()}catch(e){}},600);}
 function openIntro(){$('intro').classList.remove('out');try{$('iVid').play()}catch(e){}drawIntro();}
 $('top').querySelector('img').addEventListener('click',openIntro);
