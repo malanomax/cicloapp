@@ -109,17 +109,17 @@
   const kTempo = s => 't' + Math.round(s);
   const F = f => scegli(f + '_f'), C = (f, p) => O.commento && caso(p) ? scegli(f + '_a') : null;
 
-  // ---------- scheda di salita e segmento, detta poco dopo l'inizio ----------
+  // ---------- scheda del segmento, detta poco dopo l'inizio ----------
   const vir = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '');
   const metri = m => m < 1000 ? Math.round(m / 10) * 10 + ' metri' : vir(m / 1000) === '1' ? '1 chilometro' : vir(m / 1000) + ' chilometri';
   const orario = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, a = []; if (h) a.push(h === 1 ? '1 ora' : h + ' ore'); if (m) a.push(m === 1 ? '1 minuto' : m + ' minuti'); if (s) a.push(s === 1 ? '1 secondo' : s + ' secondi'); return a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0] || ''; };
   const pulito = n => String(n || '').replace(/CICLOAPP/g, '').replace(/[^\p{L}\p{N}\s'’.,()/-]/gu, ' ').replace(/[()/]| - |_/g, ' ').replace(/\s+/g, ' ').trim();
+  // solo i segmenti (Max 23/12: sulle salite i telecronisti dicono già lunghezza e pendenza); se salita e segmento partono insieme non le ripete
   function scheda(g) {
-    const q = g.se && g.se.q, c = g.sa && g.sa.c, x = q || c, avg = +x.avg || 0, max = +x.max || 0; let t = q ? 'Segmento: ' + (pulito(q.nome) || 'senza nome') + '. ' + metri(g.se.len) + '. ' : 'Salita di ' + metri(c.len) + '. ';
-    if (avg >= 1) t += 'Pendenza media ' + vir(avg) + ' per cento' + (max > avg ? ', massima ' + vir(max) : '') + '. ' + Math.round(x.gain || (q ? g.se.len : c.len) * avg / 100) + ' metri di dislivello. ';
+    const x = g.se.q, avg = +x.avg || 0, max = +x.max || 0, detto = !!g.sa; let t = 'Segmento: ' + (pulito(x.nome) || 'senza nome') + '. ' + (detto ? '' : metri(g.se.len) + '. ');
+    if (avg >= 1) t += (detto ? (max > avg ? 'Pendenza massima ' + vir(max) + ' per cento. ' : '') : 'Pendenza media ' + vir(avg) + ' per cento' + (max > avg ? ', massima ' + vir(max) : '') + '. ') + Math.round(x.gain || g.se.len * avg / 100) + ' metri di dislivello. ';
     else t += avg <= -1 ? 'In discesa, media ' + vir(avg) + ' per cento. ' : 'Quasi tutto in pianura. ';
-    if (!q && c.cat) t += c.cat === 'HC' ? 'Fuori categoria. ' : c.cat.replace('Cat', 'Categoria') + '. ';
-    if (q && q.pr) t += 'Il tuo record è ' + orario(q.pr) + '.';
+    if (x.pr) t += 'Il tuo record è ' + orario(x.pr) + '.';
     return t.trim();
   }
 
@@ -150,8 +150,8 @@
           else di('segmento', 'inizio', [F('segm' + q), C('segm', 0.5)]);
         }
         for (const g of INI) {
-          const r = d - g.x; if (g.detta || r < 25) continue; g.detta = true; const e = g.se || g.sa;
-          if (O.scheda && r < 200 && e.len >= 300 && e.a - d > 200) di('scheda', '', [], 15000, scheda(g));
+          const r = d - g.x; if (g.detta || r < 25) continue; g.detta = true; const e = g.se;
+          if (O.scheda && e && r < 200 && e.len >= 300 && e.a - d > 200) di('scheda', '', [], 15000, scheda(g));
         }
         for (const g of FIN) {
           const r = g.x - d;
@@ -218,7 +218,7 @@
     const d = document.createElement('div'); d.className = 'mbox'; d.id = 'mVoci';
     d.innerHTML = '<b class="d">🎙 Avvisi vocali</b><div class="seg" id="vxModo"><button type="button" data-m="voce">Voce</button><button type="button" data-m="bip">Solo bip</button><button type="button" data-m="muto">Muto</button></div>' +
       '<div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Volume</span><input id="vxVol" type="range" min="0.1" max="1" step="0.05" style="flex:1;accent-color:#f43316" aria-label="Volume degli avvisi"></div>' +
-      [['percorso', 'Percorso: salite, segmenti, arrivo'], ['scheda', 'Descrizione di salite e segmenti'], ['punto', 'Il punto ogni 5 km'], ['erg', 'Allenamento in ERG'], ['commento', 'Commento tecnico'], ['pubblico', 'Pubblico in sottofondo']].map(([k, t]) => '<button type="button" class="sw" data-k="' + k + '" data-t="' + t + '"></button>').join('') + '<button type="button" id="vxProva">▶ Ascolta una prova</button>';
+      [['percorso', 'Percorso: salite, segmenti, arrivo'], ['scheda', 'Descrizione dei segmenti'], ['punto', 'Il punto ogni 5 km'], ['erg', 'Allenamento in ERG'], ['commento', 'Commento tecnico'], ['pubblico', 'Pubblico in sottofondo']].map(([k, t]) => '<button type="button" class="sw" data-k="' + k + '" data-t="' + t + '"></button>').join('') + '<button type="button" id="vxProva">▶ Ascolta una prova</button>';
     n.before(d);
     const ui = () => {
       d.querySelectorAll('#vxModo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === O.modo)); d.querySelector('#vxVol').value = O.vol;
