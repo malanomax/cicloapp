@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-1930';
+var CICLOAPP_BUILD='2026-12-23-1950';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -701,7 +701,7 @@ function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
   while(lzBusy<8&&want.length)lzLoad(want.shift(),small);
 }
 async function searchLong(){
-  const my=++longRun;
+  const my=++longRun;let stima=false;gStim=null;
   saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;gOk=null;gDone=null;longRes=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;$('cv').style.display='block';covTo=0;gVuoto=null;
   const want=$('src').value,tok=$('mlyTok').value.trim(),key=$('gKey').value.trim();
   $('msg').hidden=false;$('msg').textContent='Cerco le foto lungo il percorso ('+fmtD(LEN)+')…';
@@ -732,10 +732,10 @@ async function searchLong(){
     else{try{await startGoogle(key,[[0,LEN]],false,{step:15,cap:900,par:6});}catch(e){log('Google: '+e.message);}
       if(my!==longRun)return;gFill();
       // 19/12/2026: solo Google, percorso lungo: oltre i primi ~13 km i panorami si cercano man mano (4 km davanti), anche dopo uno spostamento sull'altimetria
-      if(mode==='google'){gDone=new Uint8Array(Math.ceil(LEN/100)+1);const fin=gList.length?gList[gList.length-1].s:0;for(let b=0;b*100+100<fin;b++)gDone[b]=1;}}
+      if(mode==='google'){gDone=new Uint8Array(Math.ceil(LEN/100)+1);const fin=gList.length?gList[gList.length-1].s:0;for(let b=0;b*100+100<fin;b++)gDone[b]=1;stima=true;}}
   }else if(!key&&gaps.length)log('Metti una chiave Google per riempire i buchi con Street View');
   if(!photos.length&&mode!=='google')source='Mappa';
-  await covSummary();
+  await covSummary();if(stima)gStima(my).catch(e=>log('Copertura: '+e.message));
   if(mode!=='google')$('srcChip').innerHTML='Fonte: <b>'+esc(source)+(mode==='hybrid'?' + Google nei buchi':'')+'</b>';
 }
 
@@ -815,7 +815,7 @@ async function covSummary(){const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Arra
   covSrc=src;drawCov();const pc=x=>Math.round(x/N*100);let tg='';if(mode==='google'&&gList.length){gBuchi();tg=covGoogle();}
   const txt=tg||`Mapillary ${pc(m)}% · Google ${gEst?'~':''}${pc(g)}% · mappa ${pc(n)}%`;
   log('Copertura foto: '+txt);$('covChip').hidden=false;$('covChip').textContent='Copertura: '+txt;
-  if(!running){$('msg').hidden=false;$('msg').innerHTML=`<b>Copertura foto del percorso</b><br>${txt}<br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: <b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b> · <b style="color:#9aa3a8">mappa</b></span><br>Premi <b>Pedala</b> per partire`;}}
+  if(!running){$('msg').hidden=false;$('msg').innerHTML=`<b>Copertura foto del percorso</b><br><span id="covTxt">${txt}</span><br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: ${tg?'<b style="color:#3f8cff">Google</b> · <b style="color:#a9d0ff">Google stimato</b>':'<b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b>'} · <b style="color:#9aa3a8">mappa</b></span><br>Premi <b>Pedala</b> per partire`;}}
 let covLT=0;
 function covLive(res,CHL,busy){const now=performance.now();if(busy&&now-covLT<700)return;covLT=now;
   const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Array(N);for(const[a,b]of gaps)for(let d=Math.max(0,a);d<=Math.min(LEN,b);d++)gm[d]=1;
@@ -823,7 +823,7 @@ function covLive(res,CHL,busy){const now=performance.now();if(busy&&now-covLT<70
   covSrc=src;drawCov();
   if(busy){const k=res.filter(Boolean).length;$('covChip').hidden=false;$('covChip').textContent=`Copertura: ricerca ${Math.round(k/CHL.length*100)}%…`;}}
 function drawCov(){const svg=document.getElementById('elev');if(!covSrc||!svg||!svg._x)return;const o=svg.querySelector('#covG');if(o)o.remove();
-  const vb=(svg.getAttribute('viewBox')||'0 0 800 90').split(' ').map(Number),W=vb[2],H=vb[3],col=['rgba(255,255,255,.18)','#3ccf6b','#3f8cff','#9aa3a8'];let out='',st=0;
+  const vb=(svg.getAttribute('viewBox')||'0 0 800 90').split(' ').map(Number),W=vb[2],H=vb[3],col=['rgba(255,255,255,.18)','#3ccf6b','#3f8cff','#9aa3a8','#a9d0ff'];let out='',st=0;
   for(let d=1;d<=LEN+1;d++){if(d===LEN+1||covSrc[d]!==covSrc[st]){out+=`<rect x="${(st/LEN*W).toFixed(1)}" y="${H-9}" width="${Math.max(.6,(d-st)/LEN*W).toFixed(1)}" height="8" fill="${col[covSrc[st]]}"/>`;st=d;}}
   svg.insertAdjacentHTML('beforeend',`<g id="covG">${out}</g>`);}
 function gFill(){gOk=gOk||new Uint8Array(LEN+1);for(const g of gList)for(let d=Math.max(0,Math.floor(g.s-10));d<=Math.min(LEN,g.s+30);d++)gOk[d]=1;}
@@ -837,10 +837,26 @@ function gBuchi(){if(mode!=='google'||!gList.length)return;const w=new Float32Ar
   const u=gList[gList.length-1].s;if(LEN-u>100)buco(u+30,LEN);
   gVuoto=w;covGoogle();}
 const gPeso=d=>gVuoto?gVuoto[Math.max(0,Math.min(LEN,Math.round(d)))]:1;
-/* striscia sotto l'altimetria vera anche con solo Google: blu = foto, grigio = mappa, chiaro = non ancora cercato */
-function covGoogle(){const N=LEN+1,src=new Uint8Array(N);let g=0,n=0;for(let d=0;d<N;d++){if(gDone&&!gDone[Math.floor(d/100)])continue;if(gVuoto[d]>0.5){src[d]=2;g++;}else{src[d]=3;n++;}}
-  covSrc=src;drawCov();const c=g+n||1,pg=n?Math.min(99,Math.round(g/c*100)):100,t=`Google ${pg}% · mappa ${100-pg}%`+(c<N*0.98?` (cercati ${Math.round(c/100)/10} km su ${Math.round(LEN/100)/10})`:'');
-  $('covChip').hidden=false;$('covChip').textContent='Copertura: '+t;return t;}
+/* striscia sotto l'altimetria con solo Google: blu = foto trovate, azzurro = stimate, grigio = mappa, scuro = non ancora controllato */
+function covGoogle(){const N=LEN+1,src=new Uint8Array(N);let g=0,n=0,st=0;for(let d=0;d<N;d++){
+    if(gDone&&!gDone[Math.floor(d/100)]){const e=gStim?gStim[Math.min(gStim.length-1,Math.floor(d/250))]:0;if(!e)continue;st++;if(e===1){src[d]=4;g++;}else{src[d]=3;n++;}continue;}
+    if(gVuoto[d]>0.5){src[d]=2;g++;}else{src[d]=3;n++;}}
+  covSrc=src;drawCov();const c=g+n||1,pg=n?Math.min(99,Math.round(g/c*100)):100,q=st?'~':'',t=`Google ${q}${pg}% · mappa ${q}${100-pg}%`+(c<N*0.98?` (controllati ${Math.round(c/1000)} km su ${Math.round(LEN/1000)})`:'');
+  $('covChip').hidden=false;$('covChip').textContent='Copertura: '+t;const ct=document.getElementById('covTxt');if(ct)ct.textContent=t;return t;}
+/* 23/12/2026 (Max: «servirebbe saperlo già prima»): stima della copertura Google su tutto il giro, un punto ogni 250 m, in sottofondo.
+   Le foto davanti alla bici hanno la precedenza; pedalando va piano. Risultato salvato sul PC (cicloapp.gcov, ultimi 40 giri, 60 giorni). */
+let gStim=null;
+async function gStima(my){
+  const n=Math.ceil(LEN/250),st=new Uint8Array(n),gm=864e5,ora=Date.now();let M={};try{M=JSON.parse(localStorage.getItem('cicloapp.gcov')||'{}')||{};}catch(e){M={};}
+  const old=AKEY&&M[AKEY];if(old&&old.n===n&&ora-old.t<60*gm&&typeof old.c==='string')for(let k=0;k<n;k++)st[k]=+old.c[k]||0;
+  gStim=st;const vivo=()=>my===longRun&&mode==='google',pausa=ms=>new Promise(r=>setTimeout(r,ms)),fatto=k=>!!gDone&&!!gDone[Math.min(gDone.length-1,Math.floor((k*250+125)/100))];
+  if(vivo())covGoogle();const todo=[];for(let k=0;k<n;k++)if(!st[k]&&!fatto(k))todo.push(k);if(!todo.length)return;
+  await pausa(1200);const sv=gSv||(gSv=new google.maps.StreetViewService());let err=0,u=0;
+  const one=async k=>{const q=at(Math.min(LEN,k*250+125));try{await sv.getPanorama({location:{lat:q.lat,lng:q.lon},radius:25,source:google.maps.StreetViewSource.OUTDOOR});st[k]=1;}catch(e){if(e&&e.code==='ZERO_RESULTS')st[k]=2;else err++;}};
+  while(todo.length&&vivo()&&err<20){if(gBusy){await pausa(250);continue;}
+    await Promise.all(todo.splice(0,running?2:6).map(one));if(!vivo())return;if(performance.now()-u>500){u=performance.now();covGoogle();}if(running)await pausa(500);}
+  if(!vivo())return;covGoogle();log('Copertura Google stimata su tutto il giro'+(err?` (${err} punti senza risposta)`:''));
+  if(AKEY)try{M[AKEY]={n,t:ora,c:Array.from(st).join('')};const ks=Object.keys(M).sort((x,y)=>M[y].t-M[x].t);ks.slice(40).forEach(x=>delete M[x]);localStorage.setItem('cicloapp.gcov',JSON.stringify(M));}catch(e){}}
 function gapIn(A,B){for(let d=Math.max(0,Math.floor(A));d<=Math.min(LEN,B);d+=5)if(gapW[d]>0.5)return true;return false;}
 // Percorsi lunghi: cerco i panorami Google solo nei buchi dei prossimi 4 km, a blocchi di 100 m, e vado avanti mentre si pedala
 let gWaitMsg=false;
