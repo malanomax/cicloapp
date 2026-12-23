@@ -353,6 +353,18 @@ button.go:hover,.strava-btn:hover{animation:none}
 #athPop button.ghost{background-color:#272d2d}
 #athPop button:not(.esci):hover,#who:hover{filter:brightness(1.12)}
 #athPop button:not(.esci):active,#who:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.4),inset 0 2px 4px rgba(0,0,0,.35)}
+/* 23/12: Grandi salite */
+.tab{white-space:nowrap;flex:none}
+@media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
+#n-sal{display:none}
+#filters.sal #fNome{flex:1 1 380px;max-width:620px}
+.pf{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:36%!important;z-index:1;pointer-events:none}#list.rows .pf{display:none}
+#nazBox{flex:none;display:flex;gap:8px;flex-wrap:wrap}#nazBox[hidden],#fLuogo[hidden]{display:none!important}
+#nazBox .chip small{font:700 13px Muli,sans-serif;color:var(--mut);margin-left:3px}#nazBox .chip[aria-pressed=true] small{color:#fff}
+.badge.sa{background:#f43316;color:#fff}
+#list h3.naz{grid-column:1/-1;margin:14px 2px 0;font-size:26px;color:#fff;border-left:5px solid var(--primario);padding-left:10px}#list h3.naz:first-child{margin-top:0}
+#intro .acts #iSal{background:rgba(10,12,12,.72);border:2px solid var(--primario);color:#fff}
+@media(max-width:820px){#nazBox{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 </style>
 </head>
 <body>
@@ -372,7 +384,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b>MALANOMAX<span>|</span>CICLOAPP</b> · versione 1.0.0 · 18 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b>MALANOMAX<span>|</span>CICLOAPP</b> · versione 1.0.0 · 23 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <img src="immagini/logo_malanomax.png" alt="MALANOMAX" title="Torna alla schermata iniziale">
@@ -397,6 +409,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div role="tablist" aria-label="Origine dei percorsi" style="display:flex;gap:4px">
         <button class="tab d" role="tab" id="t-att" aria-selected="true" data-tab="att">Uscite Strava<span class="n" id="n-att"></span></button>
         <button class="tab d" role="tab" id="t-per" aria-selected="false" data-tab="per">Percorsi Strava<span class="n" id="n-per"></span></button>
+        <button class="tab d" role="tab" id="t-sal" aria-selected="false" data-tab="sal">Grandi salite<span class="n" id="n-sal"></span></button>
         <button class="tab d" role="tab" id="t-arc" aria-selected="false" data-tab="arc">Archivio<span class="n" id="n-arc"></span></button>
         <button class="tab d" role="tab" id="t-mie" aria-selected="false" data-tab="mie">Le mie uscite<span class="n" id="n-mie"></span></button>
       </div>
@@ -418,6 +431,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <select id="fRaggio" aria-label="Raggio"><option value="10">entro 10 km</option><option value="25" selected>entro 25 km</option><option value="50">entro 50 km</option><option value="100">entro 100 km</option></select>
       <button type="button" class="ghost" id="moreBtn" aria-expanded="false" aria-controls="more">Altri filtri ▾</button>
     </form>
+    <div id="nazBox" class="chips" role="group" aria-label="Nazione" hidden></div>
     <div id="calBox" class="carbon" hidden><div id="calGrid"></div><div id="calTot"></div></div>
     <div id="more" class="carbon" hidden>
       <label class="s" id="dateBox1">Dal<input type="date" id="fDa"></label>
@@ -756,6 +770,7 @@ async function load(){
   if(tab==='att'){try{drawSel();document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));$('calNav').style.display=CAL.v==='all'?'none':'';}catch(e){}}
   if(loading){if(tab==='att')reloadAtt=true;return render();}
   if(tab==='arc'||tab==='mie')return render();
+  if(tab==='sal')return salLoad();
   if(!CicloStrava.stato())return render();
   if(cache[tab])return render();
   loading=true;render();
@@ -766,11 +781,12 @@ async function load(){
   if(t0==='att'&&reloadAtt){reloadAtt=false;cache.att=null;return load();}
   render();}
 
+const piano=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'\-]/g,' ');
 function applyFilters(L){
   const dmin=+$('fDmin').value||0,dmax=+$('fDmax').value||Infinity,tmin=(+$('fTmin').value||0)*3600,tmax=(+$('fTmax').value||Infinity)*3600,gmin=+$('fGmin').value||0,gmax=+$('fGmax').value||Infinity;
   const da=null,a=null,rg=+$('fRaggio').value*1000;
-  const nm=$('fNome').value.trim().toLowerCase();
-  return L.filter(x=>{if(nm&&!String(x.nome||'').toLowerCase().includes(nm))return false;const km=x.dist/1000;if(km<dmin||km>dmax)return false;
+  const nm=piano($('fNome').value.trim()).split(/\s+/).filter(Boolean);
+  return L.filter(x=>{if(nm.length){const t=piano((x.nome||'')+(x.cerca?' '+x.cerca:''));if(!nm.every(w=>t.includes(w)))return false;}const km=x.dist/1000;if(km<dmin||km>dmax)return false;
     if(x.dur&&(x.dur<tmin||x.dur>tmax))return false;if(!x.dur&&(tmin>0||tmax<Infinity))return false;
     if((x.gain||0)<gmin||(x.gain||0)>gmax)return false;
     if(center){const p=x.start||x.poly&&x.poly[0];if(!p)return false;
@@ -794,26 +810,29 @@ function preview(poly,badge){if(!poly||poly.length<2)return`<div class="pv"><spa
   const st=Math.max(1,Math.floor(poly.length/150));const pts=poly.filter((_,i)=>i%st===0||i===poly.length-1).map(([la,lo])=>(lon2x(lo,z)-x0).toFixed(1)+','+(lat2y(la,z)-y0).toFixed(1));
   const f=pts[0].split(','),l=pts[pts.length-1].split(',');
   return`<div class="pv">${im}<svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true"><rect width="${TW}" height="${TH}" fill="rgba(0,0,0,.2)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><polyline points="${pts.join(' ')}" fill="none" stroke="#f43316" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f[0]}" cy="${f[1]}" r="5" fill="#3ccf6b" stroke="#fff" stroke-width="2"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#111414" stroke="#fff" stroke-width="2"/></svg><span class="tag">${badge}</span></div>`;}
-function cardArc(x){const g=x.fonte==='gpx',t=g?'Elimina dall’archivio':'Togli dall’archivio (resta su Strava)';return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del${g?'':' rm'}" data-del="${esc(x.key)}" title="${t}" aria-label="${t}: ${esc(x.nome||'percorso')}">${g?'🗑':'✕'}</button></div>`;}
-function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const badge=(x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>')+(fo?' <span class="badge f" title="Foto salvate sul PC">⬇ Sul PC</span>':'');
-  return`<button type="button" class="item" role="listitem" data-key="${esc(x.key)}" aria-current="${sel&&sel.key===x.key}">${preview(x.poly,badge)}<div class="b"><div class="t">${esc(x.nome||'Senza nome')}</div><div class="m">${esc(fmtData(x.data))}${x.virt?' · virtuale':''}</div>${fo?`<div class="off">${esc(fotoTxt(fo))}</div>`:''}${(()=>{const t=mieTxt(x.key);return t?`<div class="mie">${esc(t)}</div>`:'';})()}
+function cardArc(x){const g=x.fonte==='gpx',t=g?'Elimina dall’archivio':x.fonte==='sal'?'Togli dall’archivio (resta in Grandi salite)':'Togli dall’archivio (resta su Strava)';return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del${g?'':' rm'}" data-del="${esc(x.key)}" title="${t}" aria-label="${t}: ${esc(x.nome||'percorso')}">${g?'🗑':'✕'}</button></div>`;}
+function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const badge=(x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='sal'?'<span class="badge sa">⛰ '+esc(x.naz&&x.z||'Salita')+'</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>')+(fo?' <span class="badge f" title="Foto salvate sul PC">⬇ Sul PC</span>':'');
+  return`<button type="button" class="item" role="listitem" data-key="${esc(x.key)}" aria-current="${sel&&sel.key===x.key}">${x.fonte==='sal'&&x.s?preview(x.poly,badge).replace(/<\/div>$/,salProf(x.s)+'</div>'):preview(x.poly,badge)}<div class="b"><div class="t">${esc(x.nome||'Senza nome')}</div><div class="m">${x.fonte==='sal'&&x.media?`media ${it(x.media)}% · vetta ${x.quota} m`:esc(fmtData(x.data))}${x.virt?' · virtuale':''}</div>${fo?`<div class="off">${esc(fotoTxt(fo))}</div>`:''}${(()=>{const t=mieTxt(x.key);return t?`<div class="mie">${esc(t)}</div>`:'';})()}
   <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
 
 function render(err){
-  $('n-arc').textContent=archivio().length||'';$('n-mie').textContent=uscite().length||'';
+  $('n-arc').textContent=archivio().length||'';$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
   if(tab==='mie')return renderMie();$('n-att').textContent=cache.att?cache.att.length:'';$('n-per').textContent=cache.per?cache.per.length:'';
   const list=$('list');
-  if(tab!=='arc'&&!CicloStrava.stato()){$('stTxt').textContent='';$('stCnt').textContent='';list.innerHTML=`<div class="empty"><div>Accedi a <b>Strava</b> per vedere ${tab==='att'?'le tue uscite':'i tuoi percorsi salvati'}.</div><button type="button" class="strava-btn" id="emptySt" style="min-height:56px;font-size:22px;padding:8px 24px">${SV} Accedi con Strava</button><div class="note" style="font-size:15px">Oppure <b>Importa GPX</b> o <b>Demo</b>, in alto a destra.</div></div>`;$('emptySt').onclick=()=>connetti();return;}
+  if(tab!=='arc'&&tab!=='sal'&&!CicloStrava.stato()){$('stTxt').textContent='';$('stCnt').textContent='';list.innerHTML=`<div class="empty"><div>Accedi a <b>Strava</b> per vedere ${tab==='att'?'le tue uscite':'i tuoi percorsi salvati'}.</div><button type="button" class="strava-btn" id="emptySt" style="min-height:56px;font-size:22px;padding:8px 24px">${SV} Accedi con Strava</button><div class="note" style="font-size:15px">Oppure scegli una delle <b>Grandi salite</b>, <b>Importa GPX</b> o <b>Demo</b>, qui sopra.</div></div>`;$('emptySt').onclick=()=>connetti();return;}
   if(loading){list.innerHTML='';return;}
   if(err){list.innerHTML=`<div class="empty">Non sono riuscito a leggere Strava: <b>${esc(err)}</b></div>`;return;}
   let all;
   if(tab==='arc'){all=archivio().map(r=>Object.assign({},r,{poly:r.raw.filter((_,i)=>i%Math.max(1,Math.floor(r.raw.length/200))===0).map(p=>[p[1],p[2]]),start:[r.raw[0][1],r.raw[0][2]]}));}
+  else if(tab==='sal')all=salLista();
   else all=cache[tab]||[];
-  drawActive();drawCal();const L=sortL(applyFilters(all));
-  $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':'';
+  drawActive();drawCal();let L=applyFilters(all);if(tab==='sal'){salChips(L);if(SAL.naz&&!$('fNome').value.trim())L=L.filter(x=>x.naz===SAL.naz);if($('fOrd').value!=='data')L=sortL(L);}else L=sortL(L);
+  $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':tab==='sal'?'Scegli la salita e pedala: la traccia è già pronta':'';
   if(tab==='arc')arcInfo();
   $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
-  let h=L.map(x=>tab==='arc'?cardArc(x):card(x)).join('');
+  if(tab==='sal')$('stCnt').textContent=L.length+(L.length===1?' salita':' salite');
+  let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
+  if(tab==='sal'&&L.length)h+=`<div class="note arcNote" style="font-size:13px;padding:8px 2px">Strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> (ODbL), calcolate con BRouter. Quote: Terrain Tiles (Mapzen) e climb-routes (ODbL). Quote e pendenze possono scostarsi un po’ da quelle ufficiali.</div>`;
   if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':'Nessun percorso trovato.'}</div>`;
   if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con la CICLOAPP sono in <b>Le mie uscite</b>.</div>`;
   if(false){const U=uscite();if(U.length)h+=`<h3 class="sec d">Uscite fatte</h3>`+U.slice().reverse().map(u=>`<div class="ride" role="listitem"><button type="button" class="del" data-delu="${esc(u.data)}" title="Elimina questa uscita" aria-label="Elimina l’uscita del ${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}">🗑</button><div class="w">${Math.round(u.wmed||0)} W<div class="note" style="font-style:normal;font-family:inherit;font-weight:600">media</div></div><div><div class="t" style="font-weight:800;font-size:17px">${esc(u.nome)}</div><div class="note" style="font-size:14px">${esc(new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}))}${u.strava?' · <span class="badge s">su Strava</span>':''}</div><div class="k" style="display:flex;gap:16px;font:italic 800 26px/1.1 var(--display)"><span>${it(u.dist/1000,1)}<small style="font-size:14px;color:var(--mut)"> km</small></span><span>${fmtDur(u.dur)}</span><span>${it(u.kmh||0)}<small style="font-size:14px;color:var(--mut)"> km/h</small></span></div></div></div>`).join('');}
@@ -885,6 +904,31 @@ const v_=id=>$(id).value.trim();
 
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{tab=t.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));load();}));
 
+// ---------- Grandi salite (23/12/2026): elenco pronto in cicloapp-salite.js, scaricato solo quando serve ----------
+const SAL={naz:'',L:null,p:null};
+function salLoad(){if(window.SALITE){render();return Promise.resolve();}
+  $('stTxt').innerHTML='<span class="spin"></span> Carico le salite…';$('stCnt').textContent='';$('list').innerHTML='';
+  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-23-1600';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
+  return SAL.p.then(()=>{if(tab==='sal')render();},e=>{if(tab==='sal'){$('stTxt').textContent='';$('list').innerHTML=`<div class="empty">Non riesco a caricare le salite: <b>${esc(e.message)}</b></div>`;}});}
+function salLista(){if(!window.SALITE)return[];$('n-sal').textContent=SALITE.length;
+  if(!SAL.L)SAL.L=SALITE.map(s=>{const poly=decodePoly(s.p);let q=0;for(const d of s.e)q+=d;return{key:'c-'+s.id,fonte:'sal',nome:s.n+' '+s.da,cerca:s.naz+' '+s.z,naz:s.naz,z:s.z,dist:s.l,gain:s.g,dur:0,data:null,quota:s.q,media:(q-s.e[0])/10/s.l*100,poly,start:poly[0],s};});
+  return SAL.L;}
+// traccia completa ogni 10 m: strada codificata + quote ogni s metri
+function salTraccia(s){const P=decodePoly(s.p),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+hav(P[i-1][0],P[i-1][1],P[i][0],P[i][1]));const k=s.l/D[D.length-1];
+  const E=[];let a=0;for(const d of s.e)E.push((a+=d)/10);const n=E.length,q=x=>{const i=Math.min(n-2,Math.floor(x/s.s)),x0=i*s.s,x1=Math.min(s.l,x0+s.s);return E[i]+(E[i+1]-E[i])*Math.min(1,(x-x0)/((x1-x0)||1));};
+  const out=[];let j=0;const m=Math.floor(s.l/10);for(let i=0;i<=m;i++){const d=i*10;while(j<P.length-2&&D[j+1]*k<d)j++;const t=Math.max(0,Math.min(1,(d-D[j]*k)/(((D[j+1]-D[j])*k)||1)));
+    out.push([d,+(P[j][0]+(P[j+1][0]-P[j][0])*t).toFixed(6),+(P[j][1]+(P[j+1][1]-P[j][1])*t).toFixed(6),+q(d).toFixed(1)]);}
+  return out;}
+// profilo in piccolo sulla scheda, colorato con le pendenze (stessi colori dell'altimetria)
+function salProf(s){if(s._pf)return s._pf;const E=[];let a=0;for(const d of s.e)E.push((a+=d)/10);const n=E.length,N=Math.min(40,n-1),lo=Math.min(...E),hi=Math.max(...E),rg=Math.max(30,hi-lo),X=i=>Math.min(s.l,i*s.s);let p='';
+  for(let k=0;k<N;k++){const i=Math.round(k*(n-1)/N),j=Math.round((k+1)*(n-1)/N),g=(E[j]-E[i])/((X(j)-X(i))||1)*100,c=g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b',x0=X(i)/s.l*320,x1=X(j)/s.l*320+.6,y=v=>(56-(v-lo)/rg*46).toFixed(1);
+    p+=`<path d="M${x0.toFixed(1)} 60V${y(E[i])}L${x1.toFixed(1)} ${y(E[j])}V60z" fill="${c}"/>`;}
+  return s._pf=`<svg class="pf" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><g opacity=".9">${p}</g></svg>`;}
+function salChips(L){const b=$('nazBox'),c={};for(const x of salLista())c[x.naz]=(c[x.naz]||0)+1;const tot=salLista().length,cerca=!!$('fNome').value.trim();
+  b.innerHTML=[['','Tutte',tot]].concat(Object.keys(c).map(n=>[n,n,c[n]])).map(([v,t,n])=>`<button type="button" class="chip" data-n="${esc(v)}" aria-pressed="${!cerca&&SAL.naz===v}">${esc(t)} <small>${n}</small></button>`).join('');
+  b.querySelectorAll('.chip').forEach(q=>q.onclick=()=>{SAL.naz=q.dataset.n;if($('fNome').value)$('fNome').value='';render();$('list').scrollTop=0;});}
+function apriSalite(){tab='sal';document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='sal'));load();closeIntro();}
+
 // ---------- GPX ----------
 function parseGPX(txt,fileName){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('file non valido');
   let nodes=[...doc.getElementsByTagName('trkpt')];if(nodes.length<2)nodes=[...doc.getElementsByTagName('rtept')];if(nodes.length<2)throw new Error('nessuna traccia nel file');
@@ -906,6 +950,7 @@ let map=null,mLayer=null,T=null,ST=null;
 function ensureMap(){if(map)return;map=L.map('map',{zoomControl:true,attributionControl:true});
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, OpenStreetMap'}).addTo(map);mLayer=L.layerGroup().addTo(map);}
 async function streams(x){
+  if(x.fonte==='sal'&&!x.raw)return salTraccia(x.s);
   if(x.raw)return x.raw;
   const path=x.fonte==='att'?`/activities/${x.id}/streams?keys=latlng,altitude,distance,time&key_by_type=true`:`/routes/${x.id}/streams`;
   let j=await CicloStrava.api(path);if(Array.isArray(j)){const o={};j.forEach(s=>o[s.type]=s);j=o;}
@@ -914,10 +959,10 @@ async function streams(x){
   if(ti.length===di.length&&di.length>1){const tp=[];let last=-1e9;for(let i=0;i<di.length;i++)if(di[i]-last>=20||i===di.length-1){tp.push([Math.round(di[i]),ti[i]]);last=di[i];}x.tempi=tp;}
   if(ll.length<2)throw new Error('questo percorso non ha la traccia GPS');
   return resample(ll.map((p,i)=>({lat:p[0],lon:p[1],ele:al[i]??0,d:di.length===ll.length?di[i]:null})));}
-async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('delBtn').hidden=!(tab==='arc'&&ax);if(ax)$('delBtn').textContent=ax.fonte==='gpx'?'🗑 Elimina dall’archivio':'✕ Togli dall’archivio (resta su Strava)';}document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
+async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('delBtn').hidden=!(tab==='arc'&&ax);if(ax)$('delBtn').textContent=ax.fonte==='gpx'?'🗑 Elimina dall’archivio':ax.fonte==='sal'?'✕ Togli dall’archivio (resta in Grandi salite)':'✕ Togli dall’archivio (resta su Strava)';}document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
   $('detPh').hidden=true;$('detBody').hidden=false;$('fotoBox').hidden=true;
-  $('dNome').textContent=x.nome||'Senza nome';$('dSub').innerHTML=(x.fonte==='att'?'Uscita Strava':x.fonte==='per'?'Percorso Strava':x.fonte==='gpx'?'File GPX':'Archivio')+(x.data?' · '+esc(fmtData(x.data)):'');
-  $('dDist').textContent=it(x.dist/1000);$('dGain').textContent=Math.round(x.gain||0);$('dTime').textContent=fmtDur(x.dur);$('dMax').textContent='…';
+  $('dNome').textContent=x.nome||'Senza nome';$('dSub').innerHTML=(x.fonte==='att'?'Uscita Strava':x.fonte==='per'?'Percorso Strava':x.fonte==='gpx'?'File GPX':x.fonte==='sal'?'Grandi salite'+(x.z?' · '+esc(x.naz===x.z?x.z:x.naz+' · '+x.z):''):'Archivio')+(x.data?' · '+esc(fmtData(x.data)):'');
+  $('dDist').textContent=it(x.dist/1000);$('dGain').textContent=Math.round(x.gain||0);$('dTime').textContent=x.fonte==='sal'&&x.media?it(x.media)+'%':fmtDur(x.dur);$('dTime').nextElementSibling.textContent=x.fonte==='sal'&&x.media?'media':'durata';$('dMax').textContent='…';
   {const h=[];if(x.hrAvg)h.push(`<b style="color:#ff6b6b">♥ FC media ${x.hrAvg} bpm</b>`);if(x.hrMax)h.push(`max ${x.hrMax} bpm`);if(x.watt)h.push(`potenza media ${x.watt} W`);$('dHr').innerHTML=h.join(' · ');$('dHr').hidden=!h.length;}
   drawMie(x);
   $('goBtn').disabled=true;$('prof').innerHTML='';SEGS=[];$('segBox').hidden=true;$('trInfo').innerHTML='<span class="spin"></span> Carico la traccia completa…';
@@ -1024,12 +1069,12 @@ function drawIntro(busy){
     $('iBox').innerHTML=`<div id="ath">${foto?`<img src="${esc(foto)}" alt="">`:''}<div><div class="nm">Ciao ${nome}</div>
       <div class="vals"><div><b>${fmtKg(+$('kg').value)}</b><span>kg</span></div><div><b>${esc($('ftp').value)}</b><span>FTP W</span></div><div><b>${it((+$('ftp').value)/(+$('kg').value||80),2)}</b><span>W/kg</span></div>${pf&&pf.hrMax?`<div><b style="color:#ff6b6b">${pf.hrMax}</b><span>FC max bpm</span></div>`:''}</div>
       <div class="hz">${hrLine(pf)}</div></div></div>
-      <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
-    $('iGo').onclick=closeIntro;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
+      <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="ghost" id="iSal">⛰ Grandi salite</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
+    $('iGo').onclick=closeIntro;$('iSal').onclick=apriSalite;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
   }else{
-    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
+    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="ghost" id="iSal">⛰ Grandi salite</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
     $('iSt').onclick=async()=>{drawIntro(true);try{await CicloStrava.collega(t=>{$('iMsg').textContent=t;});$('iMsg').textContent='';await leggiProfilo();load();}catch(e){drawIntro();$('iMsg').textContent='Non riuscito: '+e.message;}};
-    $('iNo').onclick=closeIntro;}}
+    $('iSal').onclick=apriSalite;$('iNo').onclick=closeIntro;}}
 function closeIntro(){$('intro').classList.add('out');setTimeout(()=>{try{$('iVid').pause()}catch(e){}},600);}
 function openIntro(){$('intro').classList.remove('out');try{$('iVid').play()}catch(e){}drawIntro();}
 $('top').querySelector('img').addEventListener('click',openIntro);
