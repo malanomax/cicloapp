@@ -123,6 +123,12 @@
     return t.trim();
   }
 
+  // dati di una salita detti dalla voce di Google: alla partenza delle «Grandi salite» (col nome) o quando il percorso comincia già in salita
+  function datiSalita(x, nome) {
+    const max = +x.max || 0;
+    return (nome ? pulito(nome) + '. ' : 'Si parte subito in salita. ') + metri(x.len) + ', pendenza media ' + vir(x.avg) + ' per cento' + (max > x.avg ? ', massima ' + vir(max) : '') + '. ' + Math.round(x.gain) + ' metri di dislivello' + (x.top ? ', cima a ' + Math.round(x.top) + ' metri' : '') + '.';
+  }
+
   // ---------- eventi del percorso ----------
   let INI = null, FIN = null;
   // salita e segmento che partono entro `misti` metri = un annuncio solo; due dello stesso tipo si uniscono entro 60 m
@@ -141,13 +147,15 @@
     }
     if (d - pd > 60) FIN.forEach(g => { if (g.x <= d) g.fatto = g.cima = true; });
     if (O.percorso) {
-      if (run && !partito && d < 40 && t < 6) { partito = true; di('parte', 'parte', [F('parte'), C('parte', 0.5)]); }
+      if (run && !partito && d < 40 && t < 6) { partito = true; di('parte', 'parte', [F('parte'), C('parte', 0.5)]);
+        const su = S.CLIMBS.find(c => c.a <= d + 40), testo = S.grande ? datiSalita(S.grande, S.grande.nome) : su ? datiSalita(su) : ''; if (O.scheda && testo && !wk) di('scheda', '', [], 20000, testo); }
       if (run && !wk) {
         const lead = Math.max(100, 12 * vv);
         for (const g of INI) {
           const r = g.x - d; if (g.fatto || r > lead) continue; g.fatto = true; if (r < 15) continue;
           const q = r > 85 && r < 113 ? '100' : 'poco', s = g.sa;
-          if (s) di(g.se ? 'doppia' : 'salita', 'inizio', [F((g.se ? 'doppia' : 'salita') + q), kLen(s.len), kPct(s.avg), C(s.avg >= 7 ? 'salitadura' : 'salita', 0.5)]);
+          const gia = s && S.grande && O.scheda && s.len >= 0.8 * S.grande.len; // numeri già detti alla partenza
+          if (s) di(g.se ? 'doppia' : 'salita', 'inizio', [F((g.se ? 'doppia' : 'salita') + q), gia ? null : kLen(s.len), gia ? null : kPct(s.avg), C(s.avg >= 7 ? 'salitadura' : 'salita', 0.5)]);
           else di('segmento', 'inizio', [F('segm' + q), C('segm', 0.5)]);
         }
         for (const g of INI) {

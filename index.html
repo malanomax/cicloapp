@@ -981,7 +981,7 @@ async function loadSegs(x,force){SEGS=[];const box=$('segBox');box.hidden=false;
   if(!CicloStrava.stato()){box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Collegati a Strava per vedere i tuoi segmenti preferiti in questo percorso.</span></div>';return;}
   box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note"><span class="spin"></span> Cerco i tuoi segmenti preferiti…</span></div>';
   let list;try{list=await CicloStrava.stellati(force);}catch(e){if(sel!==x)return;box.innerHTML=`<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Non riesco a leggerli: ${esc(e.message)}</span><button type="button" class="rf" id="segRf">↻ Riprova</button></div>`;$('segRf').onclick=()=>loadSegs(x,true);return;}
-  if(sel!==x||!T)return;SEGS=CicloStrava.nelPercorso(T,list);SEGON=new Set(SEGS.map((_,i)=>i));drawSegs();drawTratto();}
+  if(sel!==x||!T)return;SEGS=CicloStrava.nelPercorso(T,list);SEGS.forEach(s=>{const i0=T.findIndex(p=>p[0]>=s.da);let m=0,ok=false;for(let i=i0;i+10<T.length&&T[i+10][0]<=s.a;i++){ok=true;m=Math.max(m,(ST.ele[i+10]-ST.ele[i])/((T[i+10][0]-T[i][0])||1)*100);}s.max=ok?(s.max?Math.min(s.max,m):m):null;if(s.max!=null&&s.max<Math.abs(s.avg||0))s.max=null;});SEGON=new Set(SEGS.map((_,i)=>i));drawSegs();drawTratto();}
 function segsIn(a,b){return SEGS.filter((s,i)=>SEGON.has(i)&&s.da>=a-5&&s.a<=b+5);}
 // segmento con la spunta che parte prima e lo contiene (in pedalata conta solo il primo che parte, come Garmin)
 function segDentro(i){const s=SEGS[i];for(let j=0;j<SEGS.length;j++){if(j===i)continue;const q=SEGS[j];if(q.da<=s.da&&q.a>s.da&&(q.da<s.da||j<i))return q;}return null;}

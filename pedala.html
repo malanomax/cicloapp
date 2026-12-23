@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-1330';
+var CICLOAPP_BUILD='2026-12-23-1520';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -475,7 +475,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
-<script src="cicloapp-voci.js?v=2026-12-23-1330" defer></script>
+<script src="cicloapp-voci.js?v=2026-12-23-1520" defer></script>
 <script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -1923,6 +1923,9 @@ function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recL
 // ---------- Segmenti preferiti (⭐) e salite ----------
 // I segmenti arrivano dalla partenza (PERC.segs, metri dall'inizio del tratto). Le salite le trovo sull'altimetria smussata.
 const SEGS=((PERC&&PERC.segs)||[]).filter(q=>q.a>q.da&&q.da>=0&&q.a<=LEN+5).sort((x,y)=>x.da-y.da);
+// 23/12: la pendenza massima di Strava è un picco istantaneo (spesso errore GPS): uso quella vera su 100 m del percorso, come per le salite
+const max100=(a,b)=>{a=Math.max(0,Math.round(a));b=Math.min(sm.length-1,Math.round(b));if(b-a<100)return null;let m=0;for(let d=a;d+100<=b;d+=10)m=Math.max(m,sm[d+100]-sm[d]);return m;};
+SEGS.forEach(q=>{const m=max100(q.da,q.a);q.max=m==null?null:q.max?Math.min(q.max,m):m;if(q.max!=null&&q.max<Math.abs(q.avg||0))q.max=null;});
 // ---------- Segmenti CICLOAPP (19/12/2026): fatti nell'app, non su Strava. Compaiono su ogni percorso che passa dai due punti.
 // Record per chi pedala, nel suo browser (cicloapp.prc); il primo può venire dal tempo vero dell'uscita Strava da cui nasce il percorso (PERC.tempi).
 const CSEG=[{id:'c-sella',nome:'Passo Sella · CICLOAPP',s:[46.474322,11.776535],e:[46.501832,11.783823]}];
@@ -2217,7 +2220,8 @@ setTimeout(async()=>{
   if(ha()){$('msg').hidden=false;autoSearch();}
   else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale.';}},400);
 // 23/12/2026: stato della pedalata per gli avvisi vocali (cicloapp-voci.js), sola lettura
-window.cicloDati=()=>({dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
+const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1;for(let i=10;i<=n;i+=10){const x=sm[i]-sm[i-10];if(x>0)g+=x;}for(const e of sm)if(e>top)top=e;return{nome:PERC.nome,len:LEN,avg:(sm[n]-sm[0])/LEN*100,max:max100(0,n),gain:g,top};})():null; // Grandi salite: dati detti alla partenza
+window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
 <script>/* avvio: leggo il percorso scelto (IndexedDB), poi faccio partire il programma */
