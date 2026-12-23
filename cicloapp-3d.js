@@ -89,6 +89,7 @@
     const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
     if (base != null && !sea) { const pm = plainAt(Math.floor(x / CH), Math.floor(z / CH)); if (pm != null) { const cap = pm - (bias || 0) - e0 + 1.5; if (base > cap) base = cap + (base - cap) * 0.08; } if (base < seaY() + 0.3) base = seaY() + 0.3; }   // la terra non va mai sotto il mare
     if (sea && base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
+    if (base != null) base = monPad(x, z, base);
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
@@ -1125,7 +1126,7 @@ let gJob = null;
   }
 
   // ---------- monumenti riconoscibili (19/12/2026): fatti a mano, alla quota vera (q = metri s.l.m. del piede) ----------
-  const MON = [{ nome: 'Superga', lat: 45.08087, lon: 7.76799, q: 669, r: 80, lib: 170, vista: 260, fn: () => buildSuperga() },
+  const MON = [{ nome: 'Superga', lat: 45.08087, lon: 7.76799, q: 669, r: 80, lib: 170, vista: 260, pad: { q: 664.5, a: -96, b: 62, c: -44, d: 44, m: 42 }, fn: () => buildSuperga() },
     { nome: 'Mole Antonelliana', lat: 45.06903, lon: 7.69326, q: 240, r: 45, fn: () => buildMole() },
     { nome: 'Sacra di San Michele', lat: 45.09770, lon: 7.34315, q: 955, r: 70, fn: () => buildSacra() }];
   function monInit() { MON.forEach(M => { M.x = X(M.lon); M.z = Z(M.lat); }); }
@@ -1136,8 +1137,15 @@ let gJob = null;
   function monLargo(bx, bz, fx, fz) { let w = 0; for (const M of MON) { if (!M.vista || M.x == null || !M.grp) continue; const dx = M.x - bx, dz = M.z - bz, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1);
       if (d < M.vista && c > 0.6) w = Math.max(w, Math.min(1, (M.vista - d) / 80) * Math.min(1, (c - 0.6) / 0.2)); }
     const t = performance.now(), dt = Math.min(0.1, (t - lgT) / 1000); lgT = t; C3.largo += (w - C3.largo) * Math.min(1, dt * 1.2); if (C3.largo < 0.002 && !w) C3.largo = 0; return C3.largo; }
+  // terreno spianato sotto il monumento e il suo piazzale (rettangolo a..b, c..d attorno al centro, raccordo di m metri)
+  // il piano sta 0,9 m sopra il punto piu' vicino della strada pedalata (entro 170 m), altrimenti alla quota p.q
+  function padY(M) { if (M.py === undefined) { let b = 170 * 170, k = -1; for (let i = 0; i < RX.length; i++) { const q = (RX[i] - M.x) ** 2 + (RZ[i] - M.z) ** 2; if (q < b) { b = q; k = i; } } M.py = k < 0 ? null : RY[k] + 0.9; }
+    return M.py == null ? M.pad.q - (bias || 0) - e0 : M.py; }
+  function monPad(x, z, y) { for (const M of MON) { const p = M.pad; if (!p || M.x == null) continue; const dx = x - M.x, dz = z - M.z, r = Math.hypot(Math.max(p.a - dx, 0, dx - p.b), Math.max(p.c - dz, 0, dz - p.d)); if (r >= p.m) continue;
+      const t = r / p.m, s = t * t * (3 - 2 * t), q = padY(M); return q + (y - q) * s; } return y; }
   function monTick() { MON.forEach(M => { if (M.x == null) return; const d = Math.hypot(M.x - C3.pos.x, M.z - C3.pos.z);
       if (!M.grp && d < 30000) { M.grp = M.fn(); M.grp.position.set(M.x, M.q - (bias || 0) - e0, M.z); sc.add(M.grp); log('3D: monumento ' + M.nome); }
+      if (M.grp && !M.dem && bias != null && M.pad) { M.grp.position.y = padY(M); M.dem = true; }
       if (M.grp && !M.dem && bias != null) { let mn = 1e9; for (const [a, b] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15]]) { const h = demH(LAT(M.z + b), LON(M.x + a)); if (h != null) mn = Math.min(mn, h - bias - e0); }
         M.grp.position.y = mn < 1e8 ? mn - 0.5 : M.q - bias - e0; M.dem = mn < 1e8; } }); }
   const monMat = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() });
@@ -1169,8 +1177,10 @@ let gJob = null;
     for (const z of [-11.6, -8.3, 8.3, 11.6]) add(new T.CylinderGeometry(0.85, 0.95, 14, 14), light, -23.5, 8.6, z);
     add(new T.BoxGeometry(14, 2.2, 28), light, -24, 16.7, 0); add(new T.BoxGeometry(0.4, 8, 4), dark, -17.2, 5.6, 0);
     const sh = new T.Shape(); sh.moveTo(-14.5, 0); sh.lineTo(14.5, 0); sh.lineTo(0, 6.5); sh.closePath(); const pg = new T.ExtrudeGeometry(sh, { depth: 14, bevelEnabled: false }); pg.rotateY(Math.PI / 2); add(pg, light, -31, 17.8, 0);   // frontone
-    add(new T.BoxGeometry(53, 16, 56), stone, -35.5, -8.02, 0); add(new T.BoxGeometry(30, 0.6, 56), gravel, -47, 0.3, 0);                                                       // piazzale davanti
-    for (const s of [-1, 1]) add(new T.BoxGeometry(30, 0.9, 0.6), light, -47, 0.9, s * 28); add(new T.BoxGeometry(0.6, 0.9, 56), light, -62, 0.9, 0);   // muretti
+    add(new T.BoxGeometry(150, 3, 80), gravel, -16, -1.25, 0);   // piazzale piatto tutto attorno alla chiesa, a filo del terreno spianato
+    add(new T.BoxGeometry(56, 0.12, 9), light, -60, 0.3, 0);                                                       // piazzale davanti
+    for (const s of [-1, 1]) { add(new T.BoxGeometry(150, 0.9, 0.6), light, -16, 0.7, s * 39.7); add(new T.BoxGeometry(0.6, 0.9, 32), light, -90.7, 0.7, s * 24);
+      for (let i = 0; i < 4; i++) { add(new T.CylinderGeometry(0.09, 0.12, 5, 8), dark, -84 + i * 16, 2.7, s * 30); add(new T.SphereGeometry(0.32, 10, 8), light, -84 + i * 16, 5.3, s * 30); } }   // muretti
     return G; }
   function buildMole() { const G = new T.Group(), add = monAdd(G);
     const stone = monMat('#d6c7a6'), light = monMat('#ece3cf'), dome = monMat('#8e989e'), rib = monMat('#c9ccc6'), dark = monMat('#3a3632'), gold = monMat('#d4b04a');
