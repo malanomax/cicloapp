@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-1840';
+var CICLOAPP_BUILD='2026-12-23-1930';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -702,7 +702,7 @@ function lazyImgs(){const now=performance.now();if(now-lzT<300)return;lzT=now;
 }
 async function searchLong(){
   const my=++longRun;
-  saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;gOk=null;gDone=null;longRes=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;$('cv').style.display='block';covTo=0;
+  saveKeys();photoLayer.clearLayers();photos=[];rejected=[];gList=[];gPano=null;gOk=null;gDone=null;longRes=null;mode='canvas';$('gsv').style.display='none';$('gsv').style.opacity=1;$('cv').style.display='block';covTo=0;gVuoto=null;
   const want=$('src').value,tok=$('mlyTok').value.trim(),key=$('gKey').value.trim();
   $('msg').hidden=false;$('msg').textContent='Cerco le foto lungo il percorso ('+fmtD(LEN)+')…';
   const CHL=[];for(let a=0;a<LEN;a+=250)CHL.push([a,Math.min(LEN,a+250)]);
@@ -812,8 +812,8 @@ async function covSummary(){const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Arra
   for(const[a,b]of gaps)for(let d=Math.max(0,a);d<=Math.min(LEN,b);d++)gm[d]=1;
   let m=0,g=0,n=0;
   for(let d=0;d<N;d++){let v;if(!photos.length)v=mode==='google'?2:3;else if(!gm[d])v=1;else if((gOk&&gOk[d])||(gEst&&gEst[d]))v=2;else v=3;src[d]=v;if(v===1)m++;else if(v===2)g++;else n++;}
-  covSrc=src;drawCov();const pc=x=>Math.round(x/N*100);
-  const txt=`Mapillary ${pc(m)}% · Google ${gEst?'~':''}${pc(g)}% · mappa ${pc(n)}%`;
+  covSrc=src;drawCov();const pc=x=>Math.round(x/N*100);let tg='';if(mode==='google'&&gList.length){gBuchi();tg=covGoogle();}
+  const txt=tg||`Mapillary ${pc(m)}% · Google ${gEst?'~':''}${pc(g)}% · mappa ${pc(n)}%`;
   log('Copertura foto: '+txt);$('covChip').hidden=false;$('covChip').textContent='Copertura: '+txt;
   if(!running){$('msg').hidden=false;$('msg').innerHTML=`<b>Copertura foto del percorso</b><br>${txt}<br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: <b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b> · <b style="color:#9aa3a8">mappa</b></span><br>Premi <b>Pedala</b> per partire`;}}
 let covLT=0;
@@ -827,6 +827,20 @@ function drawCov(){const svg=document.getElementById('elev');if(!covSrc||!svg||!
   for(let d=1;d<=LEN+1;d++){if(d===LEN+1||covSrc[d]!==covSrc[st]){out+=`<rect x="${(st/LEN*W).toFixed(1)}" y="${H-9}" width="${Math.max(.6,(d-st)/LEN*W).toFixed(1)}" height="8" fill="${col[covSrc[st]]}"/>`;st=d;}}
   svg.insertAdjacentHTML('beforeend',`<g id="covG">${out}</g>`);}
 function gFill(){gOk=gOk||new Uint8Array(LEN+1);for(const g of gList)for(let d=Math.max(0,Math.floor(g.s-10));d<=Math.min(LEN,g.s+30);d++)gOk[d]=1;}
+/* 23/12/2026 buchi di Google (sterrati): se tra due panorami ci sono piu' di 100 m, da 30 m dopo il primo a 10 m prima del secondo
+   si vede il satellite o il 3D. Prima restava ferma l'ultima foto, perche' il panorama dopo il buco era gia' caricato. Solo tratti gia' cercati. */
+let gVuoto=null;
+function gBuchi(){if(mode!=='google'||!gList.length)return;const w=new Float32Array(LEN+1).fill(1),cer=d=>!gDone||!!gDone[Math.floor(d/100)];
+  const buco=(A,B)=>{for(let d=Math.max(0,Math.ceil(A));d<=Math.min(LEN,B);d++)if(cer(d))w[d]=Math.max(0,A<=0?0:1-(d-A)/12,B>=LEN?0:1-(B-d)/12);};
+  if(gList[0].s>60)buco(0,gList[0].s-10);
+  for(let k=1;k<gList.length;k++)if(gList[k].s-gList[k-1].s>100)buco(gList[k-1].s+30,gList[k].s-10);
+  const u=gList[gList.length-1].s;if(LEN-u>100)buco(u+30,LEN);
+  gVuoto=w;covGoogle();}
+const gPeso=d=>gVuoto?gVuoto[Math.max(0,Math.min(LEN,Math.round(d)))]:1;
+/* striscia sotto l'altimetria vera anche con solo Google: blu = foto, grigio = mappa, chiaro = non ancora cercato */
+function covGoogle(){const N=LEN+1,src=new Uint8Array(N);let g=0,n=0;for(let d=0;d<N;d++){if(gDone&&!gDone[Math.floor(d/100)])continue;if(gVuoto[d]>0.5){src[d]=2;g++;}else{src[d]=3;n++;}}
+  covSrc=src;drawCov();const c=g+n||1,pg=n?Math.min(99,Math.round(g/c*100)):100,t=`Google ${pg}% · mappa ${100-pg}%`+(c<N*0.98?` (cercati ${Math.round(c/100)/10} km su ${Math.round(LEN/100)/10})`:'');
+  $('covChip').hidden=false;$('covChip').textContent='Copertura: '+t;return t;}
 function gapIn(A,B){for(let d=Math.max(0,Math.floor(A));d<=Math.min(LEN,B);d+=5)if(gapW[d]>0.5)return true;return false;}
 // Percorsi lunghi: cerco i panorami Google solo nei buchi dei prossimi 4 km, a blocchi di 100 m, e vado avanti mentre si pedala
 let gWaitMsg=false;
@@ -846,6 +860,7 @@ async function gMore(force){
     if(gList.length>n0){gFill();if(!gPano)gShow(true);
       // 19/12/2026: la lista si riordina coi panorami nuovi: rimetto gli indici sui panorami che sto mostrando (prima restava bloccata sulla mappa dopo uno spostamento)
       else{const a=gList.indexOf(fr0),b=gList.indexOf(bk0);if(a>=0)gIdx=a;gBk=b>gIdx?b:Math.min(gIdx+1,gList.length-1);if(gBk>gIdx&&gList[gBk]!==bk0)gSet(1-gFront,gList[gBk].id);}}
+    gBuchi();
   }catch(e){log('Google: '+e.message);}finally{gBusy=false;}}
 async function startGoogle(key,ranges,hybrid,o){
   await loadG(key);o=o||{};gList=[];gSv=null;
@@ -1092,7 +1107,7 @@ function render(){gateSat();
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
    const gSt=gStale(),gFr=mode==='hybrid'&&gPano&&gReady[gFront]&&!gSt; // 18/12: Google conta solo se il panorama davanti è pronto e non fermo
-   if(mode==='google')nw=gPano&&(gSt||!gReady[gFront])?1:0;
+   if(mode==='google')nw=gPano&&(gSt||!gReady[gFront])?1:1-gPeso(dist);
    else if(LONG||!photoBusy||PHMISS>0){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?(gFr?1-gOk[dd]:1):0):1),PHMISS);}if(PHMISS>0.5)FD.mappa++;
    const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
    if((nw>0.01||(LONG&&(photos.length||mode==='google')))&&!G3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
@@ -1104,14 +1119,14 @@ function render(){gateSat();
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if((mode==='google'||mode==='hybrid')&&gPano){
-    const gRaw=mode==='google'?1:gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1),gw=gRaw*(gReady[gFront]&&!gStale()?1:0);
-    $('gsv').style.opacity=gw;
-    if(gw>0.001||gRaw>0.001){ // la logica dei panorami gira anche quando sono nascosti, così si riprendono da soli
+    const gRaw=mode==='google'?gPeso(dist):gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1),gw=gRaw*(gReady[gFront]&&!gStale()?1:0);
+    $('gsv').style.opacity=mode==='google'&&gw>0?1:gw; // solo Google: sfuma la mappa sopra la foto
+    if(gw>0.001||gRaw>0.001||mode==='google'){ // la logica dei panorami gira anche quando sono nascosti, così si riprendono da soli
     let i=lastLE(gList,dist);
     // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
     // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
     const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
-    if(i<gIdx||gList[i].s-gList[gIdx].s>250){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
+    if(i<gIdx||(gList[i].s-gList[gIdx].s>250&&!(gBk>gIdx&&gBk<=i&&gList[i].s-gList[gBk].s<=250&&gOK(1-gFront)))){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;RIS.ok=false;RIS.nero=false;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gSet(gFront,gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
       gBk=Math.min(i+1,gList.length-1);if(gBk>i)gSet(bk,gList[gBk].id);
@@ -1142,7 +1157,7 @@ function render(){gateSat();
     {if(!CORSIA.busy&&now>CORSIA.t){CORSIA.t=now+1500;corsiaLoad();}
      const sa=corsiaShift(gIdx),sb=b?corsiaShift(gBk):sa,bl=b&&gOK(bi)?sstep(0.3,0.95,p):0;
      AVOPP=corsiaOpp(a);AVLAT=(sa+(sb-sa)*bl)*Math.min(1,gw*1.5);}
-    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=`Google · panorama <b>${gIdx+1}/${gList.length}</b>`+(AVLAT>0.05?' · <span title="Panorama scattato nel senso opposto: avatar spostato nella corsia giusta">↔</span>':'');
+    if(mode==='google'||gw>0.5)$('photoChip').innerHTML=(mode==='google'&&gRaw<0.5?'Google · qui non ha foto':`Google · panorama <b>${gIdx+1}/${gList.length}</b>`)+(AVLAT>0.05?' · <span title="Panorama scattato nel senso opposto: avatar spostato nella corsia giusta">↔</span>':'');
     }
     if(mode==='google')return;
   }

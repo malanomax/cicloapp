@@ -356,7 +356,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 /* 23/12: Grandi salite */
 .tab{white-space:nowrap;flex:none}
 @media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
-#n-sal,#finteBtn[hidden]{display:none!important}
+html.cc-chiuso #iSal,#n-sal,#finteBtn[hidden]{display:none!important}
 #finteBtn{font:700 12px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:26px;padding:1px 9px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
 #filters.sal #fNome{flex:1 1 380px;max-width:620px}
 .pf{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:36%!important;z-index:1;pointer-events:none}#list.rows .pf{display:none}
@@ -936,7 +936,7 @@ function salProf(s){if(s._pf)return s._pf;const E=[];let a=0;for(const d of s.e)
 function salChips(L){const b=$('nazBox'),c={};for(const x of salLista())c[x.naz]=(c[x.naz]||0)+1;const tot=salLista().length,cerca=!!$('fNome').value.trim();
   b.innerHTML=[['','Tutte',tot]].concat(Object.keys(c).map(n=>[n,n,c[n]])).map(([v,t,n])=>`<button type="button" class="chip" data-n="${esc(v)}" aria-pressed="${!cerca&&SAL.naz===v}">${esc(t)} <small>${n}</small></button>`).join('');
   b.querySelectorAll('.chip').forEach(q=>q.onclick=()=>{SAL.naz=q.dataset.n;if($('fNome').value)$('fNome').value='';render();$('list').scrollTop=0;});}
-function apriSalite(){tab='sal';document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='sal'));load();closeIntro();}
+function apriSalite(){if(document.documentElement.classList.contains('cc-chiuso'))return;tab='sal';document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='sal'));load();closeIntro();}
 
 // ---------- GPX ----------
 function parseGPX(txt,fileName){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('file non valido');
