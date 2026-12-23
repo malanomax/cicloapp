@@ -357,7 +357,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 .tab{white-space:nowrap;flex:none}
 @media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
 #n-sal,#finteBtn[hidden]{display:none!important}
-#finteBtn{font:700 13px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:32px;padding:2px 11px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
+#finteBtn{font:700 12px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:26px;padding:1px 9px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
 #filters.sal #fNome{flex:1 1 380px;max-width:620px}
 .pf{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:36%!important;z-index:1;pointer-events:none}#list.rows .pf{display:none}
 #nazBox{flex:none;display:flex;gap:8px;flex-wrap:wrap}#nazBox[hidden],#fLuogo[hidden]{display:none!important}
@@ -427,11 +427,11 @@ button.go:hover,.strava-btn:hover{animation:none}
         <button type="button" class="chip" data-v="all">Tutto</button>
         <span id="calNav"><button type="button" class="nv" id="calPrev" aria-label="Periodo precedente">◀</button><span id="calLbl"></span><button type="button" class="nv" id="calNext" aria-label="Periodo successivo">▶</button><button type="button" class="nv" id="calToday" title="Torna a oggi">Oggi</button></span>
       </div>
-      <button type="button" class="chip" id="finteBtn" aria-pressed="false" title="Nasconde le uscite nei mondi inventati di Zwift (Watopia, Makuri, France, Crit City). Restano Rouvy e Zwift in luoghi veri">🏝️ Nascondi Watopia</button>
       <input id="fNome" type="search" placeholder="Cerca per nome" autocomplete="off" aria-label="Cerca per nome">
       <input id="fLuogo" placeholder="Luogo, es. Carignano" autocomplete="off" aria-label="Luogo">
       <select id="fRaggio" aria-label="Raggio"><option value="10">entro 10 km</option><option value="25" selected>entro 25 km</option><option value="50">entro 50 km</option><option value="100">entro 100 km</option></select>
       <button type="button" class="ghost" id="moreBtn" aria-expanded="false" aria-controls="more">Altri filtri ▾</button>
+      <button type="button" class="chip" id="finteBtn" aria-pressed="false" title="Nasconde le uscite nei mondi inventati di Zwift (Watopia, Makuri, France, Crit City). Restano Rouvy e Zwift in luoghi veri">🏝️ Nascondi Watopia</button>
     </form>
     <div id="nazBox" class="chips" role="group" aria-label="Nazione" hidden></div>
     <div id="calBox" class="carbon" hidden><div id="calGrid"></div><div id="calTot"></div></div>
