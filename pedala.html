@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-23-1520';
+var CICLOAPP_BUILD='2026-12-23-1840';
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
@@ -217,7 +217,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <span class="ml">Qualità delle foto</span><div class="seg" id="mFq"><button data-q="auto">Automatica</button><button data-q="big">Grandi</button><button data-q="small">Leggere</button></div></div>
     </div>
     <div class="mbox"><b class="d">🧍 Avatar</b>
-      <div class="seg" id="mAv"><button data-a="auto">Automatico</button><button data-a="max">Max</button><button data-a="papa">Angelo</button></div>
+      <div class="seg" id="mAv"><button data-a="auto">Automatico</button><button data-a="max">Max</button><button data-a="papa">Angelo</button><button data-a="ricky">Ricky</button></div>
       <button id="avBtn" class="sw" aria-pressed="true">Avatar: sì</button>
     </div>
     <div class="mbox"><b class="d">⚙ Pedalata</b>
@@ -475,7 +475,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
-<script src="cicloapp-voci.js?v=2026-12-23-1520" defer></script>
+<script src="cicloapp-voci.js?v=2026-12-23-1840" defer></script>
 <script type="text/plain" id="mainJS">
 {
 // ---------- Traccia (primi 288 m da Strava, attività 21059387787) ----------
@@ -887,7 +887,7 @@ function gShow(hybrid){
 // 2 kg tra vestiti, scarpe e borracce. Con questi valori il tempo dell'app sta entro l'1% del vero sul giro intero.
 // CdA secondo l'avatar (decisione di Max 20/12/2026, dopo i confronti con Rouvy): Max (crono, Superslice) 0,22; papà Angelo (strada) 0,28.
 // L'avatar si cambia solo a bici ferma e la pagina si ricarica, quindi basta deciderlo all'avvio.
-let M=80,MB=8;const G=9.81,CRR=0.005,CDA=(()=>{try{return avWho()==='papa'?0.28:0.22;}catch(e){return 0.28;}})(),RHO=1.2,ETA=0.975,KIT=2;
+let M=80,MB=8;const G=9.81,CRR=0.005,CDA=(()=>{try{return avWho()==='max'?0.22:0.28;}catch(e){return 0.28;}})(),RHO=1.2,ETA=0.975,KIT=2;
 let watt=200,v=0,dist=0,time=0,running=false,last=0,wsum=0,FTP=250,rideDist=0; // rideDist: metri pedalati davvero (senza gli spostamenti sull'altimetria)
 function setW(w){if(typeof PM!=='undefined'&&PM&&realLive())return; // con rullo o misuratore i watt sono quelli veri // col rullo i watt sono quelli veri; in ERG si sceglie il bersaglio
   watt=Math.max(50,Math.min(600,w));$('ws').value=watt;$('wv').textContent=watt+' W';}
@@ -1320,8 +1320,10 @@ let avTick=()=>{};
 // figura dell'avatar: 'max' o 'papa'; «auto» guarda il nome dell'account Strava collegato (Angelo = papà)
 function avWho(){let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}
   if(k!=='auto')return k;let fn='';try{fn=((JSON.parse(localStorage.getItem('cicloapp.strava')||'null')||{}).athlete||{}).firstname||'';}catch(e){}
-  return /angelo/i.test(fn)?'papa':'max';}
-function avWhoTxt(){let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}const w=avWho()==='papa'?'Angelo':'Max';return 'Figura: '+(k==='auto'?'auto ('+w+')':w);}
+  let at={};try{at=(JSON.parse(localStorage.getItem('cicloapp.strava')||'null')||{}).athlete||{};}catch(e){}
+  return /angelo/i.test(fn)?'papa':(/lecce/i.test(fn+' '+(at.lastname||''))||(+at.id>0&&+at.id%999983===970183))?'ricky':'max';} // Lecce = Ricky
+const AVN={max:'Max',papa:'Angelo',ricky:'Ricky'};
+function avWhoTxt(){let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}const w=AVN[avWho()]||'Max';return 'Figura: '+(k==='auto'?'auto ('+w+')':w);}
 let avIntro=0;          // 1 = sta girando: la pedalata parte quando ha finito
 let avFront=true,avP=1.5; // avP: posa da fermo (vedi avTick)
 function avStart(){}
@@ -1369,10 +1371,13 @@ if(window.THREE){
   const V=(x,y,z)=>new T.Vector3(x,y,z);
   // ---- figura: Max (crono, Superslice) o papà Angelo (strada, Canyon Aeroroad) ----
   // Scelta nel Menu (rulli.avatar = auto/max/papa); «auto» = papà se l'account Strava collegato è di Angelo.
-  const PAPA=avWho()==='papa';
+  const WHO=avWho(),PAPA=WHO==='papa',RICKY=WHO==='ricky',STRADA=PAPA||RICKY;
   // ---- misure ricavate dal video di bike fit (vista laterale): metri, z indietro positivo, origine movimento centrale ----
   // Max: Superslice 54 (02/12/2026). Papà: Canyon Aeroroad M (21/11/2026), schiena 42°, mani sulle leve; scala dalla ruota (Ø 0,67 m).
-  const FIT=PAPA?{hip:V(0,1.16,0.16),sho:V(0,1.55,-0.27),elb:V(0,1.20,-0.40),hand:V(0,0.95,-0.70),head:V(0,1.69,-0.38),hx:0.2,ex:0.2,
+  // Ricky: Orbea Orca Aero 54 (video 23/12/2026): schiena 36°, mani sulle leve; scala dalla ruota
+  const FIT=RICKY?{hip:V(0,1.097,0.19),sho:V(0,1.455,-0.262),elb:V(0,1.20,-0.42),hand:V(0,0.972,-0.70),head:V(0,1.587,-0.37),hx:0.2,ex:0.21,
+             L1:0.465,L2:0.555,CR:0.1725,bb:V(0,0.32,0),stH:V(0,0.98,-0.02),stS:V(0,1.42,-0.30),stHd:V(0,1.58,-0.38),stHn:V(0,0.94,-0.695)}
+           :PAPA?{hip:V(0,1.16,0.16),sho:V(0,1.55,-0.27),elb:V(0,1.20,-0.40),hand:V(0,0.95,-0.70),head:V(0,1.69,-0.38),hx:0.2,ex:0.2,
              L1:0.47,L2:0.56,CR:0.1725,bb:V(0,0.32,0),stH:V(0,0.98,-0.02),stS:V(0,1.43,-0.30),stHd:V(0,1.59,-0.38),stHn:V(0,0.93,-0.70)}
            :{hip:V(0,1.13,0.12),sho:V(0,1.29,-0.50),elb:V(0,0.96,-0.54),hand:V(0,1.05,-0.78),head:V(0,1.40,-0.64),hx:0.06,ex:0.1,
              L1:0.47,L2:0.53,CR:0.17,bb:V(0,0.32,0),rh:V(0,0.34,0.41),fh:V(0,0.34,-0.62),stH:V(0,0.98,-0.02),stS:V(0,1.32,-0.36),stHd:V(0,1.46,-0.47),stHn:V(0,0.8,-0.66)};
@@ -1395,12 +1400,12 @@ if(window.THREE){
         mSleeve=PAPA?bands([[SKIN,0.4],[GR2,0.46],[GR,1]]):mSuit,           // manica corta grigia con bordo scuro
         mShort=PAPA?bands([[SKIN,0.33],['#121417',1]]):mSuit;               // pantaloncini sopra il ginocchio
   // ---- bici: Cannondale Superslice 54 ricopiata dal video di bike fit (vista da destra, stessa scala delle misure FIT) ----
-  let ENV=null;if(PAPA){try{const ec=document.createElement('canvas');ec.width=256;ec.height=128;const g=ec.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);
+  let ENV=null;if(STRADA){try{const ec=document.createElement('canvas');ec.width=256;ec.height=128;const g=ec.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);
     gr.addColorStop(0,'#f3f6fa');gr.addColorStop(0.42,'#cfd8e0');gr.addColorStop(0.5,'#8a5a44');gr.addColorStop(0.58,'#5b4136');gr.addColorStop(0.6,'#9a9a96');gr.addColorStop(1,'#4c4c4a');g.fillStyle=gr;g.fillRect(0,0,256,128);
     g.fillStyle='rgba(255,255,255,.9)';g.fillRect(40,8,60,18);g.fillRect(170,14,40,12); // due «finestre» di luce
     const et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;const pm=new T.PMREMGenerator(rd);ENV=pm.fromEquirectangular(et).texture;pm.dispose();et.dispose();}catch(e){ENV=null;}}
   const envOn=(m,k)=>{if(ENV&&m){m.envMap=ENV;m.envMapIntensity=k;m.needsUpdate=true;}return m;};
-  const mBk=PAPA?envOn(new T.MeshStandardMaterial({color:0x93bea4,roughness:0.2,metalness:0.6}),0.55):M(0x0a0b0b,0.2,0.3),mBlk=PAPA?envOn(M(0x0f1011,0.3,0.25),0.6):M(0x0f1011,0.35,0.3); // papà: grigio azzurro; Max: carbonio nero lucido
+  const mBk=RICKY?envOn(new T.MeshStandardMaterial({color:0x09606d,roughness:0.24,metalness:0.5}),0.5):PAPA?envOn(new T.MeshStandardMaterial({color:0x93bea4,roughness:0.2,metalness:0.6}),0.55):M(0x0a0b0b,0.2,0.3),mBlk=STRADA?envOn(M(0x0f1011,0.3,0.25),0.6):M(0x0f1011,0.35,0.3); // papà: grigio azzurro; Max: carbonio nero lucido
   // 20/12/2026: mimetico come sulla Superslice vera (foto di Max): schegge a parallelogramma lime, crema, lilla, grigio e bianco su nero, in diagonale
   const cz=document.createElement('canvas');cz.width=cz.height=512;{const g=cz.getContext('2d');g.fillStyle='#0b0c0c';g.fillRect(0,0,512,512);
     const cols=['#d6e34a','#d6e34a','#c3d95e','#e9edc6','#c8b2cf','#a9b1ae','#f1f2ee','#7f9a3a'];let sd=11;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
@@ -1410,16 +1415,16 @@ if(window.THREE){
   const mCz=new T.MeshStandardMaterial({map:ctex,roughness:0.24,metalness:0.12});
   // tubo aero: stretto visto da dietro (w), profondo di lato (dp)
   function aero(a,b,w,dp,mat){const m=tube(1,mat);setT(m,a,b);m.scale.set(w,m.scale.y,dp);return m;}
-  const AX=PAPA?{r:V(0,0.372,0.41),f:V(0,0.372,-0.614)}:{r:V(0,0.378,0.421),f:V(0,0.381,-0.611)},RW=0.33;
-  function wheel(c,pf){const g=new T.Group();const RI=pf?0.024+pf:(PAPA?0.095:0.075);/* RI: dal bordo a dove finisce il cerchio (gomma + profilo) */g.position.copy(c);
+  const AX=STRADA?{r:V(0,0.372,0.41),f:V(0,0.372,-0.614)}:{r:V(0,0.378,0.421),f:V(0,0.381,-0.611)},RW=0.33;
+  function wheel(c,pf){const g=new T.Group();const RI=pf?0.024+pf:(STRADA?0.095:0.075);/* RI: dal bordo a dove finisce il cerchio (gomma + profilo) */g.position.copy(c);
     const ty=new T.Mesh(new T.TorusGeometry(RW-0.012,0.013,12,64),mTyre);ty.rotation.y=Math.PI/2;g.add(ty);
-    const rim=new T.Mesh(new T.CylinderGeometry(RW-0.024,RW-0.024,0.024,64,1,true),mBk);rim.rotation.z=Math.PI/2;g.add(rim);
+    const rim=new T.Mesh(new T.CylinderGeometry(RW-0.024,RW-0.024,0.024,64,1,true),RICKY?mBlk:mBk);rim.rotation.z=Math.PI/2;g.add(rim);
     const face=new T.Mesh(new T.RingGeometry(RW-RI,RW-0.024,64),new T.MeshStandardMaterial({color:0x121212,roughness:0.18,metalness:0.3,side:T.DoubleSide}));face.rotation.y=Math.PI/2;g.add(face);
     const hub=new T.Mesh(new T.CylinderGeometry(0.022,0.022,0.1,16),mRim);hub.rotation.z=Math.PI/2;g.add(hub);
-    const NS=PAPA?20:12,sp=new T.Group();for(let k=0;k<NS;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-RI,4),mRim);s.position.y=(RW-RI)/2;const q=new T.Group();q.rotation.x=k*2*Math.PI/NS;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
+    const NS=STRADA?20:12,sp=new T.Group();for(let k=0;k<NS;k++){const s=new T.Mesh(new T.CylinderGeometry(0.0018,0.0018,RW-RI,4),mRim);s.position.y=(RW-RI)/2;const q=new T.Group();q.rotation.x=k*2*Math.PI/NS;s.position.x=k%2?0.012:-0.012;q.add(s);sp.add(q);}
     g.add(sp);lean.add(g);return sp;}
-  const spR=wheel(AX.r,PAPA?0:0.08),spF=wheel(AX.f);
-  if(!PAPA){
+  const spR=wheel(AX.r,STRADA?0:0.08),spF=wheel(AX.f);
+  if(!STRADA){
   const BB=V(0,0.32,0),HT=V(0,0.811,-0.433),HB=V(0,0.671,-0.48),CL=V(0,0.823,0.152),STm=V(0,0.437,0.047),SS=V(0,0.671,0.211);
   const SSj=V(0,SS.y+0.03,0.112);aero(SSj,V(0,SS.y+0.03,0.07),0.03,0.03,mCz); // nodo sul piantone
   aero(BB,HB,0.026,0.078,mBk);                         // obliquo (profondo come sulla Superslice)
@@ -1453,31 +1458,33 @@ if(window.THREE){
     for(let k=0;k<P.length-1;k++)setT(tube(0.011,mBk),P[k],P[k+1]);[1,2,3].forEach(k=>ball(0.011,mBk).position.copy(P[k]));ball(0.0115,mBlk).position.copy(P[4]);});
   }else{
   // ---- bici da strada del papà: Canyon Aeroroad M nera, ricopiata dal video di bike fit ----
+  const mNf=RICKY?envOn(new T.MeshStandardMaterial({color:0x1b2022,roughness:0.3,metalness:0.35}),0.5):mBk; // Orca Aero: davanti antracite
   const BB=V(0,0.32,0),SC=V(0,0.83,0.155),HTt=V(0,0.865,-0.47),HTb=V(0,0.66,-0.53);
-  aero(BB,HTb,0.028,0.078,mBk);                         // obliquo aero (profondo)
-  aero(HTb,HTt,0.03,0.066,mBk);                         // tubo sterzo
-  aero(SC,HTt,0.022,0.035,mBk);                         // orizzontale
-  aero(BB,SC,0.026,0.058,mBk);                          // piantone
-  aero(SC,V(0,1.05,0.205),0.017,0.034,mBlk);
-  [[BB,0.034,0.05,0.06],[HTb,0.031,0.05,0.07],[HTt,0.031,0.04,0.066],[SC,0.027,0.04,0.058]].forEach(([p,a,b,c])=>{const k=ball(1,mBk);k.position.copy(p);k.scale.set(a,b,c);}); // raccordi
+  if(RICKY){const mm=BB.clone().lerp(HTb,0.8);aero(BB,mm,0.029,0.08,mBk);aero(mm,HTb,0.029,0.08,mNf);}else aero(BB,HTb,0.028,0.078,mBk);                         // obliquo aero (profondo)
+  aero(HTb,HTt,0.03,RICKY?0.074:0.066,mNf);                         // tubo sterzo
+  aero(SC,HTt,0.022,RICKY?0.03:0.035,mNf);                         // orizzontale
+  if(RICKY){const mm=BB.clone().lerp(SC,0.72);aero(BB,mm,0.026,0.062,mBk);aero(mm,SC,0.026,0.06,mNf);}else aero(BB,SC,0.026,0.058,mBk);                          // piantone
+  aero(SC,V(0,RICKY?1.0:1.05,0.205),0.017,0.034,mBlk);
+  [[BB,0.034,0.05,0.06],[HTb,0.031,0.05,0.07],[HTt,0.031,0.04,0.066],[SC,0.027,0.04,0.058]].forEach(([p,a,b,c])=>{const k=ball(1,p===BB?mBk:mNf);k.position.copy(p);k.scale.set(a,b,c);}); // raccordi
   setT(tube(0.03,mBk,0.026),V(0,0.36,0.0),V(0,0.34,0.07)); // scatola del movimento centrale              // reggisella aero
   [-0.045,0.045].forEach(x=>{
     aero(V(x,0.32,0.01),V(x,AX.r.y,AX.r.z),0.012,0.022,mBk);            // foderi bassi
-    aero(V(x*0.35,0.74,0.128),V(x,AX.r.y,AX.r.z),0.011,0.022,mBk);      // foderi alti ribassati, attaccati al piantone
-    aero(V(x*0.7,HTb.y,HTb.z),V(x,AX.f.y,AX.f.z),0.013,0.038,mBk);      // forcella
+    aero(V(x*0.35,RICKY?0.69:0.74,RICKY?0.112:0.128),V(x,AX.r.y,AX.r.z),0.011,0.022,mBk);      // foderi alti ribassati, attaccati al piantone
+    if(RICKY){const a=V(x*0.7,HTb.y,HTb.z),b=V(x,AX.f.y,AX.f.z),m=a.clone().lerp(b,0.42);aero(a,m,0.014,0.044,mNf);aero(m,b,0.013,0.036,mBk);}
+    else aero(V(x*0.7,HTb.y,HTb.z),V(x,AX.f.y,AX.f.z),0.013,0.038,mBk);      // forcella
   });
   {const sh=new T.Shape();sh.moveTo(-0.07,0.11);sh.quadraticCurveTo(0,0.13,0.07,0.11);sh.quadraticCurveTo(0.072,0.03,0.03,-0.02);sh.quadraticCurveTo(0.02,-0.1,0.016,-0.15);
    sh.quadraticCurveTo(0,-0.162,-0.016,-0.15);sh.quadraticCurveTo(-0.02,-0.1,-0.03,-0.02);sh.quadraticCurveTo(-0.072,0.03,-0.07,0.11);
    const sg=new T.ExtrudeGeometry(sh,{depth:0.018,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.007,bevelSegments:2,curveSegments:8});sg.rotateX(Math.PI/2);
-   const sad=new T.Mesh(sg,M(0x121314,0.5,0.05));sad.position.set(0,1.093,0.2);lean.add(sad);} // sella da strada sagomata
-  {const bc=document.createElement('canvas');bc.width=64;bc.height=256;const g=bc.getContext('2d');g.fillStyle='#101214';g.fillRect(0,0,64,256);g.fillStyle='#2f6fd6';g.fillRect(0,150,64,26);g.fillStyle='#1d2228';g.fillRect(0,0,64,34);
+   const sad=new T.Mesh(sg,M(0x121314,0.5,0.05));sad.position.set(0,RICKY?1.04:1.093,0.2);lean.add(sad);} // sella da strada sagomata
+  {const bc=document.createElement('canvas');bc.width=64;bc.height=256;const g=bc.getContext('2d');g.fillStyle='#101214';g.fillRect(0,0,64,256);g.fillStyle=RICKY?'#23282b':'#2f6fd6';g.fillRect(0,150,64,26);g.fillStyle='#1d2228';g.fillRect(0,0,64,34);
    const bt=new T.CanvasTexture(bc);bt.encoding=T.sRGBEncoding;const mBt=new T.MeshStandardMaterial({map:bt,roughness:0.35,metalness:0.1}); // borracce nere con fascia blu
    const bottle=(c,d)=>{const m=new T.Mesh(new T.CylinderGeometry(0.034,0.034,0.2,20),mBt);m.position.copy(c);m.quaternion.setFromUnitVectors(up,d);lean.add(m);
      const cap=new T.Mesh(new T.CylinderGeometry(0.014,0.024,0.03,14),M(0x0c0d0e,0.5));cap.position.copy(c).addScaledVector(d,0.115);cap.quaternion.copy(m.quaternion);lean.add(cap);};
    const dd=new T.Vector3().subVectors(HTb,BB).normalize(),nd=V(0,-dd.z,dd.y);if(nd.y<0)nd.negate();bottle(BB.clone().lerp(HTb,0.45).addScaledVector(nd,0.068),dd); // obliquo
    const ds=new T.Vector3().subVectors(SC,BB).normalize(),ns=V(0,ds.z,-ds.y);if(ns.z>0)ns.negate();bottle(BB.clone().lerp(SC,0.5).addScaledVector(ns,0.06),ds);} // piantone
   // attacco e manubrio da strada: piega, leve (dove tiene le mani) e curva bassa
-  aero(HTt,V(0,0.9,-0.49),0.03,0.045,mBlk);aero(V(0,0.9,-0.49),V(0,0.925,-0.6),0.028,0.04,mBlk); // attacco integrato
+  if(RICKY){aero(HTt,V(0,0.898,-0.482),0.026,0.058,mBlk);aero(V(0,0.893,-0.478),V(0,0.92,-0.605),0.022,0.024,mBlk);const k=ball(1,mBlk);k.position.set(0,0.895,-0.48);k.scale.set(0.026,0.018,0.03);}else{aero(HTt,V(0,0.9,-0.49),0.03,0.045,mBlk);aero(V(0,0.9,-0.49),V(0,0.925,-0.6),0.028,0.04,mBlk);} // attacco integrato
   {const mBar=envOn(M(0x101112,0.38,0.2),0.5),mHood=M(0x141517,0.75,0.02),mLev=envOn(M(0x1c1d20,0.3,0.6),0.6);
    const tg=(pts,r,mat)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,r,10,false),mat);lean.add(m);return m;};
    const top=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V(-0.2,0.925,-0.61),V(-0.1,0.927,-0.6),V(0.1,0.927,-0.6),V(0.2,0.925,-0.61)]),16,0.014,10,false),mBar);top.scale.set(1,0.7,1.6);top.position.set(0,0.278,0.36);lean.add(top); // piega piatta aero
@@ -1518,10 +1525,12 @@ if(window.THREE){
   const OLD=[pelvis,torso,chest,...delt,neck,face,...arms.flatMap(a=>[a.ua,a.fa,a.el,a.hn]),...legs.flatMap(l=>[l.th,l.quad,l.kn,l.sn,l.calf])];
   // 18/12 sera (Max): la figura vecchia non deve comparire nemmeno un attimo mentre arriva quella nuova; torna solo se la nuova non si carica
   const OLDX=()=>[...OLD,hair,stache,glass,helm].filter(Boolean),avOld=on=>OLDX().forEach(o=>o.visible=on);
-  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){avOld(false);const LD=new T.GLTFLoader(),who=PAPA?'papa':'max';LD.load('immagini/casco-'+who+'.glb?v=2026-12-18-0815',cg=>LD.load('immagini/avatar-'+who+'.glb?v=2026-12-18-0815',g=>{
+  if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){avOld(false);const LD=new T.GLTFLoader(),who=WHO in AVN?WHO:'max',gv=RICKY?'2026-12-23-1840':'2026-12-18-0815';LD.load('immagini/casco-'+who+'.glb?v='+gv,cg=>LD.load('immagini/avatar-'+who+'.glb?v='+gv,g=>{
     try{RID=CicloAvatar(T,g,cg);lean.add(RID.obj);
-      if(!PAPA){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
-      OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});helm.visible=!RID.caschi;log('Avatar: corpo nuovo ('+(PAPA?'Angelo':'Max')+')');}catch(e){RID=null;avOld(true);log('Avatar nuovo non usato: '+e.message);}},
+      if(RICKY)cg.scene.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(/argento|lente/.test(m.name))envOn(m,m.name==='argento'?0.95:0.8);});}); // riflessi sul casco argento
+      if(RICKY)legs.forEach(l=>{l.ft.visible=false;l.sole.scale.set(0.8,1.2,0.36);}); // scarpe bianche: sotto resta solo il pedale
+      if(!STRADA){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
+      OLD.forEach(o=>o.visible=false);[hair,stache,glass].forEach(o=>{if(o)o.visible=false;});helm.visible=!RID.caschi;log('Avatar: corpo nuovo ('+AVN[who]+')');}catch(e){RID=null;avOld(true);log('Avatar nuovo non usato: '+e.message);}},
     undefined,e=>{avOld(true);log('Avatar nuovo non caricato: '+((e&&e.message)||e));}),undefined,e=>{avOld(true);log('Casco non caricato: '+((e&&e.message)||e));});}
   window.cicloAvatarCorpo=()=>({nuovo:!!RID,lunghezze:RID&&RID.lens});window.__avDbg=()=>{if(!RID)return null;const o={},w=new T.Vector3();RID.obj.updateMatrixWorld(true);const li=new T.Matrix4().copy(lean.matrixWorld).invert();RID.obj.traverse(b=>{if(b.isBone){b.getWorldPosition(w);w.applyMatrix4(li);o[b.name]=[+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3)];}});const P=RID.obj.userData.P;return{ossa:o,mani:P.hands.map(h=>[+h.x.toFixed(3),+h.y.toFixed(3),+h.z.toFixed(3)]),anca:[P.hip.x,P.hip.y,P.hip.z].map(x=>+x.toFixed(3)),spalle:[P.sho.x,P.sho.y,P.sho.z].map(x=>+x.toFixed(3))};};
   const mCrk=M(0x121314,0.35,0.4),crankArms=[tube(0.013,mCrk),tube(0.013,mCrk)];crankArms.forEach(c=>c.scale.set(1.3,1,0.8));
@@ -1533,8 +1542,8 @@ if(window.THREE){
     ring=new T.Mesh(new T.CylinderGeometry(0.118,0.118,0.006,48),[M(0x2a2b2d,0.4,0.6),rm,rm]);ring.rotation.z=Math.PI/2;ring.position.set(0.07,0.32,0);lean.add(ring);
     const pc=document.createElement('canvas');pc.width=pc.height=128;{const g=pc.getContext('2d');g.fillStyle='#4a4f52';g.fillRect(0,0,128,128);for(let k=10;k>0;k--){g.fillStyle=k%2?'#b7bec1':'#7d8487';g.beginPath();g.arc(64,64,14+k*5,0,7);g.fill();}g.fillStyle='#2a2d2f';g.beginPath();g.arc(64,64,12,0,7);g.fill();}
     const pt=new T.CanvasTexture(pc);pt.encoding=T.sRGBEncoding;const pmt=new T.MeshStandardMaterial({map:pt,roughness:0.3,metalness:0.85}),psd=M(0x8d9497,0.3,0.85);
-    const cas=new T.Mesh(new T.CylinderGeometry(PAPA?0.064:0.048,PAPA?0.064:0.048,0.035,32),[psd,pmt,pmt]);cas.rotation.z=Math.PI/2;cas.position.set(0.065,AX.r.y,AX.r.z);lean.add(cas);
-    const mCh=M(0x4a4c4e,0.45,0.7);setT(tube(0.004,mCh),V(0.068,0.32+0.118,0),V(0.066,AX.r.y+(PAPA?0.064:0.048),AX.r.z));setT(tube(0.004,mCh),V(0.068,0.32-0.118,0),V(0.066,AX.r.y-0.06,AX.r.z+0.03));
+    const cas=new T.Mesh(new T.CylinderGeometry(STRADA?0.064:0.048,STRADA?0.064:0.048,0.035,32),[psd,pmt,pmt]);cas.rotation.z=Math.PI/2;cas.position.set(0.065,AX.r.y,AX.r.z);lean.add(cas);
+    const mCh=M(0x4a4c4e,0.45,0.7);setT(tube(0.004,mCh),V(0.068,0.32+0.118,0),V(0.066,AX.r.y+(STRADA?0.064:0.048),AX.r.z));setT(tube(0.004,mCh),V(0.068,0.32-0.118,0),V(0.066,AX.r.y-0.06,AX.r.z+0.03));
     const rd2=new T.Mesh(new T.BoxGeometry(0.012,0.07,0.03),M(0x141516,0.4,0.3));rd2.position.set(0.07,AX.r.y-0.075,AX.r.z+0.02);lean.add(rd2); // cambio dietro
     const mDs=new T.MeshStandardMaterial({color:0xc4c9cb,roughness:0.28,metalness:0.9,side:T.DoubleSide});
     [AX.r,AX.f].forEach(c=>{const ds=new T.Mesh(new T.RingGeometry(0.03,0.08,40),mDs);ds.rotation.y=Math.PI/2;ds.position.set(-0.052,c.y,c.z);lean.add(ds);
@@ -1581,9 +1590,9 @@ if(window.THREE){
     legs.forEach((l,i)=>{const a=crank+(i?Math.PI:0),x=i?0.1:-0.1;const Pd=V(x,FIT.bb.y+CR*Math.sin(a),FIT.bb.z+CR*Math.cos(a));const F=i?Pd:Pd.clone().lerp(V(-0.24,AX.f.y-RW+0.05,0.0),st);const Hp=V(x,H0.y-0.03,H0.z);const K=knee(Hp,F);
       setT(l.th,Hp,K);setM(l.quad,Hp,K,0.55);l.kn.position.copy(K);
       const Fa=F.clone().add(V(0,0.04,0.05));setT(l.sn,K,Fa);setM(l.calf,K,Fa,0.3);
-      FF[i]=F;l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,Pd.y,Pd.z));});
-    if(RID){const r=RID.pose({hip:H0.clone().add(V(0,-0.03,0.02)),sho:S0,head:hd,hands:HH,elbowBend:PAPA?V(0,-0.6,1):V(0,-1,0.2),
-        ankles:FF.map(f=>f.clone().add(V(0,0.07,0.07))),toes:FF.map(f=>f.clone().add(V(0,0.0,-0.15))),look:PAPA?0:0.35*(1-st),fermo:st});
+      FF[i]=F;l.ft.position.copy(F).add(V(0,-0.03,-0.04));l.sole.position.copy(F).add(RICKY&&RID?V(0,-0.012,-0.015):V(0,-0.065,-0.04));setT(crankArms[i],V(x*0.8,FIT.bb.y,FIT.bb.z),V(x*0.8,Pd.y,Pd.z));});
+    if(RID){const r=RID.pose({hip:H0.clone().add(V(0,-0.03,0.02)),sho:S0,head:hd,hands:HH,elbowBend:STRADA?V(0,-0.6,1):V(0,-1,0.2),
+        ankles:FF.map(f=>f.clone().add(RICKY?V(0,0.098,0.06):V(0,0.07,0.07))),toes:FF.map(f=>f.clone().add(V(0,0.0,-0.15))),look:STRADA?0:0.35*(1-st),fermo:st});
 }
     gateTick();rd.render(sc,cam);
     const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
@@ -1594,7 +1603,7 @@ if(window.THREE){
   };
   $('avWho').textContent=avWhoTxt();
   $('avWho').addEventListener('click',()=>{if(running){log('La figura dell’avatar si cambia a bici ferma');return;}
-    let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}k={auto:'max',max:'papa',papa:'auto'}[k]||'auto';
+    let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}k={auto:'max',max:'papa',papa:'ricky',ricky:'auto'}[k]||'auto';
     try{localStorage.setItem('rulli.avatar',k);}catch(e){}if(typeof ricarica==='function')ricarica();else location.reload();});
   $('avBtn').addEventListener('click',()=>{on=!on;avTick.on=on;$('avBtn').textContent='Avatar: '+(on?'sì':'no');$('avBtn').setAttribute('aria-pressed',String(on));});
 }else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';avFront=false;}
@@ -2157,7 +2166,7 @@ $('menuExit').addEventListener('click',()=>{if(time>=30&&!saved&&!confirm('Esci 
 $('setBtn').addEventListener('click',()=>{const d=$('drawer');d.hidden=!d.hidden;$('setBtn').setAttribute('aria-expanded',!d.hidden);});
 setTimeout(()=>{mmSize();mmFit();},300);
 
-try{$('rname').value=localStorage.getItem('rulli.name')||(avWho()==='papa'?'ANGELO':'MAX');}catch(e){$('rname').value='MAX';}
+try{$('rname').value=localStorage.getItem('rulli.name')||(AVN[avWho()]||'Max').toUpperCase();}catch(e){$('rname').value='MAX';}
 $('tagN').textContent=$('rname').value;
 $('rname').addEventListener('input',e=>{$('tagN').textContent=e.target.value||'MAX';try{localStorage.setItem('rulli.name',e.target.value)}catch(_){}});
 new ResizeObserver(miniGrade).observe(document.getElementById('gmini'));
@@ -2189,7 +2198,7 @@ function ricarica(){try{const o={href:location.href,t:Date.now(),dist,menu:!$('d
 function mNote(t){const n=$('mNote');n.textContent=t;n.hidden=!t;clearTimeout(mNote.t);if(t)mNote.t=setTimeout(()=>n.hidden=true,4000);}
 function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)));}
 function mDraw(){mSeg('mFonte','f',$('src').value==='mapillary'?'mapillary':'auto');mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);let k='auto';try{k=localStorage.getItem('rulli.avatar')||'auto';}catch(e){}mSeg('mAv','a',k);
-  $('mFotoOpt').hidden=VISTA!=='foto';const w=avWho()==='papa'?'Angelo':'Max';document.querySelector('#mAv [data-a=auto]').textContent='Auto ('+w+')';}
+  $('mFotoOpt').hidden=VISTA!=='foto';const w=AVN[avWho()]||'Max';document.querySelector('#mAv [data-a=auto]').textContent='Auto ('+w+')';}
 function mFermo(){if(running){mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
 document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v===VISTA||!mFermo())return;try{localStorage.setItem('rulli.vista',v);}catch(e){}ricarica();}));
 document.querySelectorAll('#mFonte button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f,cur=$('src').value==='mapillary'?'mapillary':'auto';if(f===cur||!mFermo())return;try{localStorage.setItem('rulli.fonte',f);}catch(e){}ricarica();}));
