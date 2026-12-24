@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1300-prova-pulizia';
+var CICLOAPP_BUILD='2026-12-24-1310-prova-pulizia';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2161,7 +2161,7 @@ function wkUi(){if(!wkOn())return;const now=performance.now();if(now-wkDT<250)re
   const g=wkTgt();if(!g)return;const b=g.b,rest=b.t0+b.d-WK.t,nx=WK.b[g.i+1];$('wv').innerHTML=g.w+' W<small>intensità '+WK.pct+'%</small>';
   $('wkHead').innerHTML=`<span>🏋 <b>${esc(WK.nome)}</b></span><span>blocco <b>${g.i+1}</b>/${WK.b.length}${b.rep?' · ripetuta '+b.rep:''} · manca <b>${fmtS(WK.dur-WK.t)}</b></span>`;
   $('wkInfo').innerHTML=`<div><span>ora </span><span class="tg">${g.w}<small> W</small></span></div><div><b>${fmtS(rest)}</b> <span>nel blocco</span></div>${b.c?`<div><b>${esc(b.c)}</b></div>`:''}<div>${nx?`<span>poi </span><b>${nx.w0==null?'libero':Math.round(nx.w0*WK.pct/100)+(nx.w1!==nx.w0?'→'+Math.round(nx.w1*WK.pct/100):'')+' W'}</b> <span>· ${fmtS(nx.d)}</span>`:'<span>ultimo blocco</span>'}</div>${WK.pct!==100?`<div class="pc">${WK.pct}%</div>`:''}${PMC&&typeof PM!=='undefined'&&fresh(PM)?`<div><span>pedali ${PMC>0?'+':''}${PMC} W</span></div>`:''}`;}
-if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtS(WK.dur)+', FTP '+WK.ftp+' W) · ERG acceso');setTimeout(()=>{const g=wkTgt();if(g)RL.target=g.w;rlUi();wkDraw();wkMsg('🏋 Allenamento «'+esc(WK.nome)+'» · ERG acceso (tasto in alto per spegnerlo)',5000);},300);}
+if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtS(WK.dur)+', FTP '+WK.ftp+' W) · ERG acceso');setTimeout(()=>{const g=wkTgt();if(g)RL.target=g.w;rlUi();wkDraw();if(RL.mode==='erg')wkMsg('🏋 Allenamento «'+esc(WK.nome)+'» · ERG acceso (tasto in alto per spegnerlo)',5000);},300);}
 // uscita su Intervals con la chiave di questo browser, abbinata all'allenamento del calendario
 async function saveIcu(FIT,DESC,EXT){let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
   el.textContent='Carico su Intervals…';
@@ -2240,14 +2240,16 @@ const RIPK='cicloapp.riprendi';
 function ricarica(){try{const o={href:location.href,t:Date.now(),dist,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
     if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,recLive,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
       AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE,usedP:AS.usedP},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
-      arch:!!(archT0&&recT0&&archT0===recT0)});
+      arch:!!(archT0&&recT0&&archT0===recT0),
+      wk:WK?{id:WK.id,t:WK.t,pct:WK.pct,trace:WK.trace,i:WK.i,fine:WK.fine,mode:RL.mode}:null});
     sessionStorage.setItem(RIPK,JSON.stringify(o));}catch(e){}location.reload();}
 (function(){let o=null;try{o=JSON.parse(sessionStorage.getItem(RIPK)||'null');sessionStorage.removeItem(RIPK);}catch(e){}
   if(!o||o.href!==location.href||Date.now()-o.t>180000)return;
   dist=Math.max(0,Math.min(LEN-0.5,+o.dist||0));hs=null;
   if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;recLive=+o.recLive||0;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
     [npB,npBt,npR,npS,np4,npN]=o.np;Object.assign(AS,o.AS);segRes.length=0;(o.segRes||[]).forEach(r=>segRes.push(Object.assign(r,{aiu:new Set(r.aiu||[])})));
-    if(o.arch)archT0=recT0;}
+    if(o.arch)archT0=recT0;
+    if(WK&&o.wk&&o.wk.id===WK.id){RL.mode=o.wk.mode==='erg'?'erg':'sim';delete o.wk.mode;Object.assign(WK,o.wk);}} // l'allenamento riprende dal punto in cui era
   segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');
   if(o.menu){const d=$('drawer');d.hidden=false;$('setBtn').setAttribute('aria-expanded',true);const sc=+o.mScroll||0;d.scrollTop=sc;requestAnimationFrame(()=>{d.scrollTop=sc;});setTimeout(()=>{d.scrollTop=sc;},300);}})();
 // menu: pulsanti a scelta per vista, buchi, qualità foto e figura dell'avatar
