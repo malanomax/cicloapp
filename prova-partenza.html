@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<script>
+// Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
+// All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
+var CICLOAPP_BUILD='2026-12-24-1400-prova-partenza';
+// NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
+var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
+(function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
+  if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MALANOMAX CICLOAPP · Partenza</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Muli:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111414">
+<style>
+html{scrollbar-color:#4a5453 #141818}
+:root{--primario:#f43316;--scuro:#111414;--ink:#fff;--mut:#aab3b1;--line:#2a3030;--card:#141818;--display:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif;--strava:#fc4c02}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.4 "Muli","Mulish",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+ background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),radial-gradient(1200px 600px at 85% -10%,rgba(244,51,22,.16),transparent 60%),#070808;
+ display:flex;flex-direction:column;overflow:hidden}
+.d{font-family:var(--display);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.5px;line-height:.95;font-variant-numeric:tabular-nums}
+button,select,input,.fbtn{font:inherit;color:#fff;background:#1b1f1f;border:1px solid #323838;border-radius:10px;padding:8px 12px;min-height:40px}
+input[type=date]{color-scheme:dark}
+button,.fbtn{cursor:pointer;font-family:var(--display);font-style:italic;font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.8px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.go{background:var(--primario);border-color:var(--primario)}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.item:focus-visible,.tab:focus-visible,.fbtn:focus-within{outline:2px solid var(--primario);outline-offset:2px}
+.carbon{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(17,20,20,.96),rgba(27,31,31,.94) 60%,rgba(38,43,43,.92))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* barra alta, come nel cruscotto */
+#top{display:flex;align-items:center;gap:14px;padding:8px 18px;border-bottom:3px solid var(--primario);flex:none;
+ background:linear-gradient(115deg,transparent 0 78%,rgba(244,51,22,.95) 78% 79.2%,transparent 79.2% 81%,rgba(244,51,22,.55) 81% 81.8%,transparent 81.8%),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(100deg,rgba(5,6,6,.96),rgba(23,26,26,.94) 60%,rgba(38,43,43,.92))}
+#top img{width:40px;height:40px}
+#top h1{margin:0;font-size:28px}#top h1 b{color:var(--primario);font-weight:inherit}
+#top .r{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--primario)}
+#top .sp{flex:1}
+
+/* due colonne: elenco grande e dettaglio */
+#who{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.35);border:1px solid #3a4242;border-radius:30px;padding:5px 16px 5px 5px;cursor:pointer;font:inherit;color:#fff;min-height:48px;text-transform:none;font-style:normal;letter-spacing:0}
+#who img{width:38px;height:38px;border-radius:50%;border:2px solid var(--strava);object-fit:cover}
+#who .wn{font:italic 800 22px/1 var(--display);text-transform:uppercase}#who .wv{font-size:14px;color:var(--mut)}#who .wv b{color:#fff}
+#athPop{position:fixed;top:66px;right:18px;z-index:1000;width:min(380px,calc(100vw - 36px));border-radius:12px;border-top:4px solid var(--primario);padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#athPop[hidden]{display:none}
+#athPop h2{padding-right:130px}
+#athPop .esci{position:absolute;top:12px;right:12px;display:flex;flex-direction:row;align-items:center;gap:0;background:none;border:0;padding:0;min-height:auto;cursor:pointer;color:#fff;text-transform:none;letter-spacing:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+#athPop .esci .x{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;border:0;background:#f43316;box-shadow:0 0 0 3px #fff;color:#fff;display:flex;align-items:center;justify-content:center;font:900 20px/1 system-ui,sans-serif;transition:background-color .2s,color .2s,box-shadow .2s,transform .3s var(--molla,ease)}
+#athPop .esci .t{order:-1;margin-right:-14px;padding:7px 22px 7px 14px;background:#111414;border:2px solid #f43316;border-radius:20px 0 0 20px;transform:skewX(-12deg);font:italic 800 15px/1 var(--display);letter-spacing:1px;text-transform:uppercase;color:#fff;transition:background-color .2s}
+#athPop .esci:hover .x{transform:rotate(90deg);background:#fff;color:#f43316;box-shadow:0 0 0 3px #f43316,0 0 20px rgba(244,51,22,.7)}
+#athPop .esci:hover .t{background:#f43316}
+#athPop .esci:active .x{transform:rotate(90deg) scale(.92)}
+#athPop{width:min(520px,calc(100vw - 36px));max-height:calc(100vh - 90px);overflow:auto}
+#zoneBox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){#zoneBox{grid-template-columns:1fr}}
+.zc{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.zc h3{margin:0 0 2px;font-size:18px;display:flex;align-items:baseline;gap:6px}.zc h3 .big{font-size:26px;color:#fff;margin-left:auto}
+.zc .src{font-size:11px;color:var(--mut);margin-bottom:6px}
+.zc table{width:100%;border-collapse:collapse;font-size:13px}.zc td{padding:3px 2px;border-top:1px solid rgba(255,255,255,.06)}
+.zc td:first-child{width:12px}.zc .dot{display:inline-block;width:10px;height:10px;border-radius:3px}.zc td.v{text-align:right;color:#fff;font-weight:700;white-space:nowrap}
+.zc .sub{font-size:12px;color:var(--mut);margin-top:6px}#athPop h2{margin:0;font-size:24px}#athPop p{margin:0;color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+label.s{display:flex;flex-direction:column;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mut);gap:5px;flex:1 1 90px}
+label.s input,label.s select{width:100%;font-size:17px}
+.strava-btn{background:var(--strava);border-color:var(--strava)}
+.strava-btn svg{width:20px;height:20px;fill:#fff}
+#grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:18px;padding:16px 20px;overflow:hidden}
+#mid{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+#bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none}
+.tab{background:transparent;border:0;border-bottom:4px solid transparent;border-radius:0;font-size:26px;padding:6px 12px;color:var(--mut);min-height:auto}
+.tab[aria-selected=true]{color:#fff;border-bottom-color:var(--primario)}
+.tab .n{font-size:18px;color:var(--primario);margin-left:6px}
+#bar .sp{flex:1}#bar .fbtn,#bar button.ghost{font-size:18px;min-height:46px}
+#filters{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#filters .sp{flex:1}#filters .fbtn,#filters #demoCard{font-size:18px;min-height:46px}
+#vista .chip{font-size:17px;padding:4px 11px}#vista,#buchi{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#buchi .chip{font-size:15px;padding:3px 10px;min-height:38px}#buchiRow{margin-top:8px}#buchiRow[hidden]{display:none}#vistaBox{margin:12px 0 4px}#vistaInfo{font-size:14px}
+#bar .fbtn,#bar #demoCard{font-size:18px;min-height:46px}
+#filters input,#filters select{font-size:17px;min-height:46px}
+#fLuogo{width:200px}#fNome{width:200px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:18px;min-height:46px;padding:4px 16px;border-radius:23px;background:#1b1f1f}
+.chip[aria-pressed=true]{background:var(--primario);border-color:var(--primario)}
+#more{flex:none;border-radius:12px;padding:12px 14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+#more[hidden]{display:none}#more label.s{flex:0 1 200px}
+.pair{display:flex;gap:6px}.pair input{flex:1;width:0}
+#calNav{display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+#calNav .nv{min-height:46px;min-width:46px;padding:0 10px;font-size:16px;border-radius:23px;background:#1b1f1f}
+#calNav #calToday{font-size:15px}
+#calLbl{font:800 italic 22px var(--display);text-transform:uppercase;letter-spacing:.5px;min-width:170px;text-align:center;color:#fff}
+#calBox{flex:none;border-radius:12px;padding:8px 12px}#calBox[hidden]{display:none}#calGrid{display:none!important}#calTot{margin-top:0!important}
+#calLbl{display:inline-flex;gap:6px;min-width:0!important;align-items:center}
+#calLbl select{font:800 italic 18px var(--display);text-transform:uppercase;letter-spacing:.5px;color:#fff;background:#1b1f1f;border:1px solid #3a4040;border-radius:23px;min-height:46px;padding:0 12px;cursor:pointer;max-width:260px}
+#calLbl select:focus{outline:2px solid var(--primario)}
+#calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#calGrid.y{grid-template-columns:repeat(6,1fr)}
+#calGrid .h{font:700 12px Muli,sans-serif;color:var(--mut);text-align:center;text-transform:uppercase;letter-spacing:1px;padding:2px 0}
+#calGrid .d{position:relative;min-height:40px;border-radius:8px;border:1px solid #2a3030;background:rgba(0,0,0,.25);font:inherit;color:#cfd6d4;text-transform:none;font-style:normal;letter-spacing:0;padding:3px 6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font-size:13px;min-width:0}
+#calGrid .d.o{opacity:.35}#calGrid .d.t{border-color:#fff}
+#calGrid .d.r{background:rgba(244,51,22,.14);border-color:rgba(244,51,22,.55);color:#fff;cursor:pointer}
+#calGrid .d.r::after{content:"";position:absolute;right:6px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--primario)}
+#calGrid .d.s{background:var(--primario);border-color:var(--primario)}#calGrid .d.s::after{background:#fff}
+#calGrid .d .k{font:800 italic 15px var(--display);color:#fff;white-space:nowrap}
+#calGrid .d .k small{font:600 10px Muli,sans-serif;color:#cfd6d4;margin-left:2px}
+#calGrid .d .nm{display:block;width:100%;font:600 11px/1.25 Muli,sans-serif;color:#e8ecea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}#calGrid .d .nm b{color:#ffc9bd}
+#calGrid .d{justify-content:flex-start;gap:1px}#calGrid .d.r{min-height:58px}
+#calGrid.w .d .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:3px}
+#calGrid.y .d{min-height:54px;cursor:pointer}#calGrid.y .d .mn{font:800 italic 17px var(--display);text-transform:uppercase;color:#fff}
+#calGrid.w .d{min-height:96px}
+#calTot{margin-top:8px;font-size:14px;color:var(--mut)}#calTot b{color:#fff;font-size:16px}
+@media(max-width:820px){#calGrid .d .nm{font-size:9px}#calLbl{font-size:18px;min-width:120px}#calNav .nv{min-height:40px;min-width:40px}#calGrid .d{min-height:34px;font-size:11px;padding:2px 4px}#calGrid .d .k{font-size:12px}#calGrid .d .k small{display:none}#calGrid.y{grid-template-columns:repeat(4,1fr)}}
+#active{flex:none;display:flex;gap:8px;flex-wrap:wrap}#active[hidden],#quick[hidden],#fRaggio[hidden],#more label[hidden]{display:none}
+.af{font-family:inherit;font-style:normal;text-transform:none;letter-spacing:0;font-weight:700;font-size:15px;min-height:36px;padding:4px 12px;border-radius:18px;background:rgba(244,51,22,.16);border:1px solid var(--primario)}.af span{margin-left:6px;color:var(--primario);font-weight:800}.af.all{background:var(--primario)}
+.itemw{position:relative;display:flex}.itemw>.item{flex:1}
+.del.rm{font-size:16px;font-weight:800;color:#fff}
+.del{position:absolute;top:8px;right:8px;z-index:2;min-height:38px;width:38px;padding:0;border-radius:50%;background:rgba(10,12,12,.82);border:1px solid #4a5353;font-size:18px;font-style:normal}
+.del:hover{background:var(--primario);border-color:var(--primario)}
+.ride{position:relative;padding-right:52px!important;grid-template-columns:74px 1fr!important;gap:10px!important}.ride .del{top:10px;right:8px}.ride .w{white-space:nowrap;font-size:22px!important}.ride .k{flex-wrap:wrap;column-gap:12px!important;font-size:21px!important}.ride .k span{white-space:nowrap}
+#toast button{margin-left:12px;min-height:32px;padding:2px 12px;font-size:15px}
+#delBtn{font-size:17px}#delBtn[hidden]{display:none}
+#status{flex:none;font-size:15px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#status .rt{display:flex;align-items:center;gap:12px}
+.vt{display:flex;border:1px solid #3a4242;border-radius:10px;overflow:hidden}.vt button{border:0;border-radius:0;min-height:36px;font-size:15px;padding:4px 12px;background:#1b1f1f}.vt button[aria-pressed=true]{background:var(--primario)}
+#list.rows{grid-template-columns:1fr;gap:8px}
+#list.rows .item{flex-direction:row;align-items:stretch}
+#list.rows .pv{width:150px;flex:none;aspect-ratio:2/1}
+#list.rows .pv .tag{display:none}
+#list.rows .item .b{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;padding:8px 14px}
+#list.rows .item .t{min-height:0;-webkit-line-clamp:1;font-size:17px}
+#list.rows .item .k{margin:0;grid-row:1/span 2;grid-column:2;font-size:24px;flex-wrap:nowrap}
+#list.rows .itemw .del{top:50%;transform:translateY(-50%);right:auto;left:106px}
+@media(max-width:820px){#list.rows .pv{width:96px}#list.rows .item .b{grid-template-columns:1fr}#list.rows .item .k{grid-row:auto;grid-column:1;font-size:20px;margin-top:2px}#list.rows .itemw .del{left:52px}}
+#list{flex:1;min-height:0;overflow:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start;padding:2px 4px 20px 2px}
+.item{display:flex;flex-direction:column;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;cursor:pointer;font:inherit;color:#fff;text-transform:none;letter-spacing:0;font-style:normal;min-height:auto}
+.item:hover{border-color:#5a6464}
+.item[aria-current=true]{border-color:var(--primario)}
+.pv{position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;background:#1a2620}
+.pv img{position:absolute;display:block;max-width:none}
+.pv svg{position:absolute;inset:0;width:100%;height:100%}
+.pv .tag{position:absolute;left:8px;top:8px}
+.item .b{padding:10px 14px 12px;width:100%;min-width:0}.item{align-items:stretch}
+.item .t{font-weight:800;font-size:17px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.item .m{font-size:14px;color:var(--mut);margin-top:3px}
+.item .k{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;margin-top:6px;font-family:var(--display);font-style:italic;font-weight:800;font-size:28px;line-height:1}
+.item .k span small{font-size:15px;color:var(--mut);margin-left:3px}
+.badge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:5px;background:#2a3030;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.badge.s{background:var(--strava)}.badge.g{background:#3f8cff}.badge.f{background:#3ccf6b;color:#0b120f}
+.off{color:#3ccf6b;font-weight:800;font-size:14px;margin-top:2px}
+#fotoBox{margin:6px 0 10px;padding:12px 14px;border:1px solid #3a4444;border-radius:12px;background:rgba(60,207,107,.06)}#fotoBox .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}#fotoBox .bt{display:flex;gap:8px;flex-wrap:wrap}#fotoBox .bt button{min-height:48px;font-size:17px;flex:1 1 200px}#fotoBox .bt button.warn{border-color:#ff4a3a;color:#ff8a7a}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:50px 20px;border:2px dashed var(--line);border-radius:14px;font-size:18px;display:grid;gap:16px;justify-items:center}
+.empty b{color:#fff}
+h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
+.ride{display:grid;grid-template-columns:90px 1fr;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.ride .w{font:italic 800 30px/1 var(--display);color:var(--primario);text-align:center}
+.ride.go1{cursor:pointer}.ride.go1:hover,.ride.go1:focus-visible{border-color:var(--primario);outline:none}
+.item .mie{font-size:14px;margin-top:4px;color:#ffc400;font-weight:700}
+.mtot,.arcNote{grid-column:1/-1}.mtot{font-size:16px;padding:4px 2px 10px;color:var(--mut)}.mtot b{color:#fff;font-size:19px}
+#dMie{margin:10px 0 4px;display:grid;gap:6px}#dMie h3{margin:0;font-size:18px}#dMie .r{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:10px}#dMie .r b{font-size:17px}#dMie .rec{border-color:#ffc400}
+/* dettaglio */
+#det>*,#detBody>*{flex:none}
+#det{border-radius:14px;border-top:4px solid var(--primario);padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+#det h2{margin:0;font-size:34px;line-height:1}
+#det .sub{font-size:15px;color:var(--mut)}
+#map{isolation:isolate;z-index:0;height:260px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.18);background:#111;flex:none}
+#prof{width:100%;height:110px;display:block}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.big div{background:rgba(0,0,0,.28);border-radius:10px;padding:8px 10px}
+.big b{display:block;font:italic 800 32px/1 var(--display)}.big span{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
+#tratto{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lens{display:flex;gap:8px;flex-wrap:wrap}
+#segBox{border:1px solid rgba(255,196,0,.45);border-left:4px solid #ffc400;border-radius:10px;padding:10px 12px;background:rgba(255,196,0,.06)}
+#segBox .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:6px}#segBox .h b{font-size:20px;color:#ffc400;flex:1}#segBox .h .note{flex:1 1 100%;order:3}
+#segBox .rf{background:none;border:0;color:var(--mut);font-size:13px;padding:2px 6px;min-height:auto}
+#segBox .sg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;margin-top:6px;font:inherit;text-transform:none;font-style:normal;letter-spacing:0;color:#fff}
+#segBox .sg:hover{border-color:#ffc400}#segBox .sg b{font-size:16px}#segBox .sg span{grid-column:1;font-size:14px;color:var(--mut)}
+#segBox .sg em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:12px;background:rgba(60,207,107,.2);color:#7be29a}
+#segBox .sg em.out{background:rgba(255,255,255,.1);color:var(--mut)}
+#segBox .sg{grid-template-columns:auto 1fr auto;cursor:pointer}#segBox .sg i.ck{grid-row:1/3;grid-column:1;align-self:center;width:26px;height:26px;border-radius:6px;border:2px solid #ffc400;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:17px;color:#111414;background:#ffc400}
+#segBox .sg b,#segBox .sg span{grid-column:2}#segBox .sg em{grid-column:3}
+#segBox .sg.off{opacity:.5}#segBox .sg.off i.ck{background:transparent;color:transparent}#segBox .sg.off b{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.4)}
+#segBox .sg small.ov{grid-column:2;font-size:13px;color:#f2b33b}
+#segBox .tn{display:flex;gap:6px;flex:1 1 100%;order:4;margin-top:4px}#segBox .tn button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:14px;font-size:13px;padding:3px 12px;min-height:auto;text-transform:none;letter-spacing:0}
+#trInfo{font-size:16px;color:var(--mut)}#trInfo b{color:#fff}
+#goBtn{min-height:64px;font-size:28px;position:sticky;bottom:0;z-index:5;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:0 -14px 22px 6px rgba(17,20,20,.92),0 6px 18px rgba(0,0,0,.5)}
+#goBtn small{font:600 14px Muli,sans-serif;letter-spacing:0;text-transform:none;opacity:.9;margin-top:3px}
+.note{font-size:13px;color:var(--mut)}
+#detBody{display:contents}#detBody[hidden],.ph[hidden]{display:none}
+.ph{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:30px;font-size:18px}
+#drop{position:fixed;inset:0;z-index:400;background:rgba(7,8,8,.82);border:4px dashed var(--primario);display:none;align-items:center;justify-content:center;font:italic 800 48px var(--display);text-transform:uppercase}
+#drop.on{display:flex}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b1f1f;border:1px solid #3a4242;border-left:4px solid var(--primario);padding:12px 18px;border-radius:10px;font-size:16px;z-index:999;max-width:min(560px,92vw)}
+#toast[hidden]{display:none}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.leaflet-container{background:#111}
+#detBack{display:none}
+/* ---------- tablet e telefono ---------- */
+@media(max-width:1180px){
+  #grid{grid-template-columns:1fr;padding:12px 14px}
+  #det{position:fixed;inset:0;z-index:200;background-color:#111414;border-radius:0;border-top:0;transform:translateX(100%);transition:transform .25s;padding:12px 16px 20px;visibility:hidden}
+  body.det #det{transform:none;visibility:visible}
+  #detBack{display:inline-flex;align-self:flex-start;font-size:18px}
+  #detPh{display:none}
+  #map{height:min(42vh,320px)}
+}
+@media(max-width:820px){
+  #top{padding:6px 12px;gap:10px}#top img{width:34px;height:34px}#top h1{font-size:22px}#top .r{display:none}
+  #who{padding:3px 12px 3px 3px;min-height:42px}#who img{width:34px;height:34px}#who .wn{font-size:18px}#who .wv{font-size:12px}
+  #bar{flex-wrap:wrap;row-gap:8px}#bar .sp{display:none}
+  #bar [role=tablist]{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}#bar [role=tablist]::-webkit-scrollbar{display:none}
+  .tab{flex:none}.tab{font-size:21px;padding:6px 9px;white-space:nowrap}.tab .n{font-size:15px}
+  #bar .fbtn,#bar #demoCard{font-size:16px;min-height:40px;padding:6px 10px;white-space:nowrap;flex:none}
+  #filters{gap:8px}#quick{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}
+  .chip{font-size:16px;min-height:40px;padding:3px 13px;white-space:nowrap;flex:none}
+  #fLuogo,#fNome{flex:1 1 160px;width:auto}#filters select,#filters input{min-height:42px;font-size:16px}#moreBtn{font-size:16px;min-height:42px}
+  #more label.s{flex:1 1 140px}
+  #list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .item .k{font-size:24px}.item .t{font-size:16px}
+  #det h2{font-size:26px}.big b{font-size:24px}.big span{font-size:10px}#goBtn{min-height:56px;font-size:22px}
+  #athPop{top:56px;right:10px}
+}
+@media(max-width:520px){
+  #top h1{font-size:17px;white-space:nowrap}#who .wv{display:none}
+  #list{grid-template-columns:1fr}
+  .big{grid-template-columns:repeat(2,1fr)}
+  #drop{font-size:30px;text-align:center;padding:20px}
+}
+@media(max-height:560px) and (max-width:1180px){#map{height:46vh}}
+
+/* ---------- schermata iniziale ---------- */
+#intro{position:fixed;inset:0;z-index:500;background:#0b0c0c;overflow:hidden;transition:opacity .5s,visibility .5s}
+#intro.out{opacity:0;visibility:hidden}
+#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;transform:scale(1.08);transform-origin:40% 40%}
+#intro .sh1{position:absolute;inset:0;background:linear-gradient(270deg,rgba(7,8,8,.92) 0%,rgba(7,8,8,.55) 14%,rgba(7,8,8,0) 34%),linear-gradient(90deg,rgba(7,8,8,.96) 0%,rgba(7,8,8,.86) 30%,rgba(7,8,8,.35) 58%,rgba(7,8,8,0) 75%),linear-gradient(0deg,rgba(7,8,8,.85),transparent 30%)}
+#intro .sh2{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 70%,rgba(244,51,22,.9) 70% 71.4%,transparent 71.4% 73.4%,rgba(244,51,22,.5) 73.4% 74.3%,transparent 74.3%);opacity:.85;mix-blend-mode:screen}
+#intro{display:flex;flex-direction:column}
+#intro .in{position:relative;flex:1 1 0;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(10px,2.6vh,22px);padding:clamp(16px,5vh,60px) 6vw;max-width:min(100%,calc(700px + 12vw));overflow-y:auto;scrollbar-width:none}#intro .in::-webkit-scrollbar{display:none}
+#intro .brand{display:flex;align-items:center;gap:18px}
+#intro .brand img{width:clamp(44px,10vh,92px);height:clamp(44px,10vh,92px);filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+#intro .brand small{display:block;font-size:13px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:var(--primario)}
+#intro h1{margin:0;font-size:clamp(34px,min(7.2vw,10.5vh),104px);line-height:.88}#intro h1 b{color:var(--primario);font-weight:inherit;display:block}
+#intro .claim{font-size:clamp(14px,2.4vh,20px);color:#e9eeec;max-width:560px;margin:0}
+#intro .quote{font-style:italic;color:var(--mut);font-size:14px;border-left:3px solid var(--primario);padding-left:12px;max-width:520px;margin:0}
+#intro .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#intro .acts button{min-height:clamp(44px,7vh,58px);font-size:clamp(17px,2.6vh,22px);padding:8px 22px}
+#intro .acts .strava-btn{width:auto}
+#intro .acts .strava-btn svg{width:24px;height:24px}
+#intro .link{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:16px;min-height:auto;padding:4px}
+#ath{display:flex;gap:16px;align-items:center;background:rgba(10,12,12,.72);border:1px solid #2f3636;border-left:4px solid var(--strava);border-radius:14px;padding:14px 18px;max-width:600px;backdrop-filter:blur(6px)}
+#ath img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--strava)}
+#ath .nm{font:italic 800 30px/1 var(--display);text-transform:uppercase}
+#ath .vals{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+#ath .vals div b{display:block;font:italic 800 26px/1 var(--display)}#ath .vals div span{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
+#ath .hz{font-size:12px;color:var(--mut);margin-top:6px}
+#iMsg{font-size:14px;color:var(--mut);min-height:20px}
+#intro .foot{position:relative;flex:none;margin:0 6vw;padding:8px 0 2.4vh;display:grid;gap:3px;font-size:12px;color:#aab3b1;letter-spacing:.5px;pointer-events:none}
+#intro .foot b{color:#fff;font-weight:800;letter-spacing:1px}#intro .foot .f2 b span{color:var(--primario);margin:0 1px}#intro .foot .f3{font-size:10px;color:#7d8785}
+#intro .modi{display:flex;gap:10px;flex-wrap:wrap}
+#intro .modi>div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:8px 14px 8px 10px;border-radius:12px;background:rgba(10,12,12,.62);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--primario);backdrop-filter:blur(4px)}
+#intro .modi .ic{grid-row:1/3;font-size:26px;line-height:1}
+#intro .modi b{font:italic 800 18px/1 var(--display);text-transform:uppercase;letter-spacing:1px}
+#intro .modi small{font-size:12px;color:#c9d1cf}
+#top img{cursor:pointer}
+@media(max-height:800px){#intro .quote{display:none}#intro .in{padding-bottom:12px}#intro .acts{gap:8px}#intro .acts .link{font-size:15px;padding:8px 2px}}
+@media(max-height:720px){#ath .hz{display:none}#intro .foot .f3{display:none}}
+@media(max-height:640px){#intro .claim{display:none}}
+@media(max-height:560px){#intro .foot{display:none}#intro .modi small{display:none}}
+@media(max-height:520px){#intro .claim,#ath .hz{display:none}#ath img{width:44px;height:44px}#ath{padding:8px 12px}#ath .nm{font-size:22px}#ath .vals div b{font-size:20px}#intro .acts{margin-top:4px!important}}
+@media(max-width:700px){#intro .in{padding:4vh 6vw 7vh;gap:14px}#intro .brand img{width:64px;height:64px}#intro .claim{font-size:16px}#intro .quote{display:none}#intro .acts button{min-height:52px;font-size:19px;padding:8px 18px}#ath{padding:10px 12px}#ath .nm{font-size:24px}#ath .vals div b{font-size:22px}#intro .foot{display:none}#intro .sh1{background:linear-gradient(0deg,rgba(7,8,8,.95) 0%,rgba(7,8,8,.8) 55%,rgba(7,8,8,.2))}#intro .in{justify-content:safe flex-end}}
+/* 18/12/2026: Intervals.icu nel menu Atleta e allenamento di oggi */
+#icuBox{display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px 12px;margin-top:4px}
+#icuBox .icuH{display:flex;align-items:center;gap:10px}#icuBox .icuL{font:800 italic 18px var(--display);letter-spacing:1px;color:#fff}
+#icuBox .icuOk{margin-left:auto;color:#2fd36f;font-weight:800;font-size:13px}#icuBox .icuNo{margin-left:auto;color:var(--mut);font-size:13px}
+#icuBox p{margin:0}#icuBox .row{display:flex;gap:8px;flex-wrap:wrap}
+.icuBtn{background:#1fae5b;border-color:#1fae5b;color:#fff}
+#wkBox{border:1px solid rgba(31,174,91,.55);border-left:4px solid #1fae5b;border-radius:10px;padding:10px 12px;background:rgba(31,174,91,.07);display:grid;gap:8px}
+#wkBox .h b{font-size:20px;color:#5fe08a}
+#wkBox label.wk{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;cursor:pointer;border:1px solid #323838;border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.25)}
+#wkBox label.wk.on{border-color:#1fae5b;box-shadow:0 0 0 1px #1fae5b inset}
+#wkBox input[type=checkbox]{width:22px;height:22px;accent-color:#1fae5b;margin:0}
+#wkBox .wkT b{display:block;font-size:16px;color:#fff;line-height:1.2}#wkBox .wkT small{font-size:13px;color:var(--mut)}
+#wkBox svg{grid-column:1/-1;width:100%;height:46px;display:block;background:rgba(255,255,255,.04);border-radius:6px}
+#wkBox .wkN{grid-column:1/-1;font-size:12px;color:#cfd6d6;line-height:1.35}
+#wkBox .wkF{grid-column:1/-1;font-size:13px;font-weight:700;color:#5fe08a}
+#wkBox label.wk:not(.on) .wkF{color:var(--mut)}
+/* Bottoni animati come su malanomax.it (17/12/2026) */
+:root{--molla:cubic-bezier(.2,.9,.3,1.5)}
+button,.fbtn{transition:transform .25s var(--molla),box-shadow .25s,background-color .2s,border-color .2s,color .2s,opacity .2s}
+@media (hover:hover){
+ button:not(:disabled):not(.tab):not(.item):not(.link):not(.del):not(.rf):not(.sg):not(.esci):hover,.fbtn:hover{transform:translateY(-3px) scale(1.04);border-color:#f43316;box-shadow:0 0 0 2px #f43316,0 10px 18px rgba(0,0,0,.45)}
+ button.ghost:not(:disabled):hover,.fbtn:hover{background:#000}
+ button.go:not(:disabled):hover{transform:translateY(-5px) scale(1.07);background:#f43316;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
+ #goBtn:not(:disabled):hover{transform:translateY(-4px) scale(1.02);box-shadow:0 -14px 22px 6px rgba(17,20,20,.92),0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
+ .strava-btn:not(:disabled):hover{transform:translateY(-5px) scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(252,76,2,.7)}
+ .strava-btn:not(:disabled):hover svg{animation:mmxWiggle .7s ease-in-out infinite}
+ .del:hover{transform:scale(1.18) rotate(-8deg);box-shadow:0 0 0 2px #fff,0 0 18px rgba(244,51,22,.7)}
+ #list.rows .itemw .del:hover{transform:translateY(-50%) scale(1.18) rotate(-8deg)}
+ .rf:hover{color:#fff!important;transform:rotate(-180deg)}
+ .link:hover{color:#f43316!important;text-decoration-color:#f43316}
+ /* Schede dei percorsi: si sollevano con il bordo rosso e le strisce inclinate */
+ .item{position:relative;transition:transform .3s var(--molla),box-shadow .3s,border-color .2s}
+ .item:hover{transform:translateY(-8px) scale(1.02);border-color:#f43316;box-shadow:0 0 0 1px #f43316,0 0 30px rgba(244,51,22,.4),0 24px 36px rgba(0,0,0,.45);z-index:2}
+ .item::before{content:"";position:absolute;right:-110px;bottom:0;width:80px;height:26px;transform:skewX(-28deg);background:linear-gradient(90deg,#f43316 0,#f43316 30px,transparent 30px,transparent 40px,rgba(244,51,22,.55) 40px,rgba(244,51,22,.55) 54px,transparent 54px);transition:right .45s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:3}
+ .itemw{transition:transform .3s var(--molla)}.itemw:hover{transform:translateY(-8px) scale(1.02);z-index:2}.itemw:hover>.del{z-index:4}.itemw>.item:hover{transform:none}
+ .item:hover::before{right:2px}
+ .item::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(110deg,transparent 38%,rgba(244,51,22,.18) 50%,transparent 62%);pointer-events:none;z-index:3}
+ .item:hover::after{transform:translateX(120%);transition:transform .8s}
+ .item:hover .t{color:#fff}
+ .item .k{transition:transform .25s}.item:hover .k{transform:translateX(6px)}
+ /* Linguette Uscite / Percorsi / Archivio: riga rossa che si allarga */
+ .tab{position:relative;transition:color .15s,transform .2s var(--molla)}
+ .tab::after{content:"";position:absolute;left:12px;right:12px;bottom:-4px;height:4px;background:#f43316;transform:scaleX(0) skewX(-25deg);transition:transform .25s var(--molla)}
+ .tab:hover{color:#fff;transform:translateY(-2px)}
+ .tab:hover::after{transform:scaleX(1) skewX(-25deg)}
+}
+button:not(:disabled):not(.item):not(.sg):active{transform:scale(.95)!important;transition-duration:.08s}
+/* righe dei segmenti ⭐: ferme (niente salto né ingrandimento), solo il bordo giallo */
+#segBox .sg,#segBox .sg:hover,#segBox .sg:active{transform:none!important;box-shadow:none!important;animation:none!important;transition:border-color .15s,opacity .15s}
+#segBox .sg:hover{border-color:#ffc400!important}
+#det,#det *{overflow-anchor:none}
+#list.rows .itemw .del:active{transform:translateY(-50%) scale(.9)!important}
+/* Bottoni principali: alone che pulsa e riflesso che passa */
+button.go,.strava-btn{overflow:hidden}
+button.go:not(#goBtn),.strava-btn{position:relative}
+button.go:not(:disabled):not(.corre),.strava-btn:not(:disabled){animation:mmxPulse 2.2s ease-out infinite}
+button.go:not(:disabled):not(.corre)::after,.strava-btn:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;transform:translateX(-160%) skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:mmxShine 3.4s ease-in-out infinite;pointer-events:none}
+button.go:hover,.strava-btn:hover{animation:none}
+.strava-btn svg{animation:mmxWiggle 3.2s ease-in-out infinite}
+.chip[aria-pressed=true],.vt button[aria-pressed=true],.tab[aria-selected=true]{animation:mmxPop .4s var(--molla)}
+@keyframes mmxPulse{0%{outline:3px solid rgba(244,51,22,.95);outline-offset:0}75%{outline:3px solid rgba(244,51,22,0);outline-offset:13px}100%{outline:3px solid rgba(244,51,22,0);outline-offset:0}}
+@keyframes mmxShine{0%,55%{transform:translateX(-160%) skewX(-22deg)}85%,100%{transform:translateX(330%) skewX(-22deg)}}
+@keyframes mmxWiggle{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-16deg) scale(1.2)}82%{transform:rotate(12deg) scale(1.2)}88%{transform:rotate(-8deg)}94%{transform:rotate(4deg)}}
+@keyframes mmxPop{0%{transform:scale(.9)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+#list{padding:12px 8px 24px!important;margin-top:-10px}
+@media (prefers-reduced-motion:reduce){button,button::after,.item,.item::before,.item::after,.strava-btn svg{animation:none!important;transition:none!important}}
+/* 19/12: loghi Strava/Intervals e bottoni 3D nel pannello utente */
+.lg{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;margin-right:8px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.5)}
+.lg svg{width:16px;height:16px;fill:#fff}
+.lg.st{background:#fc4c02}.lg.iv{background:#e0004d}
+.icuBtn .lg.iv{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+#icuBox .icuL{display:inline-flex;align-items:center}
+#athPop button:not(.esci),#who{background-image:linear-gradient(180deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.07) 45%,rgba(0,0,0,.1) 55%,rgba(0,0,0,.3) 100%);border:1px solid rgba(255,255,255,.28);border-bottom-color:rgba(0,0,0,.8);border-radius:9px;box-shadow:0 5px 0 #0b0d0d,0 8px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.42);transition:transform .08s,box-shadow .08s,filter .15s}
+#athPop button.ghost{background-color:#272d2d}
+#athPop button:not(.esci):hover,#who:hover{filter:brightness(1.12)}
+#athPop button:not(.esci):active,#who:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.4),inset 0 2px 4px rgba(0,0,0,.35)}
+/* 23/12: Grandi salite */
+.tab{white-space:nowrap;flex:none}
+@media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
+#n-sal,#finteBtn[hidden]{display:none!important}
+#finteBtn{font:700 12px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:26px;padding:1px 9px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
+#filters.sal #fNome{flex:1 1 380px;max-width:620px}
+.pf{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;width:100%!important;height:36%!important;z-index:1;pointer-events:none}#list.rows .pf{display:none}
+#nazBox{flex:none;display:flex;gap:8px;flex-wrap:wrap}#nazBox[hidden],#fLuogo[hidden]{display:none!important}
+#nazBox .chip small{font:700 13px Muli,sans-serif;color:var(--mut);margin-left:3px}#nazBox .chip[aria-pressed=true] small{color:#fff}
+.badge.sa{background:#f43316;color:#fff}
+#list h3.naz{grid-column:1/-1;margin:14px 2px 0;font-size:26px;color:#fff;border-left:5px solid var(--primario);padding-left:10px}#list h3.naz:first-child{margin-top:0}
+@media(max-width:820px){#nazBox{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+/* 23/12/2026: logo RULLIN (prova, misura piccola) */#top img.rl{display:block;width:auto!important;height:30px!important;margin-bottom:3px}#intro h1 img.rl{display:block;width:min(27vw,360px);height:auto;margin:0 0 0 -4px}#intro h1 .rs{display:block;font:600 14px/1.2 Muli,sans-serif;font-style:normal;letter-spacing:4px;color:#aab3b1;margin-top:6px;text-transform:uppercase}@media(max-width:700px){#intro h1 img.rl{width:min(70vw,300px)}#top img.rl{height:24px!important}}
+</style>
+</head>
+<body>
+<section id="intro" aria-label="Schermata iniziale">
+  <video id="iVid" src="immagini/video-home-malanomax.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <div class="sh1"></div><div class="sh2"></div>
+  <div class="in">
+    <div class="brand"><img src="immagini/logo_malanomax.png" alt="MALANOMAX"><div><small>Coach · Bikefitting</small><span class="d" style="font-size:20px;letter-spacing:2px">MALANOMAX.IT</span></div></div>
+    <h1 class="d"><img class="rl" alt=""><span class="rs">Indoor cycling app</span></h1>
+    <p class="claim">Le tue strade, sui rulli. Scegli un’uscita o un percorso da Strava, pedala come preferisci e salva l’allenamento.</p>
+    <div class="modi">
+      <div><span class="ic">📷</span><b>Foto</b><small>le foto vere della strada</small></div>
+      <div><span class="ic">🛰️</span><b>Satellite</b><small>dall’alto, sulla traccia</small></div>
+      <div><span class="ic">🏔️</span><b>3D</b><small>il mondo ricostruito</small></div>
+    </div>
+    <p class="quote">«L’importante non è quello che trovi alla fine di una corsa, l’importante è quello che provi mentre corri…»</p>
+    <div id="iBox"></div>
+    <div id="iMsg" aria-live="polite"></div>
+  </div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.0.0 · 23 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+</section>
+<header id="top">
+  <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
+  <div class="sp"></div>
+  <button type="button" id="who" aria-expanded="false" aria-controls="athPop"></button>
+</header>
+
+<script>document.querySelectorAll('img.rl').forEach(function(i){i.src=MARCHIO.logo;i.alt=MARCHIO.logoNome;});document.querySelector('.mkNome').textContent=MARCHIO.logoNome;document.title=MARCHIO.casa+' '+MARCHIO.app+' · Partenza';</script>
+<div id="athPop" class="carbon" hidden>
+  <button type="button" id="toHome" class="esci" title="Esci e torna alla schermata iniziale" aria-label="Esci e torna alla schermata iniziale"><span class="x" aria-hidden="true">✕</span><span class="t">Esci</span></button>
+  <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
+  <div class="row"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
+  <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
+  <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
+  <div id="stBox" style="display:grid;gap:10px"></div>
+  <div id="icuBox"></div>
+</div>
+
+<div id="grid">
+  <main id="mid">
+    <div id="bar">
+      <div role="tablist" aria-label="Origine dei percorsi" style="display:flex;gap:4px">
+        <button class="tab d" role="tab" id="t-att" aria-selected="true" data-tab="att">Uscite Strava<span class="n" id="n-att"></span></button>
+        <button class="tab d" role="tab" id="t-per" aria-selected="false" data-tab="per">Percorsi Strava<span class="n" id="n-per"></span></button>
+        <button class="tab d" role="tab" id="t-sal" aria-selected="false" data-tab="sal">Grandi salite<span class="n" id="n-sal"></span></button>
+        <button class="tab d" role="tab" id="t-arc" aria-selected="false" data-tab="arc">Archivio<span class="n" id="n-arc"></span></button>
+        <button class="tab d" role="tab" id="t-mie" aria-selected="false" data-tab="mie">Le mie uscite<span class="n" id="n-mie"></span></button>
+      </div>
+      <div class="sp"></div>
+      <label class="fbtn">+ Importa GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml" hidden multiple></label>
+      <button type="button" class="ghost" id="demoCard">Demo</button>
+    </div>
+
+    <form id="filters" onsubmit="return false" aria-label="Filtri">
+      <div class="chips" id="quick" role="group" aria-label="Periodo">
+        <button type="button" class="chip" data-v="w">Settimana</button>
+        <button type="button" class="chip" data-v="m" aria-pressed="true">Mese</button>
+        <button type="button" class="chip" data-v="y">Anno</button>
+        <button type="button" class="chip" data-v="all">Tutto</button>
+        <span id="calNav"><button type="button" class="nv" id="calPrev" aria-label="Periodo precedente">◀</button><span id="calLbl"></span><button type="button" class="nv" id="calNext" aria-label="Periodo successivo">▶</button><button type="button" class="nv" id="calToday" title="Torna a oggi">Oggi</button></span>
+      </div>
+      <input id="fNome" type="search" placeholder="Cerca per nome" autocomplete="off" aria-label="Cerca per nome">
+      <input id="fLuogo" placeholder="Luogo, es. Carignano" autocomplete="off" aria-label="Luogo">
+      <select id="fRaggio" aria-label="Raggio"><option value="10">entro 10 km</option><option value="25" selected>entro 25 km</option><option value="50">entro 50 km</option><option value="100">entro 100 km</option></select>
+      <button type="button" class="ghost" id="moreBtn" aria-expanded="false" aria-controls="more">Altri filtri ▾</button>
+      <button type="button" class="chip" id="finteBtn" aria-pressed="false" title="Nasconde le uscite nei mondi inventati di Zwift (Watopia, Makuri, France, Crit City). Restano Rouvy e Zwift in luoghi veri">🏝️ Nascondi Watopia</button>
+    </form>
+    <div id="nazBox" class="chips" role="group" aria-label="Nazione" hidden></div>
+    <div id="calBox" class="carbon" hidden><div id="calGrid"></div><div id="calTot"></div></div>
+    <div id="more" class="carbon" hidden>
+      <label class="s">Distanza (km)<span class="pair"><input id="fDmin" type="number" min="0" step="1" placeholder="da"><input id="fDmax" type="number" min="0" step="1" placeholder="a"></span></label>
+      <label class="s" id="durBox">Durata (ore)<span class="pair"><input id="fTmin" type="number" min="0" step="0.5" placeholder="da"><input id="fTmax" type="number" min="0" step="0.5" placeholder="a"></span></label>
+      <label class="s">Dislivello (m)<span class="pair"><input id="fGmin" type="number" min="0" step="50" placeholder="da"><input id="fGmax" type="number" min="0" step="50" placeholder="a"></span></label>
+      <label class="s">Ordina<select id="fOrd"><option value="data" id="ordData">Più recenti</option><option value="dist">Più lunghi</option><option value="gain">Più dislivello</option><option value="nome">Nome</option></select></label>
+      <button type="button" class="ghost" id="fReset">Togli tutti i filtri</button>
+    </div>
+
+    <div id="active" hidden aria-label="Filtri attivi"></div>
+    <div id="status"><span id="stTxt" aria-live="polite"></span><span class="rt"><span id="stCnt"></span><span class="vt" role="group" aria-label="Vista"><button type="button" data-v="card" aria-pressed="true">▦ Schede</button><button type="button" data-v="rows" aria-pressed="false">☰ Elenco</button></span></span></div>
+    <div id="list" role="list"></div>
+  </main>
+
+  <section id="det" class="carbon" aria-live="polite">
+    <button type="button" class="ghost" id="detBack">← Torna all’elenco</button>
+    <div class="ph" id="detPh">Tocca un percorso per vederlo qui<br>e scegliere il tratto da pedalare.</div>
+    <div id="detBody" hidden>
+      <div><div class="sub" id="dSub"></div><h2 class="d" id="dNome"></h2></div>
+      <div id="map"></div>
+      <div class="big">
+        <div><b id="dDist">—</b><span>km</span></div>
+        <div><b id="dGain">—</b><span>m ↗</span></div>
+        <div><b id="dTime">—</b><span>durata</span></div>
+        <div><b id="dMax">—</b><span>pend. max</span></div>
+      </div>
+      <div id="dHr" class="note" style="font-size:16px" hidden></div>
+      <div id="dMie" hidden></div>
+      <svg id="prof" aria-label="Altimetria del percorso"></svg>
+      <div id="segBox" hidden></div>
+      <div id="tratto">
+        <div id="trInfo"></div>
+      </div>
+      <div id="vistaBox">
+        <div class="h"><b class="d">Come lo vedi?</b> <span class="note" id="vistaInfo"></span></div>
+        <div class="lens" id="vista" role="group" aria-label="Vista"><button type="button" class="chip" data-v="foto">📷 Foto</button><button type="button" class="chip" data-v="sat">🛰️ Satellite</button><button type="button" class="chip" data-v="3d">🎮 3D</button></div>
+        <div id="buchiRow"><span class="note">Dove mancano le foto:</span><div class="lens" id="buchi" role="group" aria-label="Dove mancano le foto"><button type="button" class="chip" data-b="sat">🛰️ Satellite</button><button type="button" class="chip" data-b="3d">🎮 3D</button></div></div>
+      </div>
+      <div id="fotoBox" hidden></div>
+      <div id="wkBox" hidden></div>
+      <button class="go" id="goBtn">▶ Pedala questo percorso<small id="goSub"></small></button>
+      <button type="button" class="ghost" id="delBtn" hidden>🗑 Elimina dall’archivio</button>
+    </div>
+  </section>
+</div>
+<div id="drop">Lascia qui il file GPX</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
+<script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
+<script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const it=(x,n=1)=>(+x).toFixed(n).replace('.',',');
+const LOCALE=location.protocol==='file:';
+const RIDE=LOCALE?'MALANOMAX CICLOAPP.html':'pedala.html';
+let SEGS=[]; // segmenti preferiti (⭐) di Strava che stanno nel percorso scelto
+let SEGON=new Set(); // segmenti con la spunta (in pedalata); di partenza tutti
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};
+// testo semplice (ls.set invece scrive in JSON)
+const leggi=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}};
+const salva=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+function undoToast(t,undo){toast(t+' <button type="button" id="undoBtn">Annulla</button>',7000);$('undoBtn').onclick=()=>{undo();$('toast').hidden=true;render();};}
+function delArchivio(key){const t=CicloArch.togli(key);if(!t)return;const r=t.r,i=t.i;
+  if(sel&&sel.key===key){sel=null;T=null;document.body.classList.remove('det');$('detBody').hidden=true;$('detPh').hidden=false;}
+  render();undoToast(r.fonte==='gpx'?`Eliminato <b>${esc(r.nome)}</b> dall’archivio.`:`Tolto <b>${esc(r.nome)}</b> dall’archivio (su Strava resta).`,()=>{CicloArch.rimetti(r,i);render();});}
+function delUscita(data){const U=uscite(),i=U.findIndex(u=>u.data===data);if(i<0)return;const [r]=U.splice(i,1);ls.set('cicloapp.uscite',U);
+  render();undoToast('Uscita eliminata.',()=>{const V=uscite();V.splice(Math.min(i,V.length),0,r);ls.set('cicloapp.uscite',V);});}
+function toast(t,ms=4200){const el=$('toast');el.innerHTML=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,ms);}
+const fmtDur=s=>{if(!s)return '—';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'h'+String(m).padStart(2,'0'):m+'′';};
+const fmtData=d=>d?new Date(d).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
+
+// ---------- geometria ----------
+const R=6371000,rad=x=>x*Math.PI/180;
+function hav(a,b,c,d){const p=rad(c-a),l=rad(d-b);const h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(l/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function decodePoly(s){if(!s)return[];let i=0,lat=0,lon=0;const out=[];while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);const v=r&1?~(r>>1):r>>1;if(k)lon+=v;else lat+=v;}out.push([lat/1e5,lon/1e5]);}return out;}
+// da punti {lat,lon,ele,d?} a traccia ricampionata ogni 10 m: [[d,lat,lon,ele],...]
+function resample(pts,stepM=10){
+  if(pts.length<2)return[];
+  const P=[];let d=0;
+  for(let i=0;i<pts.length;i++){const p=pts[i];if(i){const q=pts[i-1];d=p.d!=null&&q.d!=null?p.d:d+hav(q.lat,q.lon,p.lat,p.lon);}
+    if(P.length&&d-P[P.length-1][0]<0.01)continue;P.push([d,p.lat,p.lon,p.ele??0]);}
+  if(P.length<2)return[];
+  const out=[],L=P[P.length-1][0];let j=0;
+  for(let x=0;x<=L+1e-6;x+=stepM){while(j<P.length-2&&P[j+1][0]<x)j++;const a=P[j],b=P[j+1],t=Math.max(0,Math.min(1,(x-a[0])/((b[0]-a[0])||1)));
+    out.push([+x.toFixed(1),+(a[1]+(b[1]-a[1])*t).toFixed(6),+(a[2]+(b[2]-a[2])*t).toFixed(6),+(a[3]+(b[3]-a[3])*t).toFixed(1)]);}
+  const lastD=out[out.length-1][0];if(L-lastD>1){const b=P[P.length-1];out.push([+L.toFixed(1),b[1],b[2],b[3]]);}
+  return out;}
+function smoothEle(T,k=4){return T.map((p,i)=>{let s=0,n=0;for(let j=-k;j<=k;j++){const q=T[i+j];if(q){s+=q[3];n++;}}return s/n;});}
+function trackStats(T){const e=smoothEle(T);let g=0,mx=0;for(let i=1;i<T.length;i++){const de=e[i]-e[i-1];if(de>0)g+=de;}
+  for(let i=5;i<T.length;i+=1){const a=Math.max(0,i-5);const dd=T[i][0]-T[a][0];if(dd>30){const gr=(e[i]-e[a])/dd*100;if(gr>mx)mx=gr;}}
+  return{dist:T[T.length-1][0],gain:g,maxGr:mx,ele:e};}
+
+// ---------- atleta ----------
+(()=>{const n=localStorage.getItem('rulli.name')||'MAX',f=+localStorage.getItem('rulli.ftp')||250,k=+localStorage.getItem('rulli.kg')||80;
+ $('rname').value=n;$('ftp').value=f;$('kg').value=k;$('bici').value=+localStorage.getItem('rulli.bici')||8;
+ $('rname').addEventListener('input',e=>{salva('rulli.name',e.target.value);});
+ $('ftp').addEventListener('change',e=>{const v=Math.max(100,Math.min(500,+e.target.value||250));e.target.value=v;salva('rulli.ftp',v);});
+ $('kg').addEventListener('change',e=>{const v=Math.max(40,Math.min(130,+e.target.value||80));e.target.value=v;salva('rulli.kg',v);});
+ $('bici').addEventListener('change',e=>{const v=Math.max(5,Math.min(25,+e.target.value||8));e.target.value=v;salva('rulli.bici',v);});})();
+
+// ---------- Strava: stato e collegamento ----------
+const SV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg>';const IV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h4.5l2.2-5 3.3 10 3.2-13 2.3 8H22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';const SVB='<span class="lg st">'+SV+'</span>';const IVB='<span class="lg iv">'+IV+'</span>';
+// Zone di potenza (stesse soglie della pedalata) e di frequenza cardiaca (da Strava, oppure stimate dalla FC max)
+const PZ=[['Z1','Recupero',0,0.55,'#9aa3a8'],['Z2','Resistenza',0.55,0.75,'#3f8cff'],['Z3','Medio',0.75,0.9,'#3ccf6b'],['Z4','Soglia',0.9,1.05,'#ffd23f'],['Z5','VO2max',1.05,1.2,'#ff8a3d'],['Z6','Anaerobico',1.2,0,'#ff4d4d']];
+const HZ=[['Z1','Recupero','#9aa3a8'],['Z2','Aerobico','#3f8cff'],['Z3','Medio','#3ccf6b'],['Z4','Soglia','#ff8a3d'],['Z5','Massimale','#ff3b3b']];
+// 18/12/2026 (Max): FTP in ordine Intervals → Strava; si scrive a mano nel menu Atleta solo se nessuno dei due è collegato (o non lo dà)
+function ftpSrc(){const c=window.CicloICU&&CicloICU.conn();if(c&&c.ftp)return{v:c.ftp,src:'Intervals'};
+  const pf=ls.get('cicloapp.profilo',null);if(window.CicloStrava&&CicloStrava.stato()&&pf&&pf.ftp)return{v:Math.round(pf.ftp),src:'Strava'};return null;}
+function applyFtp(){const s=ftpSrc(),f=$('ftp');if(!f)return null;
+  if(s){if(+f.value!==s.v){f.value=s.v;salva('rulli.ftp',s.v);}f.readOnly=true;f.title='FTP da '+s.src+' (per cambiarlo modificalo su '+s.src+')';f.style.opacity='.75';}
+  else{f.readOnly=false;f.title='FTP: nessun servizio collegato lo dà, scrivilo qui';f.style.opacity='';}
+  return s;}
+function drawZones(){const fs=applyFtp();const ftp=+$('ftp').value||250,kg=+$('kg').value||80,pf=ls.get('cicloapp.profilo',null),on=!!CicloStrava.stato();
+  const pw=PZ.map(([z,n,a,b,c])=>`<tr><td><span class="dot" style="background:${c}"></span></td><td><b>${z}</b> ${n}</td><td class="v">${b?(a?Math.round(ftp*a)+1:0)+'–'+Math.round(ftp*b):'> '+Math.round(ftp*a)} W</td></tr>`).join('');
+  $('zPow').innerHTML=`<h3 class="d" style="color:#ffd23f">⚡ Potenza <span class="big d">${ftp} W</span></h3><div class="src">FTP ${fs?'da '+fs.src:'impostato qui'} · ${it(ftp/kg,2)} W/kg · zone su FTP</div><table>${pw}</table>`;
+  let rows='',src='',sub='';
+  const hz=pf&&pf.hr&&pf.hr.length>=4?pf.hr:null;
+  if(hz){rows=hz.map((q,i)=>{const h=HZ[i]||['Z'+(i+1),'',  '#fff'];return`<tr><td><span class="dot" style="background:${h[2]}"></span></td><td><b>${h[0]}</b> ${h[1]}</td><td class="v">${q.max>0?q.min+'–'+q.max:'> '+q.min} bpm</td></tr>`;}).join('');src='zone FC da Strava';}
+  else if(pf&&pf.hrMax){const m=pf.hrMax,b=[0,.6,.7,.8,.9,1].map(k=>Math.round(m*k));rows=HZ.map((h,i)=>`<tr><td><span class="dot" style="background:${h[2]}"></span></td><td><b>${h[0]}</b> ${h[1]}</td><td class="v">${i<4?b[i]+'–'+b[i+1]:'> '+b[4]} bpm</td></tr>`).join('');src='stimate da FC max (60/70/80/90%)';}
+  else{rows=`<tr><td colspan="3" style="color:var(--mut)">${on?'Strava non ha zone FC né uscite con la fascia':'Accedi con Strava per leggere le zone FC'}</td></tr>`;src='—';}
+  if(pf&&pf.hrMax)sub=`FC max <b style="color:#fff">${pf.hrMax}</b> bpm (la più alta nelle ultime ${pf.hrN} uscite con fascia)`;else if(pf&&pf.hrErr&&on)sub=esc(pf.hrErr);
+  $('zHr').innerHTML=`<h3 class="d" style="color:#ff6b6b">♥ Cuore <span class="big d">${pf&&pf.hrMax?pf.hrMax+' <small style="font-size:12px">max</small>':''}</span></h3><div class="src">${src}</div><table>${rows}</table>${sub?`<div class="sub">${sub}</div>`:''}`;}
+['ftp','kg'].forEach(id=>$(id).addEventListener('input',drawZones));
+function drawChip(){drawZones();const a=CicloStrava.atleta(),pf=ls.get('cicloapp.profilo',null);const foto=(pf&&pf.foto)||(a&&a.profile)||'';
+  $('who').innerHTML=(foto?`<img src="${esc(foto)}" alt="">`:'')+`<span style="text-align:left"><span class="wn">${esc($('rname').value||'Atleta')}</span><br><span class="wv"><b>${esc(it(+$('kg').value||0,(+$('kg').value)%1?1:0))}</b> kg · FTP <b>${esc($('ftp').value)}</b> W</span></span>`;}
+function drawStrava(busy){
+  const a=CicloStrava.atleta(),on=!!CicloStrava.stato();
+  if(on){const nome=a?esc(((a.firstname||'')+' '+(a.lastname||'')).trim()):'atleta';
+    $('stBox').innerHTML=`<p>Strava collegato: <b style="color:#fff">${nome}</b></p><div class="row"><button type="button" id="stReload" class="ghost" style="flex:1">${SVB}Aggiorna elenco</button><button type="button" id="stOff" class="ghost">${SVB}Scollega Strava</button></div>`;
+    $('stOff').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}$('atSrc').textContent='';cache.att=null;cache.per=null;drawStrava();render();toast('Strava scollegato da questo browser.');};
+    $('stReload').onclick=()=>{cache.att=null;cache.per=null;for(const k in yearCache)delete yearCache[k];for(const k in rangeCache)delete rangeCache[k];attAll=null;$('athPop').hidden=true;load();leggiProfilo();};
+  }else{
+    $('stBox').innerHTML=`<button type="button" class="strava-btn" id="stOn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><p id="stMsg"></p>`;
+    $('stOn').onclick=()=>connetti();
+  }
+  drawChip();}
+async function connetti(){drawStrava(true);render();try{await CicloStrava.collega(t=>{const m=$('stMsg');if(m)m.textContent=t;toast(t,8000);});toast('Collegato a Strava ✔');drawStrava();load();leggiProfilo();}catch(e){drawStrava();render();toast('Non riuscito: '+esc(e.message));}}
+$('who').addEventListener('click',()=>{const p=$('athPop');p.hidden=!p.hidden;$('who').setAttribute('aria-expanded',!p.hidden);});
+document.addEventListener('click',e=>{const p=$('athPop');if(!p.hidden&&!p.contains(e.target)&&!$('who').contains(e.target)){p.hidden=true;$('who').setAttribute('aria-expanded','false');}});
+['rname','ftp','kg'].forEach(id=>$(id).addEventListener('change',drawChip));$('rname').addEventListener('input',drawChip);
+
+
+// ---------- Intervals.icu (18/12/2026): collegamento nel menu Atleta e allenamento bici di oggi ----------
+let WKS=null,WKERR='';
+const durTxt=s=>{s=Math.round(s/60);return s>=60?Math.floor(s/60)+'h'+String(s%60).padStart(2,'0'):s+'′';};
+function drawIcu(busy){const b=$('icuBox');if(!b||!window.CicloICU)return;const c=CicloICU.conn();if(!busy)setTimeout(drawChip,0);
+  if(c){b.innerHTML=`<div class="icuH"><span class="icuL">${IVB}Intervals.icu</span><span class="icuOk">● collegato</span></div><p>Atleta: <b style="color:#fff">${esc(c.nome)}</b>${c.ftp?` · FTP <b style="color:#fff">${c.ftp} W</b> <span class="note">(per i watt degli allenamenti)</span>`:''}</p><div class="row"><button type="button" id="icuRe" class="ghost" style="flex:1">${IVB}Aggiorna</button><button type="button" id="icuOff" class="ghost">${IVB}Scollega Intervals</button></div>`;
+    $('icuOff').onclick=e=>{e.stopPropagation();CicloICU.scollega();WKS=null;drawIcu();wkDraw();toast('Intervals scollegato da questo browser.');};
+    $('icuRe').onclick=async e=>{e.stopPropagation();try{await CicloICU.aggiornaFtp();WKS=null;drawIcu();await wkLoad();toast('Intervals aggiornato ✔');}catch(e){toast('Intervals: '+esc(e.message));}};}
+  else{b.innerHTML=`<div class="icuH"><span class="icuL">${IVB}Intervals.icu</span><span class="icuNo">non collegato</span></div><p class="note">Per fare gli allenamenti in ERG: su intervals.icu → Settings → Developer Settings copia la <b>API Key</b> e l’ID atleta (quello che inizia con «i»). Restano solo in questo browser.</p><div class="row"><label class="s" style="flex:2 1 160px">API Key<input id="icuKey" type="password" autocomplete="off" spellcheck="false"></label><label class="s">ID atleta<input id="icuId" placeholder="i123456" autocomplete="off" spellcheck="false"></label></div><button type="button" id="icuOn" class="icuBtn" ${busy?'disabled':''}>${busy?'<span class="spin"></span> Collego…':IVB+'Collega Intervals'}</button><p id="icuMsg" class="note"></p>`;
+    $('icuOn').onclick=async e=>{e.stopPropagation();const k=$('icuKey').value,i=$('icuId').value;drawIcu(true);
+      try{const c=await CicloICU.collega(k,i);toast('Intervals collegato ✔ '+esc(c.nome));WKS=null;drawIcu();wkLoad();}
+      catch(e){drawIcu();$('icuKey').value=k;$('icuId').value=i;$('icuMsg').textContent='Non riuscito: '+e.message;}};}}
+async function wkLoad(){if(!window.CicloICU||!CicloICU.conn()){WKS=[];WKERR='';wkDraw();return;}
+  try{WKS=await CicloICU.allenamentiOggi(+$('ftp').value||250);WKERR='';}catch(e){WKS=[];WKERR=e.message;}
+  const s=CicloICU.scelto(),no=ls.get('cicloapp.wkNo',null)===CicloICU.oggi();
+  if(s&&!WKS.some(w=>w.id===s.id))CicloICU.scegli(null); // non c'è più (o già fatto)
+  else if(s)CicloICU.scegli(WKS.find(w=>w.id===s.id)); // aggiornato (FTP, blocchi)
+  if(WKS.length&&!no&&!CicloICU.scelto())CicloICU.scegli(WKS[0]); // di partenza spuntato il primo
+  wkDraw();}
+function wkDraw(){const b=$('wkBox');if(!b)return;
+  if(!window.CicloICU||!CicloICU.conn()||!WKS||(!WKS.length&&!WKERR)){b.hidden=true;return;}b.hidden=false;
+  if(WKERR){b.innerHTML=`<div class="h"><b class="d">🏋 Allenamento di oggi</b></div><p class="note">Intervals: ${esc(WKERR)}</p>`;return;}
+  const s=CicloICU.scelto();
+  b.innerHTML=`<div class="h"><b class="d">🏋 Allenamento di oggi</b> <span class="note">da Intervals.icu</span></div>`+WKS.map(w=>{const on=!!(s&&s.id===w.id);
+    return `<label class="wk${on?' on':''}"><input type="checkbox" data-id="${w.id}" ${on?'checked':''}><span class="wkT"><b>${esc(w.nome)}</b><small>${durTxt(w.dur)}${w.tss?' · TSS '+w.tss:''} · FTP ${w.ftp} W</small></span><svg viewBox="0 0 300 46" preserveAspectRatio="none">${CicloICU.svg(w,300,46)}</svg>${w.note?`<span class="wkN">${esc(w.note)}</span>`:''}<span class="wkF">${on?'✔ Lo fai in questa pedalata: parte con l’ERG acceso (in alto lo spegni e lo riaccendi)':'Fallo in questa pedalata'}</span></label>`;}).join('');
+  b.querySelectorAll('input[data-id]').forEach(i=>i.onchange=()=>{const w=WKS.find(x=>String(x.id)===i.dataset.id);
+    if(i.checked){CicloICU.scegli(w);try{localStorage.removeItem('cicloapp.wkNo');}catch(e){}}
+    else{CicloICU.scegli(null);ls.set('cicloapp.wkNo',CicloICU.oggi());}wkDraw();});}
+drawIcu();wkLoad();
+
+// ---------- elenchi ----------
+let tab='att',cache={att:null,per:null},sel=null,center=null;
+// 18/12/2026: foto dei percorsi salvate sul PC (cicloapp-foto.js): simbolo nelle schede, Scarica e Cancella nel dettaglio
+let FOTO={};const fKey=k=>/^[ar]/.test(k)?'s'+k:String(k);
+function fotoLoad(){if(!window.CicloFoto)return Promise.resolve();return CicloFoto.tutti().then(t=>{FOTO=t||{};render();if(sel)fotoBox();});}
+function fotoTxt(f){return '⬇ Sul PC'+(f.pct!=null?' '+f.pct+'%':'');}
+function fotoBox(){const b=$('fotoBox');if(!b)return;if(!sel||sel.fonte==='demo'||!window.CicloFoto){b.hidden=true;return;}b.hidden=false;const f=FOTO[fKey(sel.key)];
+  if(f&&f.foto){b.innerHTML=`<div class="h"><b class="d" style="color:#3ccf6b">📦 Foto salvate sul PC</b><span class="note">${f.pct!=null?f.pct+'% · ':''}${CicloFoto.mb(f.bytes)}</span></div>`+
+    `<div class="bt">${f.pct==null||f.pct<100?`<button type="button" class="ghost" id="fScar">⬇ ${f.pct==null?'Scarica il percorso':'Completa il download'}</button>`:''}<button type="button" class="ghost warn" id="fDel">🗑 Cancella le foto salvate</button></div>`;}
+  else b.innerHTML=`<div class="h"><b class="d">📦 Foto sul PC</b><span class="note">non ancora salvate</span></div><div class="bt"><button type="button" class="ghost" id="fScar">⬇ Scarica il percorso prima di partire</button></div>`;
+  const sc=$('fScar');if(sc)sc.onclick=()=>{try{sessionStorage.setItem('cicloapp.scarica','1');}catch(e){}$('goBtn').click();};
+  const d=$('fDel');if(d)d.onclick=()=>{if(!d.dataset.ok){d.dataset.ok='1';d.textContent='🗑 Sicuro? Tocca ancora per cancellare';setTimeout(()=>{if(d.isConnected){delete d.dataset.ok;d.textContent='🗑 Cancella le foto salvate';}},5000);return;}
+    d.disabled=true;d.textContent='Cancello…';CicloFoto.cancella(fKey(sel.key)).then(n=>{toast('Foto cancellate: liberati '+CicloFoto.mb(n||0)+'. Il percorso resta nell’archivio.');return fotoLoad();});};}
+const isRide=a=>/Ride|Velomobile|Handcycle/i.test(a.sport_type||a.type||'');
+function fromActivity(a){const poly=decodePoly(a.map&&a.map.summary_polyline);return{hrAvg:a.has_heartrate?Math.round(a.average_heartrate||0)||null:null,hrMax:a.has_heartrate?Math.round(a.max_heartrate||0)||null:null,watt:a.average_watts?Math.round(a.average_watts):null,key:'a'+a.id,fonte:'att',id:a.id,nome:a.name,data:a.start_date_local||a.start_date,dist:a.distance,dur:a.moving_time,gain:a.total_elevation_gain,poly,start:a.start_latlng&&a.start_latlng.length?a.start_latlng:poly[0],tipo:a.sport_type||a.type,virt:/Virtual/i.test(a.sport_type||a.type||'')};}
+function fromRoute(r){const poly=decodePoly(r.map&&r.map.summary_polyline);return{key:'r'+(r.id_str||r.id),fonte:'per',id:r.id_str||String(r.id),nome:r.name,data:r.created_at,dist:r.distance,dur:r.estimated_moving_time,gain:r.elevation_gain,poly,start:poly[0],tipo:r.type===1?'Bici':r.type===2?'Corsa':''};}
+function archivio(){return CicloArch.list;}
+function uscite(){return ls.get('cicloapp.uscite',[]);}
+// ---------- Le mie uscite (17/12/2026): uscite fatte con la CICLOAPP, collegate al percorso ----------
+// chiave del percorso: le schede dell'Archivio che vengono da Strava hanno «s» davanti (sa123 = a123)
+const rk=k=>String(k||'').replace(/^s(?=[ar])/,'');
+function usciteDi(key){const k=rk(key);return uscite().filter(u=>rk(u.key)===k);}
+// record: uscite arrivate in fondo allo stesso tratto senza salti (le vecchie, senza questi dati, non contano)
+function recordDi(U){let r=null;for(const u of U){if(!u.fine||u.da==null||u.a==null)continue;if(u.dist<(u.a-u.da)*0.97)continue;
+  const t=Math.round(u.da/10)+'-'+Math.round(u.a/10);if(!r||u.dur<r.dur)r=Object.assign({t},u);}return r;}
+const fmS=t=>{t=Math.round(t||0);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'):m+':'+String(x).padStart(2,'0');};
+const fd=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'numeric',year:'2-digit'});
+function mieTxt(key){const U=usciteDi(key);if(!U.length)return'';const r=recordDi(U),last=U.reduce((a,b)=>new Date(b.data)>new Date(a.data)?b:a);
+  return`🚴 fatto ${U.length===1?'1 volta':U.length+' volte'}${r?' · record '+fmS(r.dur):''} · ultima ${fd(last.data)}`;}
+function rideRow(u,open){const quando=new Date(u.data).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+  return`<div class="ride${open?' go1':''}" role="listitem"${open?` tabindex="0" data-open="${esc(u.data)}" title="Apri questo percorso"`:''}><button type="button" class="del" data-delu="${esc(u.data)}" title="Elimina questa uscita" aria-label="Elimina l’uscita del ${esc(quando)}">🗑</button><div class="w">${Math.round(u.wmed||0)} W<div class="note" style="font-style:normal;font-family:inherit;font-weight:600">media</div></div><div><div class="t" style="font-weight:800;font-size:17px">${esc(u.nome)}</div><div class="note" style="font-size:14px">${esc(quando)}${u.strava?' · <span class="badge s">su Strava</span>':''}${u.ebike?' · 🔋 e-bike':''}</div><div class="k" style="display:flex;gap:16px;font:italic 800 26px/1.1 var(--display)"><span>${it(u.dist/1000,1)}<small style="font-size:14px;color:var(--mut)"> km</small></span><span>${fmtDur(u.dur)}</span><span>${it(u.kmh||0)}<small style="font-size:14px;color:var(--mut)"> km/h</small></span></div></div></div>`;}
+function usciteNelPeriodo(){const U=uscite();if(CAL.v==='all')return U;const[a,b]=calRange(),b1=new Date(b);b1.setDate(b1.getDate()+1);
+  return U.filter(u=>{const d=new Date(u.data);return d>=a&&d<b1;});}
+// apre il percorso di un'uscita fatta (se è ancora nell'archivio)
+function apriUscita(data){const u=uscite().find(x=>x.data===data);if(!u)return;const ax=archivio().find(a=>rk(a.key)===rk(u.key));
+  if(!ax){toast('Questo percorso non è più nell’Archivio: cercalo in Uscite o Percorsi Strava.');return;}
+  select(Object.assign({},ax,{poly:ax.raw.map(p=>[p[1],p[2]])}));}
+function drawMie(x){const el=$('dMie'),U=usciteDi(x.key).sort((a,b)=>new Date(b.data)-new Date(a.data));if(!U.length){el.hidden=true;return;}
+  const r=recordDi(U);el.hidden=false;
+  el.innerHTML=`<h3 class="d">🚴 Le tue uscite qui <span class="note" style="font-size:14px">${U.length===1?'1 volta':U.length+' volte'}</span></h3>`+U.slice(0,6).map(u=>`<div class="r${r&&u.data===r.data?' rec':''}"><span>${esc(fd(u.data))}</span><b>${fmS(u.dur)}</b><span>${it(u.dist/1000,1)} km</span><span>${Math.round(u.wmed||0)} W</span><span>${it(u.kmh||0)} km/h</span>${r&&u.data===r.data?'<span style="color:#ffc400;font-weight:800">🏆 record</span>':''}</div>`).join('')+(U.length>6?`<div class="note">e altre ${U.length-6} in «Le mie uscite»</div>`:'');}
+
+// ---------- calendario delle uscite (17/12/2026): Settimana / Mese / Anno / Tutto ----------
+// Settimana e mese: si scarica da Strava solo quel periodo (rangeCache). Anno: tutto l'anno (yearCache).
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayOf=x=>String(x.data||'').slice(0,10);
+const CAL={v:'m',ref:new Date(),day:null};
+try{const c=JSON.parse(localStorage.getItem('cicloapp.cal')||'null');if(c&&['w','m','y','all'].includes(c.v)){CAL.v=c.v;if(c.ref){const d=new Date(c.ref+'T12:00');if(!isNaN(d))CAL.ref=d;}}}catch(e){}
+function calSave(){try{localStorage.setItem('cicloapp.cal',JSON.stringify({v:CAL.v,ref:dk(CAL.ref)}))}catch(e){}}
+function calRange(){const r=new Date(CAL.ref.getFullYear(),CAL.ref.getMonth(),CAL.ref.getDate());
+  if(CAL.v==='w'){const a=new Date(r);a.setDate(a.getDate()-((a.getDay()+6)%7));const b=new Date(a);b.setDate(b.getDate()+6);return[a,b];}
+  if(CAL.v==='m')return[new Date(r.getFullYear(),r.getMonth(),1),new Date(r.getFullYear(),r.getMonth()+1,0)];
+  if(CAL.v==='y')return[new Date(r.getFullYear(),0,1),new Date(r.getFullYear(),11,31)];
+  return[null,null];}
+function calLabel(){const[a,b]=calRange();
+  if(CAL.v==='w')return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MESI[b.getMonth()].slice(0,3)} ${b.getFullYear()}`:`${a.getDate()} ${MESI[a.getMonth()].slice(0,3)} – ${b.getDate()} ${MESI[b.getMonth()].slice(0,3)} ${b.getFullYear()}`;
+  if(CAL.v==='m')return MESI[a.getMonth()]+' '+a.getFullYear();
+  if(CAL.v==='y')return String(a.getFullYear());
+  return 'Tutte le uscite';}
+const yearCache={};let attAll=null,attRange=[];
+// 23/12: mondi inventati di Zwift (Watopia, Makuri, France, Crit City): attività virtuali con le coordinate nel Pacifico, fra Salomone e Nuova Caledonia
+const finta=x=>{const p=x.start||x.poly&&x.poly[0];return!!(x.virt&&p&&p[0]>-23&&p[0]<-9.5&&p[1]>165&&p[1]<168.5);};
+let senzaFinte=ls.get('cicloapp.senzaFinte',false)===true;const vedi=L=>senzaFinte?L.filter(x=>!finta(x)):L;
+async function getYear(y){if(yearCache[y])return yearCache[y];
+  const q='&after='+Math.floor(new Date(y,0,1).getTime()/1000)+'&before='+Math.floor(new Date(y+1,0,1).getTime()/1000);const out=[];
+  for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite del ${y} da Strava… (pagina ${p})`;
+    const page=await stApi(`/athlete/activities?per_page=100&page=${p}${q}`);out.push(...page);if(page.length<100)break;}
+  return yearCache[y]=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1);}
+const rangeCache={};
+async function stApi(path){try{return await CicloStrava.api(path);}catch(e){if(!/HTTP (400|5\d\d)/.test(e.message))throw e;await new Promise(r=>setTimeout(r,900));return await CicloStrava.api(path);}}
+async function getRange(a,b){const A=dk(a),B=dk(b),key=A+'_'+B;
+  if(rangeCache[key])return rangeCache[key];
+  if(yearCache[a.getFullYear()]&&a.getFullYear()===b.getFullYear())return yearCache[a.getFullYear()].filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});
+  const af=Math.floor(new Date(a.getFullYear(),a.getMonth(),a.getDate()).getTime()/1000),bf=Math.floor(new Date(b.getFullYear(),b.getMonth(),b.getDate()+1).getTime()/1000);
+  const out=[];
+  try{for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava…${p>1?' (pagina '+p+')':''}`;
+      const page=await stApi(`/athlete/activities?per_page=100&page=${p}&after=${af}&before=${bf}`);out.push(...page);if(page.length<100)break;}}
+  catch(e){if(!/HTTP 400/.test(e.message))throw e;
+    // piano B: elenco normale (dal più recente) fino a superare l'inizio del periodo
+    out.length=0;for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava… (pagina ${p})`;
+      const page=await stApi(`/athlete/activities?per_page=100&page=${p}`);out.push(...page);
+      if(page.length<100||String(page[page.length-1].start_date_local||'').slice(0,10)<A)break;}}
+  const L=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1).filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});
+  return rangeCache[key]=L;}
+async function loadAtt(){let L;
+  if(CAL.v==='all'){if(!attAll){const out=[];
+      for(let p=1;p<=10;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico le uscite da Strava… (pagina ${p})`;
+        const page=await CicloStrava.api(`/athlete/activities?per_page=100&page=${p}`);out.push(...page);if(page.length<100)break;}
+      attAll=out.filter(isRide).map(fromActivity).filter(x=>x.poly.length>1);}
+    L=attAll;}
+  else if(CAL.v==='y'){const[a,b]=calRange(),A=dk(a),B=dk(b);L=(await getYear(a.getFullYear())).filter(x=>{const d=dayOf(x);return d>=A&&d<=B;});}
+  else{const[a,b]=calRange();L=await getRange(a,b);}
+  attRange=L;
+  return CAL.day?L.filter(x=>dayOf(x)===CAL.day):L;}
+// scelta diretta del periodo: Settimana N, mese, anno
+function isoW(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+3-((t.getUTCDay()+6)%7));
+  const y=t.getUTCFullYear(),f=new Date(Date.UTC(y,0,4));return[y,1+Math.round(((t-f)/864e5-3+((f.getUTCDay()+6)%7))/7)];}
+function lunW(y,w){const j=new Date(y,0,4);return new Date(y,0,4-((j.getDay()+6)%7)+7*(w-1));}
+function drawSel(){const el=$('calLbl'),r=CAL.ref,Y0=2010,Y1=new Date().getFullYear()+1;
+  const anni=sel=>{let o='';for(let y=Y1;y>=Y0;y--)o+=`<option value="${y}"${y===sel?' selected':''}>${y}</option>`;return o;};
+  let h='';
+  if(CAL.v==='w'){const[y,w]=isoW(r),n=isoW(new Date(y,11,28))[1];let o='';
+    for(let i=1;i<=n;i++){const a=lunW(y,i),b=new Date(a);b.setDate(a.getDate()+6);
+      const t=a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MESI[b.getMonth()].slice(0,3)}`:`${a.getDate()} ${MESI[a.getMonth()].slice(0,3)} – ${b.getDate()} ${MESI[b.getMonth()].slice(0,3)}`;
+      o+=`<option value="${i}"${i===w?' selected':''}>Settimana ${i} · ${t}</option>`;}
+    h=`<select id="selW" aria-label="Settimana">${o}</select><select id="selY" aria-label="Anno">${anni(y)}</select>`;}
+  else if(CAL.v==='m')h=`<select id="selM" aria-label="Mese">${MESI.map((m,i)=>`<option value="${i}"${i===r.getMonth()?' selected':''}>${m}</option>`).join('')}</select><select id="selY" aria-label="Anno">${anni(r.getFullYear())}</select>`;
+  else if(CAL.v==='y')h=`<select id="selY" aria-label="Anno">${anni(r.getFullYear())}</select>`;
+  el.innerHTML=h;
+  const vai=d=>{CAL.ref=d;CAL.day=null;calSave();cache.att=null;load();};
+  const sW=$('selW'),sM=$('selM'),sY=$('selY');
+  if(sW)sW.onchange=()=>vai(lunW(isoW(r)[0],+sW.value));
+  if(sM)sM.onchange=()=>vai(new Date(r.getFullYear(),+sM.value,1));
+  if(sY)sY.onchange=()=>{const y=+sY.value;
+    if(CAL.v==='w'){const w=Math.min(isoW(r)[1],isoW(new Date(y,11,28))[1]);vai(lunW(y,w));}
+    else vai(new Date(y,CAL.v==='m'?r.getMonth():0,1));};}
+function drawCal(){const box=$('calBox'),nav=$('calNav');
+  document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));
+  drawSel();nav.style.display=CAL.v==='all'?'none':'';
+  if(tab!=='att'||CAL.v==='all'||!CicloStrava.stato()){box.hidden=true;return;}
+  box.hidden=false;const g=$('calGrid'),by={},AR=vedi(attRange);
+  for(const x of AR){const d=dayOf(x);(by[d]=by[d]||[]).push(x);}
+  const km=L=>L.reduce((t,x)=>t+(x.dist||0),0)/1000,oggi=dk(new Date());let h='';
+  // nome breve: tolgo «gg/mm/aaaa LUOGO :» all'inizio (la data la dà già la casella)
+  const corto=n=>{let t=String(n||'').replace(/^\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*/,'');const i=t.indexOf(':');if(/^\s*\d/.test(String(n))&&i>=0&&i<40)t=t.slice(i+1);
+    for(let k=0;k<4;k++)t=t.replace(/^\s*(zwift|rouvy|mywhoosh|trainerroad|intervals[ .]?icu|race)\s*[-:–|]\s*/i,'').replace(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+/u,'');
+    return t.trim()||String(n||'');};
+  const cell=(d,o)=>{const L=by[dk(d)]||[],k=dk(d);const cls='d'+(o?' o':'')+(L.length?' r':'')+(k===oggi?' t':'')+(CAL.day===k?' s':'');
+    const tit=L.map(x=>x.nome+' · '+it(x.dist/1000)+' km').join('\n');
+    let body='';
+    if(L.length&&CAL.v==='w')body=L.slice(0,2).map(x=>`<span class="nm">${esc(corto(x.nome))}</span><span class="k">${Math.round(x.dist/1000)}<small>km</small></span>`).join('')+(L.length>2?`<span class="nm">+${L.length-2}</span>`:'');
+    else if(L.length)body=`<span class="k">${Math.round(km(L))}<small>km</small></span><span class="nm">${esc(corto(L[0].nome))}${L.length>1?' <b>+'+(L.length-1)+'</b>':''}</span>`;
+    return `<button type="button" class="${cls}" ${L.length?`data-day="${k}"`:'tabindex="-1"'} title="${esc(tit)}"><span>${d.getDate()}</span>${body}</button>`;};
+  if(CAL.v==='y'){g.className='y';const y=CAL.ref.getFullYear();
+    for(let m=0;m<12;m++){const L=AR.filter(x=>+dayOf(x).slice(5,7)===m+1);
+      h+=`<button type="button" class="d${L.length?' r':''}" data-month="${m}"><span class="mn">${MESI[m].slice(0,3)}</span><span>${L.length?`<span class="k">${L.length}<small>usc.</small> ${Math.round(km(L)).toLocaleString('it-IT')}<small>km</small></span>`:'—'}</span></button>`;}}
+  else{g.className=CAL.v;h=['lun','mar','mer','gio','ven','sab','dom'].map(n=>`<div class="h">${n}</div>`).join('');
+    const[a,b]=calRange();let s0=new Date(a);s0.setDate(s0.getDate()-((s0.getDay()+6)%7));let e0=new Date(b);e0.setDate(e0.getDate()+(6-(e0.getDay()+6)%7));
+    for(let d=new Date(s0);d<=e0;d.setDate(d.getDate()+1))h+=cell(new Date(d),CAL.v==='m'&&d.getMonth()!==a.getMonth());}
+  g.innerHTML=h;
+  const L=CAL.day?AR.filter(x=>dayOf(x)===CAL.day):AR,gain=L.reduce((t,x)=>t+(x.gain||0),0);
+  $('calTot').innerHTML=L.length?`${CAL.day?'Il '+new Date(CAL.day+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'})+': ':''}<b>${L.length}</b> uscit${L.length>1?'e':'a'} · <b>${km(L).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> km · <b>${Math.round(gain).toLocaleString('it-IT')}</b> m ↗`:'Nessuna uscita in bici in questo periodo.';
+  g.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{CAL.day=CAL.day===b.dataset.day?null:b.dataset.day;cache.att=CAL.day?attRange.filter(x=>dayOf(x)===CAL.day):attRange;render();});
+  g.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{CAL.v='m';CAL.ref=new Date(CAL.ref.getFullYear(),+b.dataset.month,1);CAL.day=null;calSave();cache.att=null;load();});}
+function calMove(n){const r=CAL.ref;CAL.day=null;
+  if(CAL.v==='w')CAL.ref=new Date(r.getFullYear(),r.getMonth(),r.getDate()+7*n);
+  else if(CAL.v==='m')CAL.ref=new Date(r.getFullYear(),r.getMonth()+n,1);
+  else if(CAL.v==='y')CAL.ref=new Date(r.getFullYear()+n,0,1);
+  calSave();cache.att=null;load();}
+async function loadPer(){const a=CicloStrava.atleta();if(!a||!a.id)throw new Error('manca l’atleta: scollega e ricollega Strava');
+  const out=[];for(let p=1;p<=5;p++){$('stTxt').innerHTML=`<span class="spin"></span> Scarico i percorsi da Strava…`;
+    const page=await CicloStrava.api(`/athletes/${a.id}/routes?per_page=100&page=${p}`);out.push(...page);if(page.length<100)break;}
+  return out.map(fromRoute).filter(x=>x.poly.length>1);}
+let loading=false,reloadAtt=false;
+async function load(){
+  if(tab==='att'){try{drawSel();document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===CAL.v)));$('calNav').style.display=CAL.v==='all'?'none':'';}catch(e){}}
+  if(loading){if(tab==='att')reloadAtt=true;return render();}
+  if(tab==='arc'||tab==='mie')return render();
+  if(tab==='sal')return salLoad();
+  if(!CicloStrava.stato())return render();
+  if(cache[tab])return render();
+  loading=true;render();
+  const t0=tab;reloadAtt=false;
+  try{const r=t0==='att'?await loadAtt():await loadPer();if(!(t0==='att'&&reloadAtt))cache[t0]=r;}
+  catch(e){if(!(t0==='att'&&reloadAtt)){$('stTxt').textContent='Errore: '+e.message;cache[t0]=null;loading=false;render(e.message);return;}}
+  loading=false;
+  if(t0==='att'&&reloadAtt){reloadAtt=false;cache.att=null;return load();}
+  render();}
+
+const piano=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'\-]/g,' ');
+function applyFilters(L){
+  const dmin=+$('fDmin').value||0,dmax=+$('fDmax').value||Infinity,tmin=(+$('fTmin').value||0)*3600,tmax=(+$('fTmax').value||Infinity)*3600,gmin=+$('fGmin').value||0,gmax=+$('fGmax').value||Infinity;
+  const rg=+$('fRaggio').value*1000;
+  const nm=piano($('fNome').value.trim()).split(/\s+/).filter(Boolean);
+  return L.filter(x=>{if(nm.length){const t=piano((x.nome||'')+(x.cerca?' '+x.cerca:''));if(!nm.every(w=>t.includes(w)))return false;}const km=x.dist/1000;if(km<dmin||km>dmax)return false;
+    if(x.dur&&(x.dur<tmin||x.dur>tmax))return false;if(!x.dur&&(tmin>0||tmax<Infinity))return false;
+    if((x.gain||0)<gmin||(x.gain||0)>gmax)return false;
+    if(center&&tab!=='sal'){const p=x.start||x.poly&&x.poly[0];if(!p)return false;
+      // vicino se partenza o un punto qualsiasi della traccia è entro il raggio
+      let near=hav(center[0],center[1],p[0],p[1])<=rg;if(!near&&x.poly)near=x.poly.some((q,i)=>i%5===0&&hav(center[0],center[1],q[0],q[1])<=rg);if(!near)return false;}
+    return true;});}
+function sortL(L){const o=$('fOrd').value;return L.sort((a,b)=>o==='dist'?b.dist-a.dist:o==='gain'?(b.gain||0)-(a.gain||0):o==='nome'?String(a.nome).localeCompare(b.nome,'it'):new Date(b.data||0)-new Date(a.data||0));}
+const TW=320,TH=160,lon2x=(lo,z)=>(lo+180)/360*256*2**z,lat2y=(la,z)=>{const r=rad(la);return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z;};
+function preview(poly,badge){if(!poly||poly.length<2)return`<div class="pv"><span class="tag">${badge}</span></div>`;
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[la,lo]of poly){a=Math.min(a,la);b=Math.max(b,la);c=Math.min(c,lo);d=Math.max(d,lo);}
+  let z=16;while(z>3){const w=lon2x(d,z)-lon2x(c,z),h=lat2y(a,z)-lat2y(b,z);if(w<=TW*0.84&&h<=TH*0.78)break;z--;}
+  const x0=(lon2x(c,z)+lon2x(d,z))/2-TW/2,y0=(lat2y(b,z)+lat2y(a,z))/2-TH/2;let im='';
+  for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+TW)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+TH)/256);ty++)
+    im+=`<img loading="lazy" decoding="async" alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${ty}/${tx}" style="left:${((tx*256-x0)/TW*100).toFixed(2)}%;top:${((ty*256-y0)/TH*100).toFixed(2)}%;width:${(25600/TW).toFixed(2)}%;height:${(25600/TH).toFixed(2)}%">`;
+  const st=Math.max(1,Math.floor(poly.length/150));const pts=poly.filter((_,i)=>i%st===0||i===poly.length-1).map(([la,lo])=>(lon2x(lo,z)-x0).toFixed(1)+','+(lat2y(la,z)-y0).toFixed(1));
+  const f=pts[0].split(','),l=pts[pts.length-1].split(',');
+  return`<div class="pv">${im}<svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true"><rect width="${TW}" height="${TH}" fill="rgba(0,0,0,.2)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><polyline points="${pts.join(' ')}" fill="none" stroke="#f43316" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f[0]}" cy="${f[1]}" r="5" fill="#3ccf6b" stroke="#fff" stroke-width="2"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#111414" stroke="#fff" stroke-width="2"/></svg><span class="tag">${badge}</span></div>`;}
+function cardArc(x){const g=x.fonte==='gpx',t=g?'Elimina dall’archivio':x.fonte==='sal'?'Togli dall’archivio (resta in Grandi salite)':'Togli dall’archivio (resta su Strava)';return`<div class="itemw" role="listitem">${card(x).replace(' role="listitem"','')}<button type="button" class="del${g?'':' rm'}" data-del="${esc(x.key)}" title="${t}" aria-label="${t}: ${esc(x.nome||'percorso')}">${g?'🗑':'✕'}</button></div>`;}
+function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const badge=(x.fonte==='att'?'<span class="badge s">Uscita</span>':x.fonte==='per'?'<span class="badge s">Percorso</span>':x.fonte==='sal'?'<span class="badge sa">⛰ '+esc(x.naz&&x.z||'Salita')+'</span>':x.fonte==='gpx'?'<span class="badge g">GPX</span>':'<span class="badge s">Da Strava</span>')+(fo?' <span class="badge f" title="Foto salvate sul PC">⬇ Sul PC</span>':'');
+  return`<button type="button" class="item" role="listitem" data-key="${esc(x.key)}" aria-current="${sel&&sel.key===x.key}">${x.fonte==='sal'&&x.s?preview(x.poly,badge).replace(/<\/div>$/,salProf(x.s)+'</div>'):preview(x.poly,badge)}<div class="b"><div class="t">${esc(x.nome||'Senza nome')}</div><div class="m">${x.fonte==='sal'&&x.media?`media ${it(x.media)}% · vetta ${x.quota} m`:esc(fmtData(x.data))}${x.virt?' · virtuale':''}</div>${fo?`<div class="off">${esc(fotoTxt(fo))}</div>`:''}${(()=>{const t=mieTxt(x.key);return t?`<div class="mie">${esc(t)}</div>`:'';})()}
+  <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
+
+function render(err){
+  $('n-arc').textContent=archivio().length||'';$('finteBtn').hidden=tab!=='att'||!CicloStrava.stato();$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('ordData').textContent=tab==='sal'?'Per nazione':'Più recenti';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
+  if(tab==='mie')return renderMie();$('n-att').textContent=cache.att?vedi(cache.att).length:'';$('finteBtn').setAttribute('aria-pressed',String(senzaFinte));$('n-per').textContent=cache.per?cache.per.length:'';
+  const list=$('list');
+  if(tab!=='arc'&&tab!=='sal'&&!CicloStrava.stato()){$('stTxt').textContent='';$('stCnt').textContent='';list.innerHTML=`<div class="empty"><div>Accedi a <b>Strava</b> per vedere ${tab==='att'?'le tue uscite':'i tuoi percorsi salvati'}.</div><button type="button" class="strava-btn" id="emptySt" style="min-height:56px;font-size:22px;padding:8px 24px">${SV} Accedi con Strava</button><div class="note" style="font-size:15px">Oppure scegli una delle <b>Grandi salite</b>, <b>Importa GPX</b> o <b>Demo</b>, qui sopra.</div></div>`;$('emptySt').onclick=()=>connetti();return;}
+  if(loading){list.innerHTML='';return;}
+  if(err){list.innerHTML=`<div class="empty">Non sono riuscito a leggere Strava: <b>${esc(err)}</b></div>`;return;}
+  let all;
+  if(tab==='arc'){all=archivio().map(r=>Object.assign({},r,{poly:r.raw.filter((_,i)=>i%Math.max(1,Math.floor(r.raw.length/200))===0).map(p=>[p[1],p[2]]),start:[r.raw[0][1],r.raw[0][2]]}));}
+  else if(tab==='sal')all=salLista();
+  else all=cache[tab]||[];
+  let nasc=0;if(tab==='att'){const n=all.length;all=vedi(all);nasc=n-all.length;}
+  drawActive();drawCal();let L=applyFilters(all);if(tab==='sal'){salChips(L);if(SAL.naz&&!$('fNome').value.trim())L=L.filter(x=>x.naz===SAL.naz);if($('fOrd').value!=='data')L=sortL(L);}else L=sortL(L);
+  $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':tab==='sal'?'Scegli la salita e pedala: la traccia è già pronta':'';
+  if(tab==='arc')arcInfo();
+  $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
+  if(nasc)$('stCnt').textContent+=` · ${nasc} ${nasc===1?'nascosta':'nascoste'} (Watopia)`;
+  if(tab==='sal')$('stCnt').textContent=L.length+(L.length===1?' salita':' salite');
+  let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
+  if(tab==='sal'&&L.length)h+=`<div class="note arcNote" style="font-size:13px;padding:8px 2px">Strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> (ODbL), calcolate con BRouter. Quote: Terrain Tiles (Mapzen) e climb-routes (ODbL). Quote e pendenze possono scostarsi un po’ da quelle ufficiali.</div>`;
+  if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':nasc?'In questo periodo ci sono solo uscite nei mondi inventati di Zwift.<button type="button" class="go" onclick="mostraFinte()" style="font-size:20px;min-height:52px">Mostrale</button>':'Nessun percorso trovato.'}</div>`;
+  if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con la ${MARCHIO.app} sono in <b>Le mie uscite</b>.</div>`;
+  list.innerHTML=h;
+  list.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delArchivio(b.dataset.del);}));
+  list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
+  list.querySelectorAll('.item[data-key]').forEach(b=>b.addEventListener('click',()=>{const x=all.find(y=>y.key===b.dataset.key);if(x)select(x);}));}
+
+function renderMie(){const list=$('list');drawActive();drawCal();
+  const nm=$('fNome').value.trim().toLowerCase();let U=usciteNelPeriodo();if(nm)U=U.filter(u=>String(u.nome||'').toLowerCase().includes(nm));
+  U=U.slice().sort((a,b)=>new Date(b.data)-new Date(a.data));
+  $('stTxt').textContent=CAL.v==='all'?'Tutte le uscite fatte con la '+MARCHIO.app+' su questo PC':'Uscite fatte con la '+MARCHIO.app+' · '+calLabel();
+  $('stCnt').textContent=U.length+' '+(U.length===1?'uscita':'uscite');
+  const km=U.reduce((t,u)=>t+(u.dist||0),0)/1000,sec=U.reduce((t,u)=>t+(u.dur||0),0),wm=sec?U.reduce((t,u)=>t+(u.wmed||0)*(u.dur||0),0)/sec:0;
+  let h=U.length?`<div class="mtot"><b>${U.length}</b> ${U.length===1?'uscita':'uscite'} · <b>${it(km,1)}</b> km · <b>${fmtDur(sec)}</b> · <b>${Math.round(wm)}</b> W medi</div>`+U.map(u=>rideRow(u,true)).join('')
+    :`<div class="empty">${uscite().length?'Nessuna uscita in questo periodo.':'Qui trovi le uscite che pedali con la '+MARCHIO.app+' (da 30 secondi in su), con tempi e record sui percorsi.'}</div>`;
+  list.innerHTML=h;
+  list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
+  list.querySelectorAll('[data-open]').forEach(b=>{b.addEventListener('click',()=>apriUscita(b.dataset.open));b.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apriUscita(b.dataset.open);}});});}
+// ---------- vista della pedalata (17/12/2026): foto, satellite inclinato o 3D; la usa pedala.html (rulli.vista) ----------
+const VINFO={foto:'foto della strada (Mapillary e Google)',sat:'vista dall’alto inclinata, c’è sempre',['3d']:'mondo 3D con colline, case e alberi, senza foto'};
+function drawVista(){let v=leggi('rulli.vista');if(!VINFO[v])v='foto';
+  document.querySelectorAll('#vista .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===v)));$('vistaInfo').textContent=VINFO[v];
+  const b=leggi('rulli.buchi')==='3d'?'3d':'sat';
+  $('buchiRow').hidden=v!=='foto';document.querySelectorAll('#buchi .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.b===b)));}
+document.querySelectorAll('#buchi .chip').forEach(c=>c.addEventListener('click',()=>{salva('rulli.buchi',c.dataset.b);drawVista();}));
+document.querySelectorAll('#vista .chip').forEach(c=>c.addEventListener('click',()=>{salva('rulli.vista',c.dataset.v);drawVista();}));
+drawVista();
+// ---------- filtri ----------
+document.querySelectorAll('#quick .chip').forEach(c=>c.addEventListener('click',()=>{if(CAL.v===c.dataset.v)return;CAL.v=c.dataset.v;CAL.day=null;calSave();cache.att=null;load();}));
+$('calPrev').addEventListener('click',()=>calMove(-1));$('calNext').addEventListener('click',()=>calMove(1));
+$('calToday').addEventListener('click',()=>{CAL.ref=new Date();CAL.day=null;calSave();cache.att=null;load();});
+['fNome','fDmin','fDmax','fTmin','fTmax','fGmin','fGmax','fOrd','fRaggio'].forEach(id=>$(id).addEventListener('input',()=>render()));
+function mostraFinte(){senzaFinte=!senzaFinte;ls.set('cicloapp.senzaFinte',senzaFinte);render();}
+$('finteBtn').addEventListener('click',mostraFinte);
+let geoPending=false,geoT;
+$('fLuogo').addEventListener('input',()=>{center=null;geoMiss=false;geoPending=true;clearTimeout(geoT);geoT=setTimeout(geo,700);render();});
+let geoName='',geoMiss=false;
+async function geo(){const q=$('fLuogo').value.trim();geoMiss=false;geoName='';if(!q){geoPending=false;center=null;render();return;}
+  try{const cerca=async it=>(await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1'+(it?'&countrycodes=it':'')+'&accept-language=it&q='+encodeURIComponent(q))).json())[0];
+    // prima in Italia; vince il posto all'estero solo se è molto più importante (Parigi, Nizza) o se in Italia non c'è
+    const I=await cerca(true),M=await cerca(false),j=!I?M:M&&(+M.importance||0)>(+I.importance||0)+0.15?M:I;if(q!==$('fLuogo').value.trim())return;
+    if(j){center=[+j.lat,+j.lon];$('fLuogo').title=j.display_name;geoName=String(j.display_name).split(',')[0];}else{center=null;geoMiss=true;}}catch(e){center=null;geoMiss=true;}
+  geoPending=false;render();}
+function clearFilter(k){const was=CAL.day;
+  if(k==='nome'||k==='all')$('fNome').value='';
+  if(k==='luogo'||k==='all'){$('fLuogo').value='';$('fLuogo').title='';center=null;geoMiss=false;geoName='';}
+  if(k==='dist'||k==='all'){$('fDmin').value='';$('fDmax').value='';}
+  if(k==='dur'||k==='all'){$('fTmin').value='';$('fTmax').value='';}
+  if(k==='gain'||k==='all'){$('fGmin').value='';$('fGmax').value='';}
+  if(k==='ord'||k==='all')$('fOrd').value='data';
+  if(k==='date'||k==='all')CAL.day=null;
+  if(was!==CAL.day){cache.att=attRange;render();}else render();}
+$('fReset').addEventListener('click',()=>clearFilter('all'));
+// etichette dei filtri attivi, ognuna con la ✕
+function activeFilters(){const out=[],v=id=>$(id).value,rng=(a,b,u)=>a&&b?`${a}–${b} ${u}`:a?`da ${a} ${u}`:`fino a ${b} ${u}`;
+  if(v('fNome').trim())out.push(['nome','Nome contiene «'+v('fNome').trim()+'»']);
+  if(tab!=='sal'&&v('fLuogo').trim())out.push(['luogo',geoMiss?`Luogo «${v('fLuogo').trim()}» non trovato`:geoPending?`Cerco «${v('fLuogo').trim()}»…`:`Entro ${v('fRaggio')} km da ${geoName||v('fLuogo').trim()}`]);
+  if(v('fDmin')||v('fDmax'))out.push(['dist','Distanza '+rng(v('fDmin'),v('fDmax'),'km')]);
+  if(v('fTmin')||v('fTmax'))out.push(['dur','Durata '+rng(v('fTmin'),v('fTmax'),'ore')]);
+  if(v('fGmin')||v('fGmax'))out.push(['gain','Dislivello '+rng(v('fGmin'),v('fGmax'),'m')]);
+  if(tab==='att'&&CAL.day)out.push(['date','Giorno '+new Date(CAL.day+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})]);
+  if(v('fOrd')!=='data')out.push(['ord','Ordine: '+$('fOrd').selectedOptions[0].textContent]);
+  return out;}
+function drawActive(){const A=activeFilters(),el=$('active');
+  el.innerHTML=A.map(([k,t])=>`<button type="button" class="af" data-k="${k}" title="Togli questo filtro">${esc(t)} <span aria-hidden="true">✕</span></button>`).join('')+(A.length>1?'<button type="button" class="af all" data-k="all">Togli tutti i filtri</button>':'');
+  el.hidden=!A.length;el.querySelectorAll('.af').forEach(b=>b.onclick=()=>clearFilter(b.dataset.k));
+  // periodo solo nelle uscite; raggio solo con un luogo
+  $('quick').hidden=tab!=='att'&&tab!=='mie';
+  $('fRaggio').hidden=tab==='sal'||!v_('fLuogo');$('durBox').hidden=tab==='sal';}
+const v_=id=>$(id).value.trim();
+
+// i filtri delle Grandi salite sono separati da quelli delle altre schede: passando di là non si portano dietro nome, distanza, durata, luogo
+const CAMPI=['fNome','fDmin','fDmax','fTmin','fTmax','fGmin','fGmax','fOrd'],FILTRI={};
+function vaiTab(t){const g=x=>x==='sal'?'sal':'altre';
+  if(g(t)!==g(tab)){FILTRI[g(tab)]=CAMPI.map(i=>$(i).value);const v=FILTRI[g(t)];CAMPI.forEach((i,k)=>{$(i).value=v?v[k]:i==='fOrd'?'data':'';});}
+  tab=t;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===t)));}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{vaiTab(t.dataset.tab);load();}));
+
+// ---------- Grandi salite (23/12/2026): elenco pronto in cicloapp-salite.js, scaricato solo quando serve ----------
+const SAL={naz:'',L:null,p:null};
+function salLoad(){if(window.SALITE){render();return Promise.resolve();}
+  $('stTxt').innerHTML='<span class="spin"></span> Carico le salite…';$('stCnt').textContent='';$('list').innerHTML='';
+  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-23-2015';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
+  return SAL.p.then(()=>{if(tab==='sal')render();},e=>{if(tab==='sal'){$('stTxt').textContent='';$('list').innerHTML=`<div class="empty">Non riesco a caricare le salite: <b>${esc(e.message)}</b></div>`;}});}
+function salLista(){if(!window.SALITE)return[];$('n-sal').textContent=SALITE.length;
+  if(!SAL.L)SAL.L=SALITE.map(s=>{const poly=decodePoly(s.p);let q=0;for(const d of s.e)q+=d;return{key:'c-'+s.id,fonte:'sal',nome:s.n+' '+s.da,cerca:s.naz+' '+s.z,naz:s.naz,z:s.z,dist:s.l,gain:s.g,dur:0,data:null,quota:s.q,media:(q-s.e[0])/10/s.l*100,poly,start:poly[0],s};});
+  return SAL.L;}
+// traccia completa ogni 10 m: strada codificata + quote ogni s metri
+function salTraccia(s){const P=decodePoly(s.p),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+hav(P[i-1][0],P[i-1][1],P[i][0],P[i][1]));const k=s.l/D[D.length-1];
+  const E=[];let a=0;for(const d of s.e)E.push((a+=d)/10);const n=E.length,q=x=>{const i=Math.min(n-2,Math.floor(x/s.s)),x0=i*s.s,x1=Math.min(s.l,x0+s.s);return E[i]+(E[i+1]-E[i])*Math.min(1,(x-x0)/((x1-x0)||1));};
+  const out=[];let j=0;const m=Math.floor(s.l/10);for(let i=0;i<=m;i++){const d=i*10;while(j<P.length-2&&D[j+1]*k<d)j++;const t=Math.max(0,Math.min(1,(d-D[j]*k)/(((D[j+1]-D[j])*k)||1)));
+    out.push([d,+(P[j][0]+(P[j+1][0]-P[j][0])*t).toFixed(6),+(P[j][1]+(P[j+1][1]-P[j][1])*t).toFixed(6),+q(d).toFixed(1)]);}
+  return out;}
+// profilo in piccolo sulla scheda, colorato con le pendenze (stessi colori dell'altimetria)
+function salProf(s){if(s._pf)return s._pf;const E=[];let a=0;for(const d of s.e)E.push((a+=d)/10);const n=E.length,N=Math.min(40,n-1),lo=Math.min(...E),hi=Math.max(...E),rg=Math.max(30,hi-lo),X=i=>Math.min(s.l,i*s.s);let p='';
+  for(let k=0;k<N;k++){const i=Math.round(k*(n-1)/N),j=Math.round((k+1)*(n-1)/N),g=(E[j]-E[i])/((X(j)-X(i))||1)*100,c=g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b',x0=X(i)/s.l*320,x1=X(j)/s.l*320+.6,y=v=>(56-(v-lo)/rg*46).toFixed(1);
+    p+=`<path d="M${x0.toFixed(1)} 60V${y(E[i])}L${x1.toFixed(1)} ${y(E[j])}V60z" fill="${c}"/>`;}
+  return s._pf=`<svg class="pf" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><g opacity=".9">${p}</g></svg>`;}
+function salChips(L){const b=$('nazBox'),c={};for(const x of salLista())c[x.naz]=(c[x.naz]||0)+1;const tot=salLista().length,cerca=!!$('fNome').value.trim();
+  b.innerHTML=[['','Tutte',tot]].concat(Object.keys(c).map(n=>[n,n,c[n]])).map(([v,t,n])=>`<button type="button" class="chip" data-n="${esc(v)}" aria-pressed="${!cerca&&SAL.naz===v}">${esc(t)} <small>${n}</small></button>`).join('');
+  b.querySelectorAll('.chip').forEach(q=>q.onclick=()=>{SAL.naz=q.dataset.n;if($('fNome').value)$('fNome').value='';render();$('list').scrollTop=0;});}
+
+// ---------- GPX ----------
+function parseGPX(txt,fileName){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('file non valido');
+  let nodes=[...doc.getElementsByTagName('trkpt')];if(nodes.length<2)nodes=[...doc.getElementsByTagName('rtept')];if(nodes.length<2)throw new Error('nessuna traccia nel file');
+  const pts=nodes.map(n=>{const e=n.getElementsByTagName('ele')[0];return{lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),ele:e?+e.textContent:0};}).filter(p=>isFinite(p.lat)&&isFinite(p.lon));
+  const tm=doc.getElementsByTagName('time')[0];const nm=(doc.querySelector('trk>name')||doc.querySelector('rte>name')||doc.querySelector('metadata>name')||{}).textContent;
+  const raw=resample(pts);if(raw.length<2)throw new Error('traccia troppo corta');const st=trackStats(raw);
+  return{key:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),fonte:'gpx',nome:(nm||fileName.replace(/\.gpx$/i,'')).trim(),data:tm?tm.textContent:new Date().toISOString(),dist:st.dist,gain:Math.round(st.gain),dur:0,raw};}
+function addArchivio(r){return CicloArch.aggiungi({key:r.key,fonte:r.fonte,nome:r.nome,data:r.data,dist:r.dist,gain:r.gain,dur:r.dur||0,raw:r.raw,ref:r.ref||null,tempi:r.tempi||null});}
+async function importFiles(files){let last=null;
+  for(const f of files){try{const r=parseGPX(await f.text(),f.name);addArchivio(r);last=r;toast(`Importato <b>${esc(r.nome)}</b>: ${it(r.dist/1000)} km, ${r.gain} m ↗`);}catch(e){toast(`${esc(f.name)}: ${esc(e.message)}`);}}
+  if(last){vaiTab('arc');render();const x=archivio().find(a=>a.key===last.key);select(Object.assign({},x,{poly:x.raw.map(p=>[p[1],p[2]])}));}}
+$('gpxFile').addEventListener('change',e=>{importFiles([...e.target.files]);e.target.value='';});
+{const dz=$('drop');['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on');}));
+ ['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||e.target===dz)dz.classList.remove('on');}));
+ document.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files].filter(f=>/\.gpx$/i.test(f.name));if(fs.length)importFiles(fs);else if(e.dataTransfer.files.length)toast('Trascina un file .gpx');});}
+
+// ---------- dettaglio ----------
+let map=null,mLayer=null,T=null,ST=null;
+function ensureMap(){if(map)return;map=L.map('map',{zoomControl:true,attributionControl:true});
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri, OpenStreetMap'}).addTo(map);mLayer=L.layerGroup().addTo(map);}
+async function streams(x){
+  if(x.fonte==='sal'&&!x.raw)return salTraccia(x.s);
+  if(x.raw)return x.raw;
+  const path=x.fonte==='att'?`/activities/${x.id}/streams?keys=latlng,altitude,distance,time&key_by_type=true`:`/routes/${x.id}/streams`;
+  let j=await CicloStrava.api(path);if(Array.isArray(j)){const o={};j.forEach(s=>o[s.type]=s);j=o;}
+  const ll=(j.latlng||{}).data||[],al=(j.altitude||{}).data||[],di=(j.distance||{}).data||[],ti=(j.time||{}).data||[];
+  // 19/12/2026: tempi dell'uscita ogni ~20 m (servono per il record dei segmenti CICLOAPP)
+  if(ti.length===di.length&&di.length>1){const tp=[];let last=-1e9;for(let i=0;i<di.length;i++)if(di[i]-last>=20||i===di.length-1){tp.push([Math.round(di[i]),ti[i]]);last=di[i];}x.tempi=tp;}
+  if(ll.length<2)throw new Error('questo percorso non ha la traccia GPS');
+  return resample(ll.map((p,i)=>({lat:p[0],lon:p[1],ele:al[i]??0,d:di.length===ll.length?di[i]:null})));}
+async function select(x){sel=x;{const ax=archivio().find(a=>a.key===x.key);$('delBtn').hidden=!(tab==='arc'&&ax);if(ax)$('delBtn').textContent=ax.fonte==='gpx'?'🗑 Elimina dall’archivio':ax.fonte==='sal'?'✕ Togli dall’archivio (resta in Grandi salite)':'✕ Togli dall’archivio (resta su Strava)';}document.body.classList.add('det');$('det').scrollTop=0;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-current',b.dataset.key===x.key));
+  $('detPh').hidden=true;$('detBody').hidden=false;$('fotoBox').hidden=true;
+  $('dNome').textContent=x.nome||'Senza nome';$('dSub').innerHTML=(x.fonte==='att'?'Uscita Strava':x.fonte==='per'?'Percorso Strava':x.fonte==='gpx'?'File GPX':x.fonte==='sal'?'Grandi salite'+(x.z?' · '+esc(x.naz===x.z?x.z:x.naz+' · '+x.z):''):'Archivio')+(x.data?' · '+esc(fmtData(x.data)):'');
+  $('dDist').textContent=it(x.dist/1000);$('dGain').textContent=Math.round(x.gain||0);$('dTime').textContent=x.fonte==='sal'&&x.media?it(x.media)+'%':fmtDur(x.dur);$('dTime').nextElementSibling.textContent=x.fonte==='sal'&&x.media?'media':'durata';$('dMax').textContent='…';
+  {const h=[];if(x.hrAvg)h.push(`<b style="color:#ff6b6b">♥ FC media ${x.hrAvg} bpm</b>`);if(x.hrMax)h.push(`max ${x.hrMax} bpm`);if(x.watt)h.push(`potenza media ${x.watt} W`);$('dHr').innerHTML=h.join(' · ');$('dHr').hidden=!h.length;}
+  drawMie(x);
+  $('goBtn').disabled=true;$('prof').innerHTML='';SEGS=[];$('segBox').hidden=true;$('trInfo').innerHTML='<span class="spin"></span> Carico la traccia completa…';
+  ensureMap();mLayer.clearLayers();if(x.poly&&x.poly.length>1){const pl=L.polyline(x.poly,{color:'#fff',weight:5,opacity:.7}).addTo(mLayer);setTimeout(()=>{map.invalidateSize();map.fitBounds(pl.getBounds(),{padding:[16,16]});},30);}
+  try{const raw=await streams(x);if(sel!==x)return;T=raw;ST=trackStats(T);x.raw=T;}
+  catch(e){if(sel!==x)return;$('trInfo').textContent='Errore: '+e.message;return;}
+  $('dDist').textContent=it(ST.dist/1000);if(!x.gain)$('dGain').textContent=Math.round(ST.gain);$('dMax').textContent=it(ST.maxGr)+'%';
+  drawTratto();$('goBtn').disabled=false;fotoBox();loadSegs(x);wkDraw();}
+
+// ---------- Segmenti preferiti (⭐) di Strava nel percorso ----------
+const fmtT=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):m+':'+String(s).padStart(2,'0');};
+async function loadSegs(x,force){SEGS=[];const box=$('segBox');box.hidden=false;box._mh=0;box.style.minHeight='';
+  if(!CicloStrava.stato()){box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Collegati a Strava per vedere i tuoi segmenti preferiti in questo percorso.</span></div>';return;}
+  box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note"><span class="spin"></span> Cerco i tuoi segmenti preferiti…</span></div>';
+  let list;try{list=await CicloStrava.stellati(force);}catch(e){if(sel!==x)return;box.innerHTML=`<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Non riesco a leggerli: ${esc(e.message)}</span><button type="button" class="rf" id="segRf">↻ Riprova</button></div>`;$('segRf').onclick=()=>loadSegs(x,true);return;}
+  if(sel!==x||!T)return;SEGS=CicloStrava.nelPercorso(T,list);SEGS.forEach(s=>{const i0=T.findIndex(p=>p[0]>=s.da);let m=0,ok=false;for(let i=i0;i+10<T.length&&T[i+10][0]<=s.a;i++){ok=true;m=Math.max(m,(ST.ele[i+10]-ST.ele[i])/((T[i+10][0]-T[i][0])||1)*100);}s.max=ok?(s.max?Math.min(s.max,m):m):null;if(s.max!=null&&s.max<Math.abs(s.avg||0))s.max=null;});SEGON=new Set(SEGS.map((_,i)=>i));drawSegs();drawTratto();}
+function segsIn(a,b){return SEGS.filter((s,i)=>SEGON.has(i)&&s.da>=a-5&&s.a<=b+5);}
+// segmento con la spunta che parte prima e lo contiene (in pedalata conta solo il primo che parte, come Garmin)
+function segDentro(i){const s=SEGS[i];for(let j=0;j<SEGS.length;j++){if(j===i)continue;const q=SEGS[j];if(q.da<=s.da&&q.a>s.da&&(q.da<s.da||j<i))return q;}return null;}
+function drawSegs(){const box=$('segBox');if(!SEGS.length){box.innerHTML='<div class="h"><b class="d">⭐ Segmenti</b><span class="note">Nessun segmento preferito in questo percorso. Su Strava metti la ⭐ ai segmenti che vuoi cronometrare.</span><button type="button" class="rf" id="segRf" title="Rileggi i segmenti da Strava">↻</button></div>';$('segRf').onclick=()=>loadSegs(sel,true);return;}
+  const[a,b]=tratto(),n=segsIn(a,b).length;
+  box.innerHTML=`<div class="h"><b class="d">⭐ ${SEGS.length} segment${SEGS.length>1?'i':'o'} preferit${SEGS.length>1?'i':'o'}</b><span class="note"><b>${n}</b> di ${SEGS.length} in pedalata con cronometro e confronto col PR. Tocca un segmento per togliere o rimettere la spunta.</span><button type="button" class="rf" id="segRf" title="Rileggi i segmenti da Strava">↻</button>${SEGS.length>1?'<span class="tn"><button type="button" id="segAll">✓ Tutti</button><button type="button" id="segNone">Nessuno</button></span>':''}</div>`+
+   SEGS.map((s,i)=>{const on=SEGON.has(i),dentro=s.da>=a-5&&s.a<=b+5,ov=segDentro(i),ovOn=ov&&SEGON.has(SEGS.indexOf(ov));return`<button type="button" class="sg${on?'':' off'}" data-i="${i}" role="checkbox" aria-checked="${on}"><i class="ck">✓</i><b>${esc(s.nome)}</b><span>dal km ${it(s.da/1000)} · ${s.len<1000?Math.round(s.len)+' m':it(s.len/1000,2)+' km'} · ${it(s.avg||0)}%${s.max?' (max '+it(s.max)+'%)':''}${s.pr?' · PR '+fmtT(s.pr):''}</span>${ov?`<small class="ov"${ovOn&&on?'':' style="color:var(--mut)"'}>${ovOn&&on?`⚠ è dentro «${esc(ov.nome)}»: in pedalata parte solo quello. Togli la spunta a «${esc(ov.nome)}» per cronometrare questo.`:`ℹ è dentro «${esc(ov.nome)}»: con «${esc(ov.nome)}» spuntato in pedalata parte solo quello, senza viene cronometrato questo.`}</small>`:''}<em class="${on&&dentro?'':'out'}">${!dentro?'fuori dal tratto':on?'in pedalata':'escluso'}</em></button>`;}).join('');
+  $('segRf').onclick=()=>loadSegs(sel,true);
+  box.querySelectorAll('.sg').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;if(SEGON.has(i))SEGON.delete(i);else SEGON.add(i);drawTratto();});
+  box.style.minHeight='';const hh=Math.max(box._mh||0,box.offsetHeight);box._mh=hh;box.style.minHeight=hh+'px';
+  if($('segAll'))$('segAll').onclick=()=>{SEGON=new Set(SEGS.map((_,i)=>i));drawTratto();};
+  if($('segNone'))$('segNone').onclick=()=>{SEGON=new Set();drawTratto();};}
+const tratto=()=>[0,ST.dist]; // si pedala sempre tutto il percorso; per saltare si usa l'altimetria nella pedalata
+function drawTratto(){if(!T)return;const[a,b]=tratto();
+  const i0=T.findIndex(p=>p[0]>=a),i1=T.findIndex(p=>p[0]>=b-0.01);const seg=T.slice(Math.max(0,i0),(i1<0?T.length:i1)+1);
+  let g=0;for(let i=1;i<seg.length;i++){const k=Math.max(0,i0)+i;const de=ST.ele[k]-ST.ele[k-1];if(de>0)g+=de;}
+  $('goSub').textContent=`${Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km'} · dal km ${it(a/1000)} al km ${it(b/1000)}`;
+  $('trInfo').innerHTML=`Pedali da <b>${it(a/1000)}</b> a <b>${it(b/1000)} km</b>: <b>${Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km'}</b>, <b>${Math.round(g)} m</b> di dislivello positivo.`;
+  // mappa
+  mLayer.clearLayers();const all=T.filter((_,i)=>i%2===0).map(p=>[p[1],p[2]]);
+  L.polyline(all,{color:'#ffffff',weight:4,opacity:.55}).addTo(mLayer);
+  L.polyline(seg.map(p=>[p[1],p[2]]),{color:'#f43316',weight:6}).addTo(mLayer);
+  L.circleMarker([seg[0][1],seg[0][2]],{radius:6,color:'#fff',weight:2,fillColor:'#3ccf6b',fillOpacity:1}).bindTooltip('Partenza').addTo(mLayer);
+  const z=seg[seg.length-1];L.circleMarker([z[1],z[2]],{radius:6,color:'#fff',weight:2,fillColor:'#111414',fillOpacity:1}).bindTooltip('Arrivo').addTo(mLayer);
+  SEGS.forEach((sg,i)=>{const on=SEGON.has(i),q=T.filter(p=>p[0]>=sg.da&&p[0]<=sg.a).map(p=>[p[1],p[2]]);if(q.length>1)L.polyline(q,{color:on?'#ffc400':'#8a8f8e',weight:4,opacity:on?.95:.6,dashArray:'8 6'}).bindTooltip('⭐ '+esc(sg.nome)+(on?'':' (escluso)')).addTo(mLayer);});
+  map.invalidateSize();map.fitBounds(L.polyline(all).getBounds(),{padding:[16,16]});
+  // altimetria colorata per pendenza, tratto in evidenza
+  const svg=$('prof'),W=svg.clientWidth||400,H=svg.clientHeight||96;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const e=ST.ele;let lo=Infinity,hi=-Infinity;for(const v of e){if(v<lo)lo=v;if(v>hi)hi=v;}const rg=Math.max(10,hi-lo),L_=ST.dist;
+  const X=d=>d/L_*W,Y=v=>H-14-(v-lo)/rg*(H-30);const gcol=g=>g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b';
+  const stp=Math.max(1,Math.round(T.length/260));let p='';
+  for(let i=0;i<T.length-stp;i+=stp){const j=i+stp,gr=(e[j]-e[i])/((T[j][0]-T[i][0])||1)*100;p+=`<polygon points="${X(T[i][0]).toFixed(1)},${H-14} ${X(T[i][0]).toFixed(1)},${Y(e[i]).toFixed(1)} ${X(T[j][0]).toFixed(1)},${Y(e[j]).toFixed(1)} ${X(T[j][0]).toFixed(1)},${H-14}" fill="${gcol(gr)}"/>`;}
+  svg.innerHTML=`<defs><clipPath id="trc"><rect x="${X(a)}" y="0" width="${Math.max(1,X(b)-X(a))}" height="${H}"/></clipPath></defs><g opacity=".28">${p}</g><g clip-path="url(#trc)">${p}</g>
+   <rect x="${X(a)}" y="2" width="${Math.max(2,X(b)-X(a))}" height="${H-16}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
+   <line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" stroke="rgba(255,255,255,.4)"/>
+   <text x="2" y="${H-2}" font-size="10" fill="#aab3b1">0</text><text x="${W-2}" y="${H-2}" font-size="10" fill="#aab3b1" text-anchor="end">${it(L_/1000)} km</text>
+   <text x="2" y="10" font-size="10" fill="#aab3b1">${Math.round(hi)} m</text>${SEGS.map((sg,i)=>SEGON.has(i)?`<rect x="${X(sg.da).toFixed(1)}" y="0" width="${Math.max(3,X(sg.a)-X(sg.da)).toFixed(1)}" height="4" rx="2" fill="#ffc400"/><text x="${((X(sg.da)+X(sg.a))/2).toFixed(1)}" y="15" font-size="10" fill="#ffc400" text-anchor="middle">⭐</text>`:'').join('')}`;
+  if(SEGS.length&&!$('segBox').hidden)drawSegs();}
+new ResizeObserver(()=>{if(T)drawTratto();}).observe($('prof'));
+
+$('goBtn').addEventListener('click',()=>{if(!T||!sel)return;const[a,b]=tratto();
+  const i0=Math.max(0,T.findIndex(p=>p[0]>=a)),i1=T.findIndex(p=>p[0]>=b-0.01);const seg=T.slice(i0,(i1<0?T.length:i1)+1).map(p=>[+(p[0]-T[i0][0]).toFixed(1),p[1],p[2],p[3]]);
+  const lenTxt=Math.round(b-a)<1000?Math.round(b-a)+' m':it((b-a)/1000)+' km';
+  const nome=sel.nome||'Percorso';const intero=a<1&&b>=ST.dist-1;
+  const o0=T[i0][0],segs=segsIn(a,b).map(s=>({id:s.id,nome:s.nome,len:s.len,avg:s.avg,max:s.max,pr:s.pr,prData:s.prData,da:+(s.da-o0).toFixed(1),a:+(s.a-o0).toFixed(1)}));
+  const perc={nome,info:nome+' · '+(intero?lenTxt:'km '+it(a/1000)+'–'+it(b/1000)),key:sel.key,fonte:sel.fonte,da:a,a:b,raw:seg,segs,tempi:sel.tempi||null,tData:sel.data||null};
+  const go_=$('goBtn');go_.disabled=true;
+  Promise.all([CicloArch.setPercorso(perc),sel.fonte!=='demo'?addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T,tempi:sel.tempi||null}):true])
+    .then(([ok])=>{if(!ok){go_.disabled=false;toast('Non riesco a salvare il percorso nel browser.');return;}location.href=RIDE+'?percorso=1';});});
+function openDemo(){CicloArch.setPercorso(null).then(()=>{location.href=RIDE;});}
+$('demoCard').addEventListener('click',openDemo);
+$('delBtn').addEventListener('click',()=>{if(sel)delArchivio(sel.key);});
+$('detBack').addEventListener('click',()=>document.body.classList.remove('det'));
+$('det').addEventListener('transitionend',()=>{if(map&&document.body.classList.contains('det')){map.invalidateSize();if(T)drawTratto();}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('det'))document.body.classList.remove('det');});
+$('moreBtn').addEventListener('click',()=>{const m=$('more');m.hidden=!m.hidden;$('moreBtn').setAttribute('aria-expanded',!m.hidden);$('moreBtn').textContent=m.hidden?'Altri filtri ▾':'Meno filtri ▴';});
+
+// ---------- schermata iniziale ----------
+const fmtKg=k=>k?it(k,k%1?1:0):'—';
+function hrLine(pf){if(!pf)return'';const t=hrTxt(pf.hr);const m=pf.hrMax?`FC max ${pf.hrMax} bpm (la più alta nelle ultime ${pf.hrN} uscite con fascia)`:'Nessuna uscita recente con la fascia cardio';return esc(t||('Zone FC non lette'+(pf.hrErr?': '+pf.hrErr:'')))+'<br>'+esc(m);}
+function hrTxt(z){if(!z||!z.length)return'';const b=z.map(q=>q.min).filter(x=>x>0);return b.length?'Zone FC da Strava: '+z.map((q,i)=>'Z'+(i+1)+' '+(q.max>0?q.min+'–'+q.max:'>'+q.min)).join(' · '):'';}
+function applyProfilo(pf){
+  if(pf.peso){const k=Math.round(pf.peso*10)/10;$('kg').value=k;salva('rulli.kg',k);}
+  if(pf.ftp&&!(window.CicloICU&&CicloICU.conn()&&CicloICU.conn().ftp)){$('ftp').value=pf.ftp;salva('rulli.ftp',pf.ftp);} // 18/12: Intervals vince su Strava
+  if(pf.nome){const n=pf.nome.toUpperCase().slice(0,14);$('rname').value=n;salva('rulli.name',n);}
+  ls.set('cicloapp.profilo',Object.assign({},pf,{letto:new Date().toISOString()}));
+  $('atSrc').textContent='da Strava';}
+async function leggiProfilo(){
+  const m=$('iMsg');m.innerHTML='<span class="spin"></span> Leggo peso, FTP e zone da Strava…';
+  try{const pf=await CicloStrava.profilo();applyProfilo(pf);m.textContent=pf.ftp||ftpSrc()?'':'Su Strava non c’è l’FTP: uso '+$('ftp').value+' W (lo puoi cambiare dopo).';}
+  catch(e){m.textContent=/accesso non valido/.test(e.message)?'Ricollega Strava per leggere peso, FTP e zone (serve un permesso in più).':'Dati di Strava non letti: '+e.message;}
+  drawIntro();drawStrava();}
+function drawIntro(busy){
+  const st=CicloStrava.stato(),pf=ls.get('cicloapp.profilo',null),a=CicloStrava.atleta();
+  if(st){const nome=esc((a&&a.firstname)||(pf&&pf.nome)||'atleta');const foto=(pf&&pf.foto)||(a&&a.profile)||'';
+    $('iBox').innerHTML=`<div id="ath">${foto?`<img src="${esc(foto)}" alt="">`:''}<div><div class="nm">Ciao ${nome}</div>
+      <div class="vals"><div><b>${fmtKg(+$('kg').value)}</b><span>kg</span></div><div><b>${esc($('ftp').value)}</b><span>FTP W</span></div><div><b>${it((+$('ftp').value)/(+$('kg').value||80),2)}</b><span>W/kg</span></div>${pf&&pf.hrMax?`<div><b style="color:#ff6b6b">${pf.hrMax}</b><span>FC max bpm</span></div>`:''}</div>
+      <div class="hz">${hrLine(pf)}</div></div></div>
+      <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
+    $('iGo').onclick=closeIntro;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
+  }else{
+    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
+    $('iSt').onclick=async()=>{drawIntro(true);try{await CicloStrava.collega(t=>{$('iMsg').textContent=t;});$('iMsg').textContent='';await leggiProfilo();load();}catch(e){drawIntro();$('iMsg').textContent='Non riuscito: '+e.message;}};
+    $('iNo').onclick=closeIntro;}}
+function closeIntro(){$('intro').classList.add('out');setTimeout(()=>{try{$('iVid').pause()}catch(e){}},600);}
+function openIntro(){$('intro').classList.remove('out');try{$('iVid').play()}catch(e){}drawIntro();}
+$('top').querySelector('img').addEventListener('click',openIntro);
+$('toHome').addEventListener('click',()=>{$('athPop').hidden=true;openIntro();});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('iVid').removeAttribute('autoplay');
+
+// ---------- vista schede / elenco ----------
+function setView(v){$('list').classList.toggle('rows',v==='rows');document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));salva('cicloapp.vista',v);}
+document.querySelectorAll('.vt button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+setView(leggi('cicloapp.vista')||'card');
+
+// ---------- archivio: dove è salvato, cartella del PC ----------
+function arcInfo(){const A=CicloArch,el=$('stTxt');let h;
+  if(A.stato==='ok')h=`Salvati nel browser e nella cartella <b>📁 ${esc(A.nomeCartella)}</b> <button type="button" class="link af" id="fdOff" title="Non salvare più nella cartella">scollega</button>`;
+  else if(A.stato==='chiedi')h=`Salvati nel browser · <button type="button" class="af" id="fdOn">📁 Riattiva la cartella «${esc(A.nomeCartella)}»</button>`;
+  else h='Salvati nel browser'+(A.puoCartella?' · <button type="button" class="af" id="fdOn">📁 Salva anche in una cartella del PC</button>':'');
+  el.innerHTML=h;
+  const on=$('fdOn');if(on)on.onclick=async()=>{try{const st=A.stato==='chiedi'?await A.riattivaCartella():await A.scegliCartella();
+      toast(st==='ok'?`Archivio salvato anche nella cartella <b>📁 ${esc(A.nomeCartella)}</b>: da ora si aggiorna da solo.`:'Chrome non ha dato il permesso di scrivere nella cartella.');}
+    catch(e){if(e&&e.name!=='AbortError')toast('Cartella non collegata: '+esc(e.message||e));}render();};
+  const off=$('fdOff');if(off)off.onclick=async()=>{await A.scollegaCartella();toast('Cartella scollegata: i file già scritti restano lì.');render();};}
+
+// ---------- avvio ----------
+drawStrava();CicloArch.pronto.then(()=>load());fotoLoad();
+if(ls.get('cicloapp.profilo',null)&&CicloStrava.stato())$('atSrc').textContent='da Strava';
+drawIntro();if(CicloStrava.stato())leggiProfilo();
+// 18/12: «torna all'elenco» vale anche se la pagina si ricarica da sola subito dopo (nuova versione online): lo ricordo 15 s
+{let el=/[?&]elenco=1/.test(location.search);try{const t=+sessionStorage.getItem('cicloapp.elenco')||0;if(el)sessionStorage.setItem('cicloapp.elenco',String(Date.now()));else if(t&&Date.now()-t<15000)el=true;}catch(e){}
+ if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
+</script>
+</body>
+</html>
