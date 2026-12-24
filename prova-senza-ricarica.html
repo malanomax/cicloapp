@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1555-aria-zumo';
+var CICLOAPP_BUILD='2026-12-24-1605-aria-zumo';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -1799,7 +1799,7 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
 // × difficoltà, limitata al massimo del rullo. Velocità, foto e avatar restano calcolati dalla fisica dell'app (come Zwift/Rouvy).
 var RL={dev:null,live:false,kind:'',name:'',w:0,cad:0,kmh:0,last:0,ctrl:null,cmode:'',mode:'sim',target:200,
   diff:50,prof:'auto',sent:null,sentT:0,busy:false,q:[],ok:false,crank:null,rc:0,man:false,stats:{pk:0,cmd:0,err:0}};
-const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},zumo:{n:'Elite Zumo',max:12,min:-10,vf:1.13},altro:{n:'Altro rullo',max:15,min:-10}};
+const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},zumo:{n:'Elite Zumo',max:12,min:-10,vf:1.13,k0:0.42},altro:{n:'Altro rullo',max:15,min:-10}};
 const U={ftm:'00001826-0000-1000-8000-00805f9b34fb',ibd:'00002ad2-0000-1000-8000-00805f9b34fb',fcp:'00002ad9-0000-1000-8000-00805f9b34fb',
   fst:'00002ada-0000-1000-8000-00805f9b34fb',cps:'00001818-0000-1000-8000-00805f9b34fb',cpm:'00002a63-0000-1000-8000-00805f9b34fb',
   wah:'a026ee0b-0a7d-4ab3-97fa-f1500f9feb8b',csc:'00001816-0000-1000-8000-00805f9b34fb',csm:'00002a5b-0000-1000-8000-00805f9b34fb',wcp:'a026e005-0a7d-4ab3-97fa-f1500f9feb8b',dis:'0000180a-0000-1000-8000-00805f9b34fb'};
@@ -1815,17 +1815,17 @@ function rlGradeOut(){if(!running)return 0;const g=rlGradeBase()+ariaGr(),P=rlPr
 // Confronto la forza vera ai pedali (watt / velocità della ruota) con quella giusta a quella velocità; la parte d'aria che manca (K, mai più
 // di quella vera) diventa pendenza in più. Se il rullo l'aria la fa già, K resta a zero. Si impara in pochi secondi e si ricorda per quel rullo.
 const ARIA={k:0,b:[],t:0,n:null,s:0};
-const ariaMax=()=>0.5*RHO*CDA,ariaKey=()=>'rulli.aria2.'+(RL.name||'rullo');
+const ariaMax=()=>0.5*RHO*CDA,ariaKey=()=>'rulli.aria3.'+(RL.name||'rullo');
 function ariaGr(){if(!rlLive()||AS.eb||!(ARIA.k>0))return 0;const v=ARIA.v||0;return Math.min(ARIA.k,ariaMax())*v*v/((M+KIT+MB)*G)*100;}
 function ariaTick(){const now=performance.now();if(now-ARIA.t<500)return;ARIA.t=now;
-  if(ARIA.n!==RL.name){ARIA.n=RL.name;ARIA.k=Math.max(0,+leggi(ariaKey())||0);ARIA.b=[];}
+  if(ARIA.n!==RL.name){ARIA.n=RL.name;const m=leggi(ariaKey());ARIA.k=m!=null?Math.max(0,+m||0):(rlProf().k0||0)*ariaMax();ARIA.b=[];}
   if(!rlLive()||!running){ARIA.b=[];ARIA.v=0;return;}
   const v=RL.kmh/3.6;ARIA.v=ARIA.v?ARIA.v+(v-ARIA.v)*0.3:v;
   if(RL.mode==='erg'||AS.eb||v<4||watt<25||!(cadNow()>40)){ARIA.b=[];return;}
-  ARIA.b.push([v,watt,rlGradeBase()]);if(ARIA.b.length<8)return;const b=ARIA.b.slice(-8),m=i=>b.reduce((a,x)=>a+x[i],0)/8,vs=b.map(x=>x[0]),gs=b.map(x=>x[2]);ARIA.b=ARIA.b.slice(-4);
-  if(Math.max(...vs)-Math.min(...vs)>0.8||Math.max(...gs)-Math.min(...gs)>0.6)return; // solo a velocità e pendenza ferme
+  ARIA.b.push([v,watt,rlGradeBase()]);if(ARIA.b.length<12)return;const b=ARIA.b.slice(-12),m=(i,a=0,z=12)=>b.slice(a,z).reduce((q,x)=>q+x[i],0)/(z-a);ARIA.b=ARIA.b.slice(-8);
+  if(Math.abs(m(0,8)-m(0,0,4))>0.7||Math.abs(m(2,8)-m(2,0,4))>0.6)return; // 6 secondi: conta se velocità e pendenza cambiano davvero, non le piccole oscillazioni
   const vm=m(0),MT=M+KIT+MB,giusta=MT*G*(CRR+m(2)/100)+ariaMax()*vm*vm,vera=m(1)*ETA/vm;
-  ARIA.k=Math.max(0,Math.min(ariaMax(),ARIA.k+0.35*(giusta-vera)/(vm*vm)));if(now-ARIA.s>10000){ARIA.s=now;salva(ariaKey(),ARIA.k.toFixed(4));}}
+  ARIA.k=Math.max(0,Math.min(ariaMax(),ARIA.k+0.3*(giusta-vera)/(vm*vm)));if(now-ARIA.s>10000){ARIA.s=now;salva(ariaKey(),ARIA.k.toFixed(4));}}
 // --- lettura dei dati ---
 function rlIBD(dv){let o=0;const f=dv.getUint16(o,true);o+=2;const r={};
   if(!(f&1)){r.kmh=dv.getUint16(o,true)/100;o+=2;} if(f&2)o+=2; if(f&4){r.cad=dv.getUint16(o,true)/2;r.hasCad=true;o+=2;} if(f&8)o+=2;
