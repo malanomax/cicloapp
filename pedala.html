@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1225-pulizia';
+var CICLOAPP_BUILD='2026-12-24-1255-erg';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -1757,7 +1757,7 @@ const U={ftm:'00001826-0000-1000-8000-00805f9b34fb',ibd:'00002ad2-0000-1000-8000
   fst:'00002ada-0000-1000-8000-00805f9b34fb',cps:'00001818-0000-1000-8000-00805f9b34fb',cpm:'00002a63-0000-1000-8000-00805f9b34fb',
   wah:'a026ee0b-0a7d-4ab3-97fa-f1500f9feb8b',csc:'00001816-0000-1000-8000-00805f9b34fb',csm:'00002a5b-0000-1000-8000-00805f9b34fb',wcp:'a026e005-0a7d-4ab3-97fa-f1500f9feb8b',dis:'0000180a-0000-1000-8000-00805f9b34fb'};
 try{RL.diff=Math.max(0,Math.min(100,+(localStorage.getItem('rulli.diff')??50)));RL.prof=RLP[localStorage.getItem('rulli.rullo')]?localStorage.getItem('rulli.rullo'):'auto';
-  RL.mode=localStorage.getItem('rulli.rmode')==='erg'?'erg':'sim';RL.target=Math.max(50,Math.min(600,+localStorage.getItem('rulli.erg')||200));}catch(e){}
+  RL.target=Math.max(50,Math.min(600,+localStorage.getItem('rulli.erg')||200));}catch(e){}
 function rlLive(){return RL.live&&performance.now()-RL.last<4000;}
 function rlProf(){if(RL.prof!=='auto')return RLP[RL.prof];const n=(RL.name||'').toUpperCase();
   if(/KICKR|WAHOO/.test(n))return RLP.kickr;if(/D100|D500|DOMYOS|VAN ?RYSEL|DECATHLON|T100/.test(n))return RLP.d100;return RLP.altro;}
@@ -1987,7 +1987,7 @@ function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
   else if(lk){ws.min=50;ws.max=600;ws.disabled=true;ws.title='Watt veri dai sensori';$('wv').textContent='watt veri';}
   else{ws.min=50;ws.max=600;ws.step=5;ws.disabled=false;ws.title='Potenza simulata';ws.value=Math.round(watt);$('wv').textContent=Math.round(watt)+' W';}
   ergUi();}
-function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.rmode',RL.mode);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
+function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
 setInterval(()=>{const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}if(PM.dev&&now-PM.last>4000){PM.w=0;PM.cad=0;}
   if(RL.dev||PM.dev||CS.dev){if(srcW()===null&&(RL.dev||PM.dev))watt=0;else applyW();rlUi();}},1000);
 window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_avatar:cadNow(),registrate:rec.slice(-3).map(r=>r.c),misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
@@ -2104,10 +2104,11 @@ requestAnimationFrame(loop);
 
 
 // ---------- ERG e allenamento di Intervals.icu (18/12/2026) ----------
+// 24/12/2026: l'ERG non si ricorda più da una pedalata all'altra: parte acceso solo se c'è un allenamento con la spunta, altrimenti spento.
 // WK = allenamento scelto nella partenza (solo di oggi). Il tempo del workout va avanti solo pedalando con l'ERG acceso;
 // se si spegne l'ERG il workout resta fermo e riparte da lì. − e + cambiano l'intensità del ±5%.
 let WK=window.CicloICU?CicloICU.scelto():null;
-if(WK){WK.t=0;WK.pct=100;WK.trace=[];WK.i=-1;WK.fine=false;RL.mode='erg';salva('rulli.rmode','erg');}
+if(WK){WK.t=0;WK.pct=100;WK.trace=[];WK.i=-1;WK.fine=false;RL.mode='erg';}
 const wkOn=()=>!!(WK&&!WK.fine&&RL.mode==='erg');
 window.cicloWK=()=>WK; // in console: l'allenamento in corso
 // 22/12/2026: sopra la testa dell'avatar, con un workout in ERG: watt e cadenza (media 3 s) rispetto al bersaglio del blocco, tempo del blocco
@@ -2237,19 +2238,20 @@ let BUCHI=leggi('rulli.buchi')==='3d'?'3d':'sat';
 G3D=VISTA==='foto'&&BUCHI==='3d';
 // ---------- Cambio di vista o di figura (18/12/2026): si ricarica la pagina ma si riparte da dove eri ----------
 const RIPK='cicloapp.riprendi';
-function ricarica(){try{const o={href:location.href,t:Date.now(),dist,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
+function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.mode,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
     if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,recLive,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
       AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE,usedP:AS.usedP},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
       arch:!!(archT0&&recT0&&archT0===recT0),
-      wk:WK?{id:WK.id,t:WK.t,pct:WK.pct,trace:WK.trace,i:WK.i,fine:WK.fine,mode:RL.mode}:null});
+      wk:WK?{id:WK.id,t:WK.t,pct:WK.pct,trace:WK.trace,i:WK.i,fine:WK.fine}:null});
     sessionStorage.setItem(RIPK,JSON.stringify(o));}catch(e){}location.reload();}
 (function(){let o=null;try{o=JSON.parse(sessionStorage.getItem(RIPK)||'null');sessionStorage.removeItem(RIPK);}catch(e){}
   if(!o||o.href!==location.href||Date.now()-o.t>180000)return;
+  if(o.rmode){RL.mode=o.rmode==='erg'?'erg':'sim';rlUi();} // cambiando vista o ciclista l'ERG resta com'era
   dist=Math.max(0,Math.min(LEN-0.5,+o.dist||0));hs=null;
   if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;recLive=+o.recLive||0;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
     [npB,npBt,npR,npS,np4,npN]=o.np;Object.assign(AS,o.AS);segRes.length=0;(o.segRes||[]).forEach(r=>segRes.push(Object.assign(r,{aiu:new Set(r.aiu||[])})));
     if(o.arch)archT0=recT0;
-    if(WK&&o.wk&&o.wk.id===WK.id){RL.mode=o.wk.mode==='erg'?'erg':'sim';delete o.wk.mode;Object.assign(WK,o.wk);}} // l'allenamento riprende dal punto in cui era
+    if(WK&&o.wk&&o.wk.id===WK.id)Object.assign(WK,o.wk);} // l'allenamento riprende dal punto in cui era
   segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');
   if(o.menu){const d=$('drawer');d.hidden=false;$('setBtn').setAttribute('aria-expanded',true);const sc=+o.mScroll||0;d.scrollTop=sc;requestAnimationFrame(()=>{d.scrollTop=sc;});setTimeout(()=>{d.scrollTop=sc;},300);}})();
 // menu: pulsanti a scelta per vista, buchi, qualità foto e figura dell'avatar
