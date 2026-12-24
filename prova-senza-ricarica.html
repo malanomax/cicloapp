@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1535-erg-nuovo';
+var CICLOAPP_BUILD='2026-12-24-1550-aria-rullo';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -398,7 +398,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div id="srcInfo" style="font-size:13px;color:var(--mut)"></div>
       <details class="adv"><summary>Impostazioni dei sensori</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="row"><label class="s">Watt da<select id="wSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option></select></label><label class="s">Cadenza da<select id="cSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option><option value="cs">Sensore di cadenza</option></select></label></div>
-      <div class="row"><label class="s" style="flex:1">Tipo di rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
+      <div class="row"><label class="s" style="flex:1">Tipo di rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="zumo">Elite Zumo (max 12%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
       <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
       </div></details>
     </div>
@@ -1304,7 +1304,7 @@ function ui(){hrUi();
   $('pwA').textContent=time>0?Math.round(npVal()):'—';$('vA').textContent=time>0?it(rideDist/time*3.6):'—';$('hrA').textContent=hrT>0?Math.round(hrSum/hrT):'—';
   $('vv').textContent=it(v*3.6);
   {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=time>=3600?Math.floor(time/3600)+'h'+String(Math.floor(time%3600/60)).padStart(2,'0'):fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
-  $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
+  $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'+(running&&RL.kmh?' · ruota '+Math.round(RL.kmh)+' km/h'+(ariaGr()>=0.05?' · aria +'+it(ariaGr())+'%':''):'')):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
   if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:true,duration:.6});}}
@@ -1799,7 +1799,7 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
 // × difficoltà, limitata al massimo del rullo. Velocità, foto e avatar restano calcolati dalla fisica dell'app (come Zwift/Rouvy).
 var RL={dev:null,live:false,kind:'',name:'',w:0,cad:0,kmh:0,last:0,ctrl:null,cmode:'',mode:'sim',target:200,
   diff:50,prof:'auto',sent:null,sentT:0,busy:false,q:[],ok:false,crank:null,rc:0,man:false,stats:{pk:0,cmd:0,err:0}};
-const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},altro:{n:'Altro rullo',max:15,min:-10}};
+const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},zumo:{n:'Elite Zumo',max:12,min:-10},altro:{n:'Altro rullo',max:15,min:-10}};
 const U={ftm:'00001826-0000-1000-8000-00805f9b34fb',ibd:'00002ad2-0000-1000-8000-00805f9b34fb',fcp:'00002ad9-0000-1000-8000-00805f9b34fb',
   fst:'00002ada-0000-1000-8000-00805f9b34fb',cps:'00001818-0000-1000-8000-00805f9b34fb',cpm:'00002a63-0000-1000-8000-00805f9b34fb',
   wah:'a026ee0b-0a7d-4ab3-97fa-f1500f9feb8b',csc:'00001816-0000-1000-8000-00805f9b34fb',csm:'00002a5b-0000-1000-8000-00805f9b34fb',wcp:'a026e005-0a7d-4ab3-97fa-f1500f9feb8b',dis:'0000180a-0000-1000-8000-00805f9b34fb'};
@@ -1807,9 +1807,25 @@ try{RL.diff=Math.max(0,Math.min(100,+(localStorage.getItem('rulli.diff')??50)));
   RL.target=Math.max(50,Math.min(600,+localStorage.getItem('rulli.erg')||200));}catch(e){}
 function rlLive(){return RL.live&&performance.now()-RL.last<4000;}
 function rlProf(){if(RL.prof!=='auto')return RLP[RL.prof];const n=(RL.name||'').toUpperCase();
-  if(/KICKR|WAHOO/.test(n))return RLP.kickr;if(/D100|D500|DOMYOS|VAN ?RYSEL|DECATHLON|T100/.test(n))return RLP.d100;return RLP.altro;}
+  if(/KICKR|WAHOO/.test(n))return RLP.kickr;if(/D100|D500|DOMYOS|VAN ?RYSEL|DECATHLON|T100/.test(n))return RLP.d100;if(/ZUMO/.test(n))return RLP.zumo;return RLP.altro;}
 // pendenza da mandare: quella del percorso (con boost/e-bike) × difficoltà; in discesa come Zwift (stessa %), limiti del rullo
-function rlGradeOut(){if(!running)return 0;const g=trainerGrade()*RL.diff/100,P=rlProf();return Math.max(P.min,Math.min(P.max,Math.round(g*10)/10));}
+function rlGradeBase(){return trainerGrade()*RL.diff/100;}
+function rlGradeOut(){if(!running)return 0;const g=rlGradeBase()+ariaGr(),P=rlProf();return Math.max(P.min,Math.min(P.max,Math.round(g*10)/10));}
+// 24/12/2026, aria sul rullo: alcuni rulli non usano il coefficiente d'aria che mandiamo e in piano restano troppo leggeri.
+// Confronto la forza vera ai pedali (watt / velocità della ruota) con quella giusta a quella velocità; la parte d'aria che manca (K, mai più
+// di quella vera) diventa pendenza in più. Se il rullo l'aria la fa già, K resta a zero. Si impara in pochi secondi e si ricorda per quel rullo.
+const ARIA={k:0,b:[],t:0,n:null,s:0};
+const ariaMax=()=>0.5*RHO*CDA,ariaKey=()=>'rulli.aria.'+(RL.name||'rullo');
+function ariaGr(){if(!rlLive()||AS.eb||!(ARIA.k>0))return 0;const v=ARIA.v||0;return Math.min(ARIA.k,ariaMax())*v*v/((M+KIT+MB)*G)*100;}
+function ariaTick(){const now=performance.now();if(now-ARIA.t<500)return;ARIA.t=now;
+  if(ARIA.n!==RL.name){ARIA.n=RL.name;ARIA.k=Math.max(0,+leggi(ariaKey())||0);ARIA.b=[];}
+  if(!rlLive()||!running){ARIA.b=[];ARIA.v=0;return;}
+  const v=RL.kmh/3.6;ARIA.v=ARIA.v?ARIA.v+(v-ARIA.v)*0.3:v;
+  if(RL.mode==='erg'||AS.eb||v<4||watt<25||!(cadNow()>40)){ARIA.b=[];return;}
+  ARIA.b.push([v,watt,rlGradeBase()]);if(ARIA.b.length<8)return;const b=ARIA.b.slice(-8),m=i=>b.reduce((a,x)=>a+x[i],0)/8,vs=b.map(x=>x[0]),gs=b.map(x=>x[2]);ARIA.b=ARIA.b.slice(-4);
+  if(Math.max(...vs)-Math.min(...vs)>0.8||Math.max(...gs)-Math.min(...gs)>0.6)return; // solo a velocità e pendenza ferme
+  const vm=m(0),MT=M+KIT+MB,giusta=MT*G*(CRR+m(2)/100)+ariaMax()*vm*vm,vera=m(1)*ETA/vm;
+  ARIA.k=Math.max(0,Math.min(ariaMax(),ARIA.k+0.35*(giusta-vera)/(vm*vm)));if(now-ARIA.s>10000){ARIA.s=now;salva(ariaKey(),ARIA.k.toFixed(4));}}
 // --- lettura dei dati ---
 function rlIBD(dv){let o=0;const f=dv.getUint16(o,true);o+=2;const r={};
   if(!(f&1)){r.kmh=dv.getUint16(o,true)/100;o+=2;} if(f&2)o+=2; if(f&4){r.cad=dv.getUint16(o,true)/2;r.hasCad=true;o+=2;} if(f&8)o+=2;
@@ -1844,7 +1860,7 @@ function rlGradeCmd(g){const MT=M+(AS.eb?15:MB);
   if(RL.cmode==='ftms')rlSend([0x11,...i16(0),...i16(g*100),Math.round(CRR*10000),Math.round(RHO*CDA*100)],'pendenza');
   else if(RL.cmode==='wahoo')rlSend([0x46,...u16((g/100+1)*32768)],'pendenza');}
 function rlErgCmd(w){if(RL.cmode==='ftms')rlSend([0x05,...i16(w)],'erg');else if(RL.cmode==='wahoo')rlSend([0x42,...u16(w)],'erg');}
-function rlTick(){if(!RL.ctrl||!RL.ok)return;const now=performance.now();
+function rlTick(){if(!RL.ctrl||!RL.ok)return;ariaTick();const now=performance.now();
   if(RL.mode==='erg'){const w=ergW();if(RL.sent!=='e'+w||now-RL.sentT>10000){RL.sent='e'+w;RL.sentT=now;rlErgCmd(w);}return;}
   const g=rlGradeOut();if(now-RL.sentT<1000&&RL.sent!==null)return; // al massimo una volta al secondo
   if(RL.sent!==g||now-RL.sentT>10000){RL.sent=g;RL.sentT=now;rlGradeCmd(g);}}
