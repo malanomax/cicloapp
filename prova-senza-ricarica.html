@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1605-aria-zumo';
+var CICLOAPP_BUILD='2026-12-24-1620-taratura';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -399,6 +399,8 @@ button.go:hover,.strava-btn:hover{animation:none}
       <details class="adv"><summary>Impostazioni dei sensori</summary><div style="display:grid;gap:8px;margin-top:8px">
       <div class="row"><label class="s">Watt da<select id="wSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option></select></label><label class="s">Cadenza da<select id="cSrc"><option value="rl">Rullo</option><option value="pm">Pedali (misuratore)</option><option value="cs">Sensore di cadenza</option></select></label></div>
       <div class="row"><label class="s" style="flex:1">Tipo di rullo<select id="rlProf"><option value="auto">Riconosci dal nome</option><option value="kickr">Wahoo KICKR MOVE (max 20%)</option><option value="d100">Decathlon D100 (max 6%)</option><option value="zumo">Elite Zumo (max 12%)</option><option value="altro">Altro rullo (max 15%)</option></select></label></div>
+      <div><span class="ml">Taratura del rullo (una volta sola)</span><div class="row" style="align-items:end"><label class="s" style="flex:1 1 70px">Corona<input id="tarC" type="number" min="20" max="70" value="50" style="flex:none;width:100%"></label><label class="s" style="flex:1 1 70px">Pignone<input id="tarP" type="number" min="9" max="52" value="15" style="flex:none;width:100%"></label><button id="tarBtn" style="flex:1 1 90px">Tara</button></div>
+        <div id="tarMsg" role="status" style="font-size:13px;color:var(--mut);margin-top:6px"></div><button id="tarNo" hidden style="font-size:13px;min-height:32px;margin-top:6px">Togli la taratura</button></div>
       <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
       </div></details>
     </div>
@@ -1799,7 +1801,7 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
 // × difficoltà, limitata al massimo del rullo. Velocità, foto e avatar restano calcolati dalla fisica dell'app (come Zwift/Rouvy).
 var RL={dev:null,live:false,kind:'',name:'',w:0,cad:0,kmh:0,last:0,ctrl:null,cmode:'',mode:'sim',target:200,
   diff:50,prof:'auto',sent:null,sentT:0,busy:false,q:[],ok:false,crank:null,rc:0,man:false,stats:{pk:0,cmd:0,err:0}};
-const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},zumo:{n:'Elite Zumo',max:12,min:-10,vf:1.13,k0:0.42},altro:{n:'Altro rullo',max:15,min:-10}};
+const RLP={kickr:{n:'Wahoo KICKR MOVE',max:20,min:-10},d100:{n:'Decathlon D100',max:6,min:-5},zumo:{n:'Elite Zumo',max:12,min:-10},altro:{n:'Altro rullo',max:15,min:-10}};
 const U={ftm:'00001826-0000-1000-8000-00805f9b34fb',ibd:'00002ad2-0000-1000-8000-00805f9b34fb',fcp:'00002ad9-0000-1000-8000-00805f9b34fb',
   fst:'00002ada-0000-1000-8000-00805f9b34fb',cps:'00001818-0000-1000-8000-00805f9b34fb',cpm:'00002a63-0000-1000-8000-00805f9b34fb',
   wah:'a026ee0b-0a7d-4ab3-97fa-f1500f9feb8b',csc:'00001816-0000-1000-8000-00805f9b34fb',csm:'00002a5b-0000-1000-8000-00805f9b34fb',wcp:'a026e005-0a7d-4ab3-97fa-f1500f9feb8b',dis:'0000180a-0000-1000-8000-00805f9b34fb'};
@@ -1815,10 +1817,26 @@ function rlGradeOut(){if(!running)return 0;const g=rlGradeBase()+ariaGr(),P=rlPr
 // Confronto la forza vera ai pedali (watt / velocità della ruota) con quella giusta a quella velocità; la parte d'aria che manca (K, mai più
 // di quella vera) diventa pendenza in più. Se il rullo l'aria la fa già, K resta a zero. Si impara in pochi secondi e si ricorda per quel rullo.
 const ARIA={k:0,b:[],t:0,n:null,s:0};
-const ariaMax=()=>0.5*RHO*CDA,ariaKey=()=>'rulli.aria3.'+(RL.name||'rullo');
+const ariaMax=()=>0.5*RHO*CDA,ariaKey=()=>'rulli.aria4.'+(RL.name||'rullo');
 function ariaGr(){if(!rlLive()||AS.eb||!(ARIA.k>0))return 0;const v=ARIA.v||0;return Math.min(ARIA.k,ariaMax())*v*v/((M+KIT+MB)*G)*100;}
-function ariaTick(){const now=performance.now();if(now-ARIA.t<500)return;ARIA.t=now;
-  if(ARIA.n!==RL.name){ARIA.n=RL.name;const m=leggi(ariaKey());ARIA.k=m!=null?Math.max(0,+m||0):(rlProf().k0||0)*ariaMax();ARIA.b=[];}
+// Taratura della velocità, per qualsiasi rullo (24/12/2026): con corona, pignone e cadenza so quanto va davvero la ruota (2,096 m a giro);
+// il rapporto con la velocità detta dal rullo si salva per quel rullo (rulli.vf.NOME). Senza taratura si usa la velocità del rullo com'è.
+const TAR={on:false,b:[],t:0};let tarN=null,tarF=1;
+function tarV(){if(tarN!==RL.name){tarN=RL.name;const f=+leggi('rulli.vf.'+(RL.name||'rullo'));tarF=f>=0.75&&f<=1.35?f:1;}return tarF;}
+function tarMsg(h){$('tarMsg').innerHTML=h;}
+function tarUi(){const f=tarV();if(!TAR.on)tarMsg(rlLive()?(f===1?'Non tarato: uso la velocità detta dal rullo.':'Tarato: velocità del rullo '+(f>1?'+':'')+Math.round((f-1)*100)+'%.'):'Collega il rullo per tararlo.');
+  $('tarBtn').textContent=TAR.on?'Annulla':'Tara';$('tarNo').hidden=TAR.on||f===1;}
+function tarTick(now){if(!TAR.on||now-TAR.t<500)return;TAR.t=now;const c=srcC(),k=RL.kmhG||0;
+  if(!rlLive()||c==null||c<50||k<8){TAR.b=[];tarMsg(c==null?'Serve la cadenza: collega i pedali o un sensore.':'Pedala regolare col '+TAR.co+'/'+TAR.pi+', almeno 60 pedalate al minuto.');return;}
+  TAR.b.push(TAR.co/TAR.pi*2.096*c*0.06/k);if(TAR.b.length>20)TAR.b.shift();const n=TAR.b.length,m=TAR.b.reduce((a,x)=>a+x,0)/n,d=Math.sqrt(TAR.b.reduce((a,x)=>a+(x-m)*(x-m),0)/n)/m;
+  if(n<20||d>0.04){tarMsg('Continua così, non cambiare rapporto… '+(n<20?Math.ceil((20-n)/2)+' s':'pedala più regolare'));return;}
+  TAR.on=false;if(m<0.75||m>1.35){tarUi();tarMsg('⚠ I numeri non tornano: controlla corona e pignone e riprova.');return;}
+  const f=Math.abs(m-1)<0.03?1:m,vera=k*m;salva('rulli.vf.'+(RL.name||'rullo'),f.toFixed(3));tarN=null;ARIA.k=0;ARIA.b=[];salva(ariaKey(),'0');tarUi();
+  tarMsg('✔ Fatto: la ruota va a '+Math.round(vera)+' km/h, il rullo diceva '+Math.round(k)+'.');log('🚴 Taratura «'+(RL.name||'rullo')+'»: velocità × '+f.toFixed(3)+' ('+TAR.co+'/'+TAR.pi+')');}
+// ultime misure (una ogni 5 s, solo in questo browser) per capire come lavora il rullo
+const DIAG={t:0,b:[]};function diagTick(now){if(now-DIAG.t<5000||!running||!rlLive())return;DIAG.t=now;DIAG.b.push([new Date().toTimeString().slice(0,8),Math.round(watt),cadNow(),+(RL.kmhG||0).toFixed(1),+RL.kmh.toFixed(1),+gradeAt(dist).toFixed(2),+ariaGr().toFixed(2),RL.mode==='erg'?'e'+RL.target:rlGradeOut(),+(v*3.6).toFixed(1),Math.round(RL.w)]);if(DIAG.b.length>240)DIAG.b.shift();salva('rulli.diag',JSON.stringify(DIAG.b));}
+function ariaTick(){{const n=performance.now();tarTick(n);diagTick(n);}const now=performance.now();if(now-ARIA.t<500)return;ARIA.t=now;
+  if(ARIA.n!==RL.name){ARIA.n=RL.name;ARIA.k=Math.max(0,+leggi(ariaKey())||0);ARIA.b=[];}
   if(!rlLive()||!running){ARIA.b=[];ARIA.v=0;return;}
   const v=RL.kmh/3.6;ARIA.v=ARIA.v?ARIA.v+(v-ARIA.v)*0.3:v;
   if(RL.mode==='erg'||AS.eb||v<4||watt<25||!(cadNow()>40)){ARIA.b=[];return;}
@@ -1844,7 +1862,7 @@ function cscParse(dv,st){const f=dv.getUint8(0);let o=1;if(f&1)o+=6;if(!(f&2))re
 function rlData(r){RL.stats.pk++;RL.last=performance.now();
   if(r.w!=null&&(RL.kind!=='ftms'||!RL.cpsPow)){RL.w=Math.max(0,Math.min(2500,r.w));}
   if(r.hasCad)RL.hasCad=true;if(r.cad!=null)RL.cad=Math.round(RL.kind==='cps'&&RL.cad&&r.cad?RL.cad*0.6+r.cad*0.4:r.cad); // Cycling Power: cadenza un po' smussata
-  if(r.kmh!=null)RL.kmh=r.kmh*(rlProf().vf||1); // vf: lo Zumo segna 44 km/h quando la ruota va a 50 (44/10 a 90 rpm, misurato da Max il 24/12/2026)
+  if(r.kmh!=null){RL.kmhG=r.kmh;RL.kmh=r.kmh*tarV();} // kmhG: velocità come la dice il rullo
   if(!RL.live){RL.live=true;log('🚴 Rullo: arrivano i dati (watt '+RL.w+', cadenza '+RL.cad+')');rlUi();}
   if(r.hr&&!hrDev){hrNow=r.hr;hrLast=performance.now();}
   applyW();}
@@ -2039,7 +2057,7 @@ setInterval(()=>{if(!AU.cd)return;const el=(performance.now()-AU.cdT)/1000,n=3-M
 function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
   b.textContent=c?'🚴 Scollega rullo'+(RL.name?' «'+RL.name+'»':''):'🚴 Collega rullo';b.setAttribute('aria-pressed',c);
   $('rlInfo').textContent=!c?(PM.dev?'Rullo non collegato':'Non collegato · potenza simulata (frecce ↑ ↓)'):(RL.live?'Collegato: '+rlProf().n+(RL.ctrl?'':' · solo lettura'):'Collego…');
-  $('rlDiff').value=RL.diff;$('rlDiffV').textContent=RL.diff+'%';$('rlProf').value=RL.prof;
+  $('rlDiff').value=RL.diff;$('rlDiffV').textContent=RL.diff+'%';$('rlProf').value=RL.prof;tarUi();
   $('pmBtn').textContent=PM.dev?'⚡ Scollega pedali'+(PM.name?' «'+PM.name+'»':'')+(BAT.pm!=null?' · '+BAT.pm+'%':''):'⚡ Collega pedali (misuratore di potenza)';$('pmBtn').setAttribute('aria-pressed',!!PM.dev);
   $('csBtn').textContent=CS.dev?'⟳ Scollega sensore di cadenza'+(CS.name?' «'+CS.name+'»':''):'⟳ Collega sensore di cadenza';$('csBtn').setAttribute('aria-pressed',!!CS.dev);
   $('wSrc').value=SRC.w;$('cSrc').value=SRC.c;if(typeof sensUi==='function')sensUi();
@@ -2304,6 +2322,11 @@ $('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRul
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
 $('rlDiff').addEventListener('input',e=>{RL.diff=+e.target.value;rlSave();});
+{const cp=leggiJ('rulli.tar',null);if(cp){$('tarC').value=cp[0];$('tarP').value=cp[1];}}
+$('tarBtn').addEventListener('click',()=>{if(TAR.on){TAR.on=false;tarUi();return;}const a=Math.round(+$('tarC').value),b=Math.round(+$('tarP').value);
+  if(!rlLive()){tarMsg('Collega prima il rullo.');return;}if(!(a>=20&&a<=70&&b>=9&&b<=52)){tarMsg('Scrivi quanti denti hanno corona e pignone.');return;}
+  TAR.co=a;TAR.pi=b;TAR.b=[];TAR.t=0;TAR.on=true;salvaJ('rulli.tar',[a,b]);tarUi();tarMsg('Pedala regolare col '+a+'/'+b+'…');});
+$('tarNo').addEventListener('click',()=>{salva('rulli.vf.'+(RL.name||'rullo'),'1');tarN=null;ARIA.k=0;salva(ariaKey(),'0');tarUi();});
 $('rlProf').addEventListener('change',e=>{RL.prof=e.target.value;log('🚴 Rullo: '+rlProf().n+', pendenza massima '+rlProf().max+'%');rlSave();});
 rlUi();
 $('hrBtn').addEventListener('click',()=>{if(hrDev){HRMAN=true;try{hrDev.gatt.disconnect();}catch(e){}}else connectHR();});$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
