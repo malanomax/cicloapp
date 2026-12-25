@@ -1,3 +1,4 @@
+/* 25/12/2026 sera: quote di case e strade laterali allineate alla strada lungo tutto il giro */
 /* 20/12/2026 19:20: 3D vario e spezzato (strumenti-prova/patch-3d-vario.py) — pubblicato */
 /* MALANOMAX CICLOAPP · Vista 3D (17/12/2026; v2: mare/laghi, orizzonte, bordo strada, alberi per zona, ombre)
    Mondo 3D costruito senza foto:
@@ -61,8 +62,46 @@
     if (a == null || b == null || c == null || d == null) return null;
     return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
   }
+  // 25/12/2026 sera (Max: «le case di seconda fila paiono in salita rispetto alla strada, idem le strade che incrocio»):
+  // 1) quote ammorbidite (~35 m): la mappa delle quote vede tetti e chiome e faceva gobbe finte
+  const GK = [-2, -1, 0, 1, 2].map(v => Math.exp(-v * v / (2 * 1.3 * 1.3)));
+  function demPixS(gx, gy) { const t = dem.get(DEM_Z + '/' + Math.floor(gx / 256) + '/' + Math.floor(gy / 256)); if (!t || !t.h) return null; if (!t.s) t.s = new Float32Array(65536).fill(NaN);
+    const k = (gy & 255) * 256 + (gx & 255); if (t.s[k] === t.s[k]) return t.s[k]; let a = 0, w = 0, ok = true;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const h = demPix(gx + i, gy + j, DEM_Z); if (h == null) { ok = false; continue; } const q = GK[i + 2] * GK[j + 2]; a += h * q; w += q; }
+    a /= w; if (ok) t.s[k] = a; return a; }
+  function demS(lat, lon) { const fx = lon2tx(lon, DEM_Z) * 256 - 0.5, fy = lat2ty(lat, DEM_Z) * 256 - 0.5, x = Math.floor(fx), y = Math.floor(fy), u = fx - x, v = fy - y, a = demPixS(x, y), b = demPixS(x + 1, y), c = demPixS(x, y + 1), d = demPixS(x + 1, y + 1);
+    if (a == null || b == null || c == null || d == null) return null; return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v; }
+  // 2) differenza tra quota del terreno e quota della traccia misurata lungo TUTTO il giro (prima un numero solo, dai primi 9 km); lontano dalla strada torna quella media
+  const LBD = new Map(), lbN = new Map(); let lbP = null;
+  function lbReady() { if (lbP) return lbP; const S = new Set(), n = 256; for (let i = 0; i < RX.length; i += 30) { const gx = lon2tx(LON(RX[i]), DEM_Z), gy = lat2ty(LAT(RZ[i]), DEM_Z); for (const a of [-3, 3]) for (const b of [-3, 3]) S.add(Math.floor(gx + a / n) + ',' + Math.floor(gy + b / n)); }
+    const all = Promise.all([...S].map(k => { const [a, b] = k.split(',').map(Number); return demTile(a, b); }));
+    return lbP = Promise.race([all, new Promise(r => setTimeout(r, 8000))]).then(lbBuild); }
+  function lbBuild() { const D = []; for (let i = 0; i < RX.length; i += 10) { const h = BR[i] ? null : demS(LAT(RZ[i]), LON(RX[i])); D.push(h == null ? null : h - e0 - RY[i]); }
+    for (let k = 0; k < D.length; k++) { const L = []; for (let j = Math.max(0, k - 3); j <= Math.min(D.length - 1, k + 3); j++) if (D[j] != null) L.push(D[j]); if (L.length) { L.sort((a, b) => a - b); LBD.set(k * 10, L[L.length >> 1]); } }
+    lbN.clear(); if (bias == null) computeBias(); let m = 0; LBD.forEach(v => { m = Math.max(m, Math.abs(v - (bias || 0))); }); log('3D: terreno allineato alla strada lungo tutto il giro (correzione massima ' + m.toFixed(1) + ' m)'); }
+  function lbNode(i, j) { const k = i + ',' + j; let v = lbN.get(k); if (v !== undefined) return v; const x = i * 50, z = j * 50, cx = Math.floor(x / HCC), cz = Math.floor(z / HCC); let a = 2e-8 * (bias || 0), w = 2e-8;
+    for (let p = -4; p <= 4; p++) for (let q = -4; q <= 4; q++) { const l = hashC.get((cx + p) + ',' + (cz + q)); if (!l) continue; for (const n of l) { const d = LBD.get(n); if (d === undefined) continue; const r2 = (RX[n] - x) ** 2 + (RZ[n] - z) ** 2; if (r2 > 1e6) continue;
+      const t = 1 - r2 / 1e6, g = t * t / Math.pow(r2 + 900, 1.5); a += g * d; w += g; } }
+    v = a / w; lbN.set(k, v); return v; }
+  function LB(x, z) { if (!LBD.size) return bias || 0; const fx = x / 50, fz = z / 50, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return (lbNode(i, j) * (1 - u) + lbNode(i + 1, j) * u) * (1 - v) + (lbNode(i, j + 1) * (1 - u) + lbNode(i + 1, j + 1) * u) * v; }
+  // 3) piazze (Max: «le piazze di Carignano erano in pendenza»): un piano solo, alla quota della strada che ci passa accanto; attorno si raccorda in 20 m
+  const pzH = new Map(), pzS = new Set(); let pzT = 0;
+  function pzAdd(P, cx, cz) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); if (b - a > 260 || d - c > 260 || (b - a) * (d - c) < 80) return;
+    const Q = { P, a, b, c, d }; for (let i = Math.floor((a - 20) / 100); i <= Math.floor((b + 20) / 100); i++) for (let j = Math.floor((c - 20) / 100); j <= Math.floor((d + 20) / 100); j++) { const k = i + ',' + j; let l = pzH.get(k); if (!l) pzH.set(k, l = []); l.push(Q); }
+    for (let i = Math.floor((a - 20) / CH); i <= Math.floor((b + 20) / CH); i++) for (let j = Math.floor((c - 20) / CH); j <= Math.floor((d + 20) / CH); j++) pzS.add(i + ',' + j);
+    if (!pzT) pzT = setTimeout(() => { pzT = 0; let n = 0; pzS.forEach(k => { if (chunks.has(k + '…')) vtRedo.add(k); else if (chunks.has(k)) { dropChunk(k); n++; } }); pzS.clear(); if (n) plan(true); }, 400); }   // il terreno lì sotto si rifà col piano
+  function pzDist(x, z, P) { if (pip(x, z, P)) return 0; let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[i][0] - P[j][0], ez = P[i][1] - P[j][1], t = Math.max(0, Math.min(1, ((x - P[j][0]) * ex + (z - P[j][1]) * ez) / (ex * ex + ez * ez || 1))); m = Math.min(m, Math.hypot(P[j][0] + ex * t - x, P[j][1] + ez * t - z)); } return m; }
+  function pzPlane(Q) { if (Q.q !== undefined) return Q.q; const S = []; let str = true;
+    for (let i = Math.floor((Q.a - 25) / HC); i <= Math.floor((Q.b + 25) / HC); i++) for (let j = Math.floor((Q.c - 25) / HC); j <= Math.floor((Q.d + 25) / HC); j++) { const l = hash.get(i + ',' + j); if (l) for (const k of l) if (!BR[k] && pzDist(RX[k], RZ[k], Q.P) < 25) S.push([RX[k], RZ[k], RY[k] - 0.35]); }
+    if (S.length < 4) { S.length = 0; str = false; const st = Math.max(4, (Q.b - Q.a + Q.d - Q.c) / 24); for (let x = Q.a; x <= Q.b; x += st) for (let z = Q.c; z <= Q.d; z += st) { const h = pip(x, z, Q.P) ? demS(LAT(z), LON(x)) : null; if (h != null) S.push([x, z, h - LB(x, z) - e0]); } }
+    const n = S.length; if (n < 4) return null; let x = 0, z = 0, y = 0; S.forEach(p => { x += p[0]; z += p[1]; y += p[2]; }); x /= n; z /= n; y /= n; let xx = n * 25, zz = n * 25, xz = 0, xy = 0, zy = 0; S.forEach(p => { const u = p[0] - x, v = p[1] - z, w = p[2] - y; xx += u * u; zz += v * v; xz += u * v; xy += u * w; zy += v * w; });
+    const D = xx * zz - xz * xz; let A = (xy * zz - zy * xz) / D, B = (zy * xx - xy * xz) / D; const g = Math.hypot(A, B), G = str ? 0.08 : 0.02; if (g > G) { A *= G / g; B *= G / g; }
+    let R = 0; if (str) S.forEach(p => { R = Math.max(R, Math.abs(y + A * (p[0] - x) + B * (p[1] - z) - p[2])); });
+    const q = R > 1.2 ? null : { x, z, y, A, B }; if (LBD.size) Q.q = q; return q; }   // strada che sale forte lungo la piazza: resta il terreno normale
+  function pzPad(x, z, y) { const l = pzH.get(Math.floor(x / 100) + ',' + Math.floor(z / 100)); if (!l) return y; let best = 20, bq = null; for (const Q of l) { if (x < Q.a - 20 || x > Q.b + 20 || z < Q.c - 20 || z > Q.d + 20) continue; const d = pzDist(x, z, Q.P); if (d < best) { const q = pzPlane(Q); if (q) { best = d; bq = q; } } }
+    if (!bq) return y; const t = best / 20, s = t * t * (3 - 2 * t), h = bq.y + bq.A * (x - bq.x) + bq.B * (z - bq.z); return h + (y - h) * s; }
   function demFor(x0, z0, x1, z1) { // promesse delle tessere che coprono il riquadro
-    const a = Math.floor(lon2tx(LON(x0 - 60), DEM_Z)), b = Math.floor(lon2tx(LON(x1 + 60), DEM_Z)), c = Math.floor(lat2ty(LAT(z0 - 60), DEM_Z)), d = Math.floor(lat2ty(LAT(z1 + 60), DEM_Z));
+    const a = Math.floor(lon2tx(LON(x0 - 160), DEM_Z)), b = Math.floor(lon2tx(LON(x1 + 160), DEM_Z)), c = Math.floor(lat2ty(LAT(z0 - 160), DEM_Z)), d = Math.floor(lat2ty(LAT(z1 + 160), DEM_Z));
     const L = []; for (let tx = a; tx <= b; tx++) for (let ty = c; ty <= d; ty++) L.push(demTile(tx, ty)); return Promise.all(L);
   }
 
@@ -86,10 +125,10 @@
     return false; }
   // altezza del terreno: altitudine vera, spianata vicino alla strada
   function terrainY(x, z) {
-    const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : h - (bias || 0) - e0);
-    if (base != null && !sea) { const pm = plainAt(Math.floor(x / CH), Math.floor(z / CH)); if (pm != null) { const cap = pm - (bias || 0) - e0 + 1.5; if (base > cap) base = cap + (base - cap) * 0.08; } if (base < seaY() + 0.3) base = seaY() + 0.3; }   // la terra non va mai sotto il mare
+    const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h), lb = LB(x, z); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : (hs => hs == null ? h : hs)(demS(LAT(z), LON(x))) - lb - e0);
+    if (base != null && !sea) { const pm = plainAt(Math.floor(x / CH), Math.floor(z / CH)); if (pm != null) { const cap = pm - lb - e0 + 1.5; if (base > cap) base = cap + (base - cap) * 0.08; } if (base < seaY() + 0.3) base = seaY() + 0.3; }   // la terra non va mai sotto il mare
     if (sea && base != null && base < seaY() + 1.2) { const dB = nearBuilding(x, z, 45); if (dB < 45) { const land = seaY() + 1.2, t = Math.max(0, Math.min(1, (dB - 25) / 20)); base = land + (Math.max(base, seaY() - 3) - land) * t * t * (3 - 2 * t); } }
-    if (base != null) base = monPad(x, z, base);
+    if (base != null) { if (!sea) base = pzPad(x, z, base); base = monPad(x, z, base); }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
     const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
@@ -234,7 +273,7 @@
   async function buildChunk(ci, cj) {
     const x0 = ci * CH, z0 = cj * CH, near = nearRoute(x0 + CH / 2, z0 + CH / 2, 650);
     await demFor(x0, z0, x0 + CH, z0 + CH);
-    if (bias == null) computeBias();
+    if (bias == null) computeBias(); await lbReady();
     const n = near ? 81 : 11, st = CH / (n - 1), V = n * n;
     const pos = new Float32Array((V + 4 * n) * 3), uv = new Float32Array((V + 4 * n) * 2), idx = [];
     for (let j = 0; j < n; j++) { if (j % 10 === 9) await new Promise(r => setTimeout(r, 0)); for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * st, z = z0 + j * st;
@@ -274,7 +313,7 @@
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
     idx.forEach(i => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const ox = RX[i] + nx * sd * (w + 9), oz = RZ[i] + nz * sd * (w + 9), h = demH(LAT(oz), LON(ox));
-        const drop = h != null && (h - (bias || 0) - e0) < RY[i] - 2.5;
+        const drop = h != null && (h - LB(ox, oz) - e0) < RY[i] - 2.5;
         if (drop && !onSide(RX[i] + nx * sd * (w + 0.5), RZ[i] + nz * sd * (w + 0.5), 0.5)) rails.push([i, sd]);
         else if (Math.round(RD[i]) % 50 < 3 && offRoad(RX[i] + nx * sd * (w + 0.7), RZ[i] + nz * sd * (w + 0.7), 0.4)) posts.push([RX[i] + nx * sd * (w + 0.7), RY[i], RZ[i] + nz * sd * (w + 0.7), i, sd]); }); });
     const m = new T.Matrix4(), q = new T.Quaternion();
@@ -400,7 +439,7 @@
       const _ch = /^(church|chapel|cathedral)$/.test(tg.building) || tg.amenity === 'place_of_worship'; bucket(cx, cz).bld.push({ P, cx, cz, h: _ch ? Math.max(h, 11) : h, lv: parseFloat(tg['building:levels']) || 0, ty: _ch ? 'church' : tg.building, farm: !_ch && /farm|barn|shed|greenhouse|agricultural/.test(tg.building) });
       { let rr = 0; P.forEach(p => { rr = Math.max(rr, Math.hypot(p[0] - cx, p[1] - cz)); }); const hk = Math.floor(cx / 50) + ',' + Math.floor(cz / 50); let l = bldHash.get(hk); if (!l) bldHash.set(hk, l = []); l.push([cx, cz, rr, P]); } touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); nb++; return; }
     if (tg.place === 'square' || (tg.highway === 'pedestrian' && (tg.area === 'yes' || el.type === 'way' && P.length > 3 && P[0][0] === P[P.length - 1][0] && P[0][1] === P[P.length - 1][1]))) { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;   // piazze
-      const bk = bucket(cx, cz); (bk.piazze = bk.piazze || []).push({ P, cx, cz }); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
+      const bk = bucket(cx, cz); (bk.piazze = bk.piazze || []).push({ P, cx, cz }); pzAdd(P, cx, cz); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
     if (tg.natural === 'water' || tg.waterway === 'riverbank') { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length;
       bucket(cx, cz).lakes = (bucket(cx, cz).lakes || []).concat([{ P }]); touched.add(Math.floor(cx / CH) + ',' + Math.floor(cz / CH)); return; }
     if (tg.barrier === 'hedge') { for (let k = 0; k < P.length - 1; k++) { const a = P[k], c = P[k + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]); for (let s = 0; s < L; s += 1.1) { const x = a[0] + (c[0] - a[0]) * s / L, z = a[1] + (c[1] - a[1]) * s / L, nr = nearRoad(x, z, 60);
@@ -467,7 +506,7 @@
     })(); yield; }
     if (b.lakes) b.lakes.forEach(L => { // laghi e fiumi larghi: superficie d'acqua alla quota più bassa della riva
       const pts = L.P[0][0] === L.P[L.P.length - 1][0] && L.P[0][1] === L.P[L.P.length - 1][1] ? L.P.slice(0, -1) : L.P; if (pts.length < 3) return;
-      let y = 1e9; pts.forEach(p => { const h = demH(LAT(p[1]), LON(p[0])); if (h != null) y = Math.min(y, h - (bias || 0) - e0); }); if (y > 1e8) return;
+      let y = 1e9; pts.forEach(p => { const h = demS(LAT(p[1]), LON(p[0])); if (h != null) y = Math.min(y, h - LB(p[0], p[1]) - e0); }); if (y > 1e8) return;
       const tri = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []), P = [];
       tri.forEach(t => [t[0], t[2], t[1]].forEach(k => P.push(pts[k][0], y + 0.15, pts[k][1])));
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
@@ -1156,7 +1195,7 @@ let gJob = null;
   function monTick() { MON.forEach(M => { if (M.x == null) return; const d = Math.hypot(M.x - C3.pos.x, M.z - C3.pos.z);
       if (!M.grp && d < 30000) { M.grp = M.fn(); M.grp.position.set(M.x, M.q - (bias || 0) - e0, M.z); sc.add(M.grp); log('3D: monumento ' + M.nome); }
       if (M.grp && !M.dem && bias != null && M.pad) { M.grp.position.y = padY(M); M.dem = true; }
-      if (M.grp && !M.dem && bias != null) { let mn = 1e9; for (const [a, b] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15]]) { const h = demH(LAT(M.z + b), LON(M.x + a)); if (h != null) mn = Math.min(mn, h - bias - e0); }
+      if (M.grp && !M.dem && bias != null) { let mn = 1e9; for (const [a, b] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15]]) { const h = demH(LAT(M.z + b), LON(M.x + a)); if (h != null) mn = Math.min(mn, h - LB(M.x + a, M.z + b) - e0); }
         M.grp.position.y = mn < 1e8 ? mn - 0.5 : M.q - bias - e0; M.dem = mn < 1e8; } }); }
   const monMat = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() });
   function monAdd(G) { return (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = m.receiveShadow = true; G.add(m); return m; }; }
@@ -1318,7 +1357,7 @@ let gJob = null;
       for (let t = 0; t <= L; t += 2) { const x = ax + ux * t, z = az + uz * t, i = segNearIdx(x, z, w + 5); if (i < 0) continue; const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) < 0.8) continue;
         if (!BR[i]) { BR[i] = 1; n++; } } }
     if (n) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); } }
-  function baseY(x, z) { const h = demH(LAT(z), LON(x)); return h == null ? null : h - (bias || 0) - e0; }
+  function baseY(x, z) { const h = demH(LAT(z), LON(x)); return h == null ? null : h - LB(x, z) - e0; }
   function brBuild__() { if (!sc) return; const N = RX.length;
     // buchi di 1-2 punti chiusi, ponticelli sotto i 12 m tolti
     for (let i = 1; i < N - 2; i++) if (!BR[i] && BR[i - 1] && (BR[i + 1] || BR[i + 2])) BR[i] = 1;
@@ -1358,6 +1397,7 @@ let gJob = null;
       const ms = new T.Mesh(g, m); m.side = T.DoubleSide; ms.castShadow = ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
     sc.add(G);
     // pezzi di terreno sotto i ponti rifatti con la valle vera
+    if (LBD.size && runs.length) { LBD.clear(); lbBuild(); }   // coi ponti trovati la quota si rimisura senza di loro (sotto resta la valle)
     const ks = new Set(); runs.forEach(([a, b]) => { for (let i = a; i <= b; i += 3) for (const [ox, oz] of [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]]) ks.add(Math.floor((RX[i] + ox) / CH) + ',' + Math.floor((RZ[i] + oz) / CH)); });
     let rf = 0; ks.forEach(k => { const ch = chunks.get(k); if (ch && !ch.pending) { dropChunk(k); rf++; } }); if (rf) plan(true);
     if (nb) log('3D: ' + nb + ' ponti sul percorso'); }
