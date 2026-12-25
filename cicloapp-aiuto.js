@@ -10,8 +10,9 @@ if(!PED)document.addEventListener('click',e=>{const t=e.target;if(!t.closest)ret
 // DOVE ARRIVANO LE RICHIESTE DI INVITO: numero WhatsApp col prefisso (es. '39333...') oppure mail. Li decide Max; vuoti = niente pulsante
 const CONTATTO={wa:'',mail:'assistenza@malanomax.it'},CIAO='Ciao Max, vorrei provare la tua app per pedalare sui rulli. Mi mandi l’invito?\n\nIl mio nome e cognome su Strava: ';
 const TEMI={
+ verifica:{t:'Il mio computer va bene?',p:[]}, // la fa cicloapp-verifica.js, caricato solo quando serve
  inizio:{t:'Come si comincia',p:[
-  ['Usa un <b>computer</b> con <b>Google Chrome</b>.'],
+  ['Controlla se il tuo computer va bene.<button type="button" class="mo" data-k="verifica">Verifica il mio computer</button>'],
   ['Serve l’<b>invito di Max</b>. Se non ce l’hai, chiedilo prima.'],
   ['Premi <b>Accedi con Strava</b>.','#iSt,#emptySt,#stOn'],
   ['Scegli una strada.'],
@@ -30,7 +31,23 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>No iPhone e no iPad:</b> il rullo non si collega. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D vuole un computer veloce.',v:['auto']},
+  n:'<b>No iPhone e no iPad:</b> il rullo non si collega. Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D vuole un computer veloce.',v:['auto','tv']},
+ tv:{t:'Vedere l’app sulla TV',p:[
+  ['Serve una TV con <b>Chromecast</b> (o Google TV).'],
+  ['Computer e TV sullo <b>stesso Wi-Fi</b>.'],
+  ['In Chrome premi i <b>tre puntini</b> in alto a destra e cerca <b>Trasmetti</b>.'],
+  ['Clicca il nome della tua TV.'],
+  ['Pedala guardando la TV. <b>Non chiudere il computer.</b>']],
+  n:'Sulla TV l’immagine arriva un po’ in ritardo: è normale. Va a scatti? Meglio un cavo HDMI.',v:['tvTel']},
+ tvTel:{t:'Dal telefono Android alla TV',p:[
+  ['Serve una TV con <b>Chromecast</b> (o Google TV).'],
+  ['Telefono e TV sullo <b>stesso Wi-Fi</b>.'],
+  ['Apri l’app <b>Google Home</b>. Non ce l’hai? È gratis sul Play Store.'],
+  ['Tocca il nome della TV.'],
+  ['Tocca <b>Trasmetti schermo</b>, poi <b>Avvia adesso</b>.'],
+  ['Apri quest’app con <b>Chrome</b> e gira il telefono in orizzontale.'],
+  ['Collega il rullo e pedala. Lascia il telefono <b>acceso e in carica</b>.']],
+  n:'<b>Con iPhone e iPad no:</b> il rullo non si collega, con o senza TV.'},
  att:{t:'Le tue uscite Strava',p:[
   ['Scegli il periodo.','#quick'],
   ['Clicca un’uscita.','#list .item'],
@@ -143,7 +160,8 @@ const TEMI={
   ['In basso premi <b>Relaunch</b>. Chrome si riapre.'],
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
-const INDICE=[['Per cominciare',['inizio','invito','serve','percorso','pedalata','guarda','fine']],['Rullo e sensori',['sen','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','cic','voc','alt']],['I tuoi dati',['io','col']]];
+if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','tv']],['Rullo e sensori',['sen','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','cic','voc','alt']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // quale schermata è aperta
@@ -189,8 +207,10 @@ function copia(b){const u=b.dataset.u,ok=()=>{b.querySelector('b').textContent='
  navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).then(ok,vecchio):vecchio();}
 function disegna(k){ora=k;firma=segni(k);const c=q('#aiu .c')?q('#aiu .c').scrollTop:0,T=TEMI[k];
  P.innerHTML=`<div class="h"><small>${k==='indice'||fisso?'Altre domande':'Aiuto'}</small><button type="button" class="x" data-a="chiudi" aria-label="Chiudi l’aiuto">✕</button></div><div class="c">`+(k==='indice'?`<h2>Cosa ti serve?</h2><div class="ix">${INDICE.map(([t,L])=>`<h3>${t}</h3>${L.map(x=>`<button type="button" data-k="${x}">${TEMI[x].t}</button>`).join('')}`).join('')}</div>`
- :`<h2>${T.t}</h2><ol>${T.p.map(([t,s,u,inv],i)=>`<li><b>${i+1}</b><div>${t}${s&&[...document.querySelectorAll(s)].some(vis)?`<button type="button" class="mo" data-m="${i}">Dov’è?</button>`:''}${u?`<button type="button" class="cp" data-u="${u}"><code>${u}</code><b>Copia</b></button>`:''}${inv?invitoBtn():''}</div></li>`).join('')}</ol>${T.n?`<p class="n">${T.n}</p>`:''}${(T.v||[]).map(x=>`<button type="button" class="v" data-k="${x}">${TEMI[x].t}</button>`).join('')}`)
- +`</div><div class="f"><button type="button" data-a="${fisso?'segui':'indice'}">${fisso?'← Indietro':'Altre domande'}</button></div>`;}
+ :k==='verifica'?`<h2>${T.t}</h2><div id="aiuVer">Un attimo…</div>`:`<h2>${T.t}</h2><ol>${T.p.map(([t,s,u,inv],i)=>`<li><b>${i+1}</b><div>${t}${s&&[...document.querySelectorAll(s)].some(vis)?`<button type="button" class="mo" data-m="${i}">Dov’è?</button>`:''}${u?`<button type="button" class="cp" data-u="${u}"><code>${u}</code><b>Copia</b></button>`:''}${inv?invitoBtn():''}</div></li>`).join('')}</ol>${T.n?`<p class="n">${T.n}</p>`:''}${(T.v||[]).map(x=>`<button type="button" class="v" data-k="${x}">${TEMI[x].t}</button>`).join('')}`)
+ +`</div><div class="f"><button type="button" data-a="${fisso?'segui':'indice'}">${fisso?'← Indietro':'Altre domande'}</button></div>`;if(k==='verifica')verifica();}
+function verifica(){const via=()=>CicloVerifica.monta(q('#aiuVer'),{vai:k=>{fisso=k;disegna(k);P.querySelector('.c').scrollTop=0;},avanti:()=>{fisso=null;disegna(dove());P.querySelector('.c').scrollTop=0;}});if(window.CicloVerifica)return via();
+ const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-25-1500';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
 function chiudi(){spegni();P.hidden=true;fisso=null;ora='';clearInterval(tm);document.body.classList.remove('aiuP');if(PED)dispatchEvent(new Event('resize'));B.setAttribute('aria-expanded','false');}
@@ -202,12 +222,13 @@ const M=q('#setBtn')||q('#who');M?M.parentNode.insertBefore(B,PED?null:M):docume
 // schermata iniziale: lo stesso pulsante, in alto a destra
 const I=q('#intro');if(I){const G=B.cloneNode(true);G.id='aiuG';G.className='ghost';G.style.cssText='position:absolute;top:18px;right:18px;z-index:5';G.addEventListener('click',e=>{e.stopPropagation();P.hidden?apri():chiudi();});I.appendChild(G);}
 // solo la prima volta su questo PC
-if(!PED)setTimeout(()=>{let v=1;try{v=localStorage.getItem('cicloapp.aiuto')||(JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]').length?'1':'');}catch(e){}if(v||!P.hidden)return;const u=document.createElement('div');u.id='aiu1';u.innerHTML='Prima volta? <button type="button">Guarda come si comincia</button><button type="button" aria-label="Chiudi" style="color:#aab3b1">✕</button>';const[a,c]=u.querySelectorAll('button');a.onclick=()=>apri('inizio');c.onclick=()=>{u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}};document.body.appendChild(u);},1500);
+if(!PED)setTimeout(()=>{let v=1;try{v=localStorage.getItem('cicloapp.aiuto')||(JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]').length?'1':'');}catch(e){}if(v||!P.hidden)return;const u=document.createElement('div');u.id='aiu1';u.innerHTML='Prima volta? <button type="button">Verifica il mio computer</button><button type="button" aria-label="Chiudi" style="color:#aab3b1">✕</button>';const[a,c]=u.querySelectorAll('button');a.onclick=()=>apri('verifica');c.onclick=()=>{u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}};document.body.appendChild(u);},1500);
 // chi non ha l'invito: glielo dico prima del login, e se ci prova lo stesso non resta bloccato
 if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? <button type="button">Chiedi l’invito a Max</button>';d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};box.after(d);};
  const nota=()=>{const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">Ci sei quasi!</div>Non hai sbagliato niente. Manca solo l’invito di Max.'+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come lo chiedo?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
  new MutationObserver(nota).observe(I,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});nota();}
 // browser o apparecchio sbagliato: lo dice subito, nella schermata iniziale
-if(I&&!navigator.bluetooth){const w=document.createElement('div');w.id='aiuNo';w.style.cssText='position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;background:#ffc400;color:#111;font:700 17px/1.35 Muli,sans-serif;padding:12px 16px;border-radius:10px;max-width:min(560px,70vw)';w.innerHTML='Qui il rullo non si collega. Apri l’app con <b>Google Chrome</b> su un <b>computer</b>. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Cosa mi serve?</button>';w.querySelector('button').onclick=e=>{e.stopPropagation();apri('serve');};I.appendChild(w);}
+const FUORI=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(I&&(FUORI||!navigator.bluetooth)){const w=document.createElement('div');w.id='aiuNo';w.style.cssText='position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;background:#ffc400;color:#111;font:700 17px/1.35 Muli,sans-serif;padding:12px 16px;border-radius:10px;max-width:min(560px,70vw)';w.innerHTML='Qui il rullo non si collega. Apri l’app con <b>Google Chrome</b> su un <b>computer</b>. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Verifica</button>';w.querySelector('button').onclick=e=>{e.stopPropagation();apri('verifica');};I.appendChild(w);}
 window.CicloAiuto={apri,chiudi,dove,temi:TEMI};
 })();
