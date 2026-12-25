@@ -31,7 +31,7 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>No iPhone e no iPad:</b> il rullo non si collega. Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D vuole un computer veloce.',v:['auto','tv']},
+  n:'<b>No iPhone e no iPad:</b> il rullo non si collega. Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero.',v:['auto','tv']},
  tv:{t:'Vedere l’app sulla TV',p:[
   ['Serve una TV con <b>Chromecast</b> (o Google TV).'],
   ['Computer e TV sullo <b>stesso Wi-Fi</b>.'],
@@ -108,7 +108,7 @@ const TEMI={
   ['<b>Boost</b>: salite più facili.','#bstBtn'],
   ['<b>E-bike</b>: ti aiuta un motore.','#ebBtn'],
   ['<b>ERG</b>: il rullo tiene i watt da solo.','#ergBtn'],
-  ['<b>Pausa</b>: smetti di pedalare e si ferma.']]},
+  ['<b>Pausa</b>: smetti di pedalare e si ferma.']],v:['marce']},
  erg:{t:'Allenamento in ERG',p:[
   ['Tu pedala. Ai watt ci pensa il rullo.'],
   ['Troppo duro? Premi <b>−</b>.','#wm'],
@@ -118,7 +118,7 @@ const TEMI={
   ['Premi <b>Collega rullo</b>.','#rlBtn'],
   ['Si apre una finestrella: clicca il tuo rullo.'],
   ['Premi <b>Abbina</b>.']],
-  n:'Hai pedali o fascia cardio? Fai la stessa cosa con il loro pulsante.',v:['problemi','auto','tara']},
+  n:'Hai pedali o fascia cardio? Fai la stessa cosa con il loro pulsante.',v:['marce','problemi','auto','tara']},
  tara:{t:'Taratura del rullo',p:[
   ['Collega il rullo e i pedali (o il sensore di cadenza).'],
   ['Conta i denti davanti e scrivili in <b>Corona</b>.','#tarC'],
@@ -129,7 +129,29 @@ const TEMI={
  vis:{t:'Come vedere la strada',p:[
   ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
   ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]'],
-  ['<b>3D</b>: come un videogioco. Serve un computer veloce.','#mVista [data-v="3d"]']]},
+  ['<b>3D</b>: come un videogioco. Può essere Pieno o Leggero.','#mVista [data-v="3d"]']],v:['d3']},
+ d3:{t:'3D Pieno o 3D Leggero',p:[
+  ['Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>3D</b>.','#mVista [data-v="3d"]'],
+  ['<b>Automatica</b>: sceglie l’app. Lascia questa.','#mD3 [data-q=auto]'],
+  ['<b>3D Pieno</b>: ombre, erba, più bello. Serve un computer veloce.','#mD3 [data-q=pieno]'],
+  ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]']],
+  n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.'},
+ marce:{t:'Marce con i comandini',p:[
+  ['Servono i comandini <b>Zwift Click</b>. Chiudi Zwift e Rouvy, anche sul telefono.'],
+  ['Sulla bici metti un rapporto comodo. Poi <b>lascia lì la catena</b>.'],
+  ['Premi un tasto del comandino: si sveglia.'],
+  ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
+  ['Si apre una finestrella: clicca <b>un solo</b> Zwift Click e premi <b>Abbina</b>. Funzionano tutti e due.'],
+  ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
+  n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti']},
+ tasti:{t:'I tasti dei comandini',p:[
+  ['<b>+</b> marcia più dura.'],
+  ['<b>−</b> marcia più leggera.'],
+  ['<b>Y</b> Boost: salite più facili, sì o no.'],
+  ['<b>A</b> ERG: il rullo tiene i watt, sì o no.'],
+  ['<b>B</b> pausa. Premi ancora e riparti.'],
+  ['<b>Z</b> cambia vista. Funziona solo in pausa.']],
+  n:'Con l’ERG acceso le marce non servono. Dopo un minuto i tasti non vanno più? Alcuni comandini sono bloccati da Zwift: premi <b>Scollega comandini</b> nel Menu e cambia sulla bici.'},
  cic:{t:'Il ciclista',p:[
   ['Premi <b>Cambia ciclista</b>.','#avCambia'],
   ['Clicca quello che ti piace.']],
@@ -161,7 +183,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','tv']],['Rullo e sensori',['sen','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','cic','voc','alt']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','d3','cic','voc','alt']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // quale schermata è aperta
@@ -215,7 +237,7 @@ function entra(){POI=false;chiudi();const b=q('#iSt');if(b)b.click();}
 if(!PED&&q('#intro'))q('#intro').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#iSt');if(!b)return;let gia=true;try{gia=['cicloapp.verifica','cicloapp.ammesso','cicloapp.verVista'].some(k=>localStorage.getItem(k));if(!gia)localStorage.setItem('cicloapp.verVista','1');}catch(x){}
  if(gia)return;e.preventDefault();e.stopImmediatePropagation();POI=true;apri('verifica');},true);
 function verifica(){const via=()=>CicloVerifica.monta(q('#aiuVer'),{entra:POI?entra:null,vai:k=>{fisso=k;disegna(k);P.querySelector('.c').scrollTop=0;},avanti:()=>{fisso=null;disegna(dove());P.querySelector('.c').scrollTop=0;}});if(window.CicloVerifica)return via();
- const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-25-1640';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
+ const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-25-1900';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
 function chiudi(){spegni();POI=false;P.hidden=true;fisso=null;ora='';clearInterval(tm);document.body.classList.remove('aiuP');if(PED)dispatchEvent(new Event('resize'));B.setAttribute('aria-expanded','false');}

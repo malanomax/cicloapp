@@ -684,11 +684,16 @@
 
   // ======== 3D FIGO (18/12/2026): effetti, erba 3D, terreno con dettaglio, alberi a foglie, siepi, vigneti, case da paese, arredo della strada ========
   const FX = { comp: null, time: { value: 0 }, t0: performance.now(), cw: 0, ch: 0 };
+  // 25/12/2026: livello Leggero (deciso da Max): stesso mondo, disegno più povero. Si cambia al volo, senza ricostruire niente.
+  let LEG = false; const LP = { pr: 0.75, min: 0.5, det: 420, alb: 1100, vista: 2300, erba: 0, ombre: 0, fx: 0 };
+  C3.livello = q => { if (q !== undefined) { LEG = q === 'leggero'; if (sun) sun.castShadow = !LEG || !!LP.ombre; if (LEG && !LP.erba) { gJob = null; grassP.forEach(im => { if (im) { sc.remove(im); im.dispose(); } }); grassP.clear(); }
+      if (rd) { FX.pr = LEG ? LP.pr : Math.min(1.3, devicePixelRatio || 1); rd.setPixelRatio(FX.pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(FX.pr); } if (rd && !LEG) figoFX(); FX.cw = 0; FX.ft = 0; FX.fc = 0; lodT = 0; } return LEG ? 'leggero' : 'pieno'; };
+  C3.LP = LP;
   const J3 = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
   const hsh = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
   function loadJS(u) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => rej(new Error('non carico ' + u)); document.head.appendChild(s); }); }
   // librerie degli effetti: scaricate solo quando si usa il 3D
-  async function figoFX() {
+  async function figoFX() { if (FX.car) return; FX.car = 1;
     try {
       for (const f of ['shaders/CopyShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/ShaderPass.js', 'postprocessing/RenderPass.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/UnrealBloomPass.js', 'shaders/GammaCorrectionShader.js']) await loadJS(J3 + f);
       const r = cv.getBoundingClientRect(), pr = rd.getPixelRatio(), W = Math.max(2, r.width * pr | 0), H = Math.max(2, r.height * pr | 0);
@@ -714,17 +719,17 @@
     const now = performance.now(), doLod = now - lodT > 400; if (doLod) lodT = now;
     chunks.forEach(ch => { if (!ch.grp) return; if (!ch.box) ch.box = new T.Box3(new T.Vector3(ch.ci * CH, -1e4, ch.cj * CH), new T.Vector3(ch.ci * CH + CH, 1e4, ch.cj * CH + CH));
       const d = Math.hypot((ch.ci + 0.5) * CH - cam.position.x, (ch.cj + 0.5) * CH - cam.position.z);
-      ch.grp.visible = d < 450 || FX.fr.intersectsBox(ch.box);
-      if (doLod && ch.decoObjs) { const near = d < 420, sh = d < 300; ch.decoObjs.forEach(o => { if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near; }); } });
+      ch.grp.visible = d < 450 || ((!LEG || d < LP.vista) && FX.fr.intersectsBox(ch.box));
+      if (doLod && ch.decoObjs) { const near = d < (LEG ? LP.det : 420), sh = d < 300; ch.decoObjs.forEach(o => { if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near && (!LEG || d < LP.alb); }); } });
   }
   function figoPerf() { FX.fc = (FX.fc || 0) + 1; const now = performance.now(); if (!FX.ft) { FX.ft = now; FX.pr = rd.getPixelRatio(); return; }
     if (now - FX.ft < 2500) return; const fps = FX.fc * 1000 / (now - FX.ft); FX.fc = 0; FX.ft = now; FX.fps = Math.round(fps);
-    let pr = FX.pr; const max = Math.min(1.3, devicePixelRatio || 1); if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
+    let pr = FX.pr; const max = Math.min(1.3, devicePixelRatio || 1); if (LEG) { if (fps < 27 && pr > LP.min) pr = Math.max(LP.min, pr - 0.05); else if (fps > 50 && pr < LP.pr) pr = Math.min(LP.pr, pr + 0.05); } else if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
     if (Math.abs(pr - FX.pr) > 0.01) { FX.pr = pr; rd.setPixelRatio(pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(pr); FX.cw = 0; } }
   C3.perf = () => ({ fps: FX.fps, risoluzione: FX.pr });
   function figoRender() {
     FX.time.value = (performance.now() - FX.t0) / 1000; figoLOD(); figoPerf();
-    if (FX.comp && FX.on !== false) { const r = cv.getBoundingClientRect(); if (r.width && (r.width !== FX.cw || r.height !== FX.ch)) { FX.cw = r.width; FX.ch = r.height; FX.comp.setSize(r.width, r.height); } FX.comp.render(); }
+    if (FX.comp && FX.on !== false && (!LEG || LP.fx)) { const r = cv.getBoundingClientRect(); if (r.width && (r.width !== FX.cw || r.height !== FX.ch)) { FX.cw = r.width; FX.ch = r.height; FX.comp.setSize(r.width, r.height); } FX.comp.render(); }
     else { rd.clear(); rd.render(sH, cam); rd.clearDepth(); rd.render(sc, cam); }
   }
   // ---------- erba 3D: ciuffi istanziati vicino alla strada, mossi dal vento ----------
@@ -764,7 +769,7 @@ let gJob = null;
     L.forEach((g, k) => { q.setFromAxisAngle(ax, g[3]); m.compose(new T.Vector3(g[0], g[1] - 0.03, g[2]), q, new T.Vector3(g[4], g[4] * (0.8 + g[5] * 0.6), g[4])); im.setMatrixAt(k, m);
       col.setHSL(0.14 + g[5] * 0.08, 0.32, 0.52 + g[5] * 0.16); im.setColorAt(k, col); });
     im.frustumCulled = false; im.receiveShadow = true; sc.add(im); return im; }
-  function grassTick(dist) {
+  function grassTick(dist) { if (LEG && !LP.erba) return;
     const pc = Math.floor(dist / 3 / GP), want = new Set();
     for (let p = pc - 2; p <= pc + 7; p++) if (p >= 0) want.add(p);
     if (gJob && !want.has(gJob.p)) gJob = null;
@@ -1569,7 +1574,7 @@ let gJob = null;
     sc.add(sun, sun.target);
     buildSky(); buildRoad(); findCurves(); vitaInit(o); monInit(); try { zpBuild(); } catch (e) { log('3D partenza: ' + e.message); }
     sun.shadow.mapSize.set(4096, 4096); { const s2 = sun.shadow.camera; s2.left = s2.bottom = -110; s2.right = s2.top = 110; s2.far = 800; }
-    figoFX();
+    if (LEG) { sun.castShadow = false; rd.setPixelRatio(LP.pr); } else figoFX();   // col Leggero le librerie degli effetti non si scaricano nemmeno
     const rs = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
     new ResizeObserver(rs).observe(cv); rs();
     status('Costruisco il mondo 3D…');

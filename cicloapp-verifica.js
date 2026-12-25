@@ -1,8 +1,10 @@
 /* MALANOMAX CICLOAPP · Verifica del computer (25/12/2026, chiesta da Max): apparecchio, browser, Bluetooth, internet, viste, rullo.
    Si carica solo quando si preme «Verifica il mio computer». Non serve l'accesso. Non manda niente a nessuno: il risultato resta in cicloapp.verifica.
+   Dal 25/12/2026 sera il 3D ha due livelli: fino a G3Dpieno ms 3D Pieno, sopra 3D Leggero (rulli.d3auto, letto da pedala.html); tra G3D e G3Dforse «forse a scatti».
+   Misurati da Max: Mac M5 8, PC dei rulli 28 (3D Pieno con qualche scatto), tablet OT5 46, armor mini 53, portatile 58.
    SOGLIE: G3D e GFOTO sono millisecondi per disegnare la scena di prova; misurato solo il MacBook Air M5 (15-17 ms, 3D a 60 fps); gli altri valori sono stime, da tarare con i PC veri (papà, Lecce, PC dei rulli). */
 (function(){'use strict';
-const SOGLIE={G3D:35,G3Dforse:80,GFOTO:400,NETfoto:5,NETmin:1.5};
+const SOGLIE={G3Dpieno:20,G3D:60,G3Dforse:80,GFOTO:400,NETfoto:5,NETmin:1.5};
 const ua=navigator.userAgent,att=ms=>new Promise(r=>setTimeout(r,ms));
 function apparecchio(){
  const ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
@@ -59,13 +61,14 @@ async function monta(box,azioni){const mio=++gira,vivo=()=>mio===gira&&box.isCon
  else R.bt=0;
  if(telef){R.net=0;R.gr={ms:0,n:''};}else{
  scrivi(H,'Provo internet');R.net=await internet();if(!vivo())return;const ns=R.net>=SOGLIE.NETfoto?2:R.net>=SOGLIE.NETmin?1:0;H+=riga(ns,ns===2?'Internet veloce':ns?'Internet un po’ lento':R.net?'Internet troppo lento':'Internet non risponde',(R.net?num(R.net)+' Mbit/s. '+(ns===2?'Ne bastano '+SOGLIE.NETfoto+'.':ns?'Per le foto ne servono '+SOGLIE.NETfoto+'.':'Ne servono almeno '+num(SOGLIE.NETmin)+'.')+' ':'')+(ns===2?'':ns?'Le foto possono arrivare in ritardo.':'Avvicinati al Wi-Fi o usa il cavo. Poi rifai la prova.'));
- scrivi(H,'Provo la grafica');await att(60);R.gr=await grafica();if(!vivo())return;const V=R.v=viste(R),gn=m=>R.gr.ms>=9999?'La grafica non risponde.':'Per disegnare ci mette '+num(Math.round(R.gr.ms))+' millesimi di secondo: deve stare sotto '+m+'.';
- H+=riga(V.sat,'Vista Satellite',V.sat===2?'Va bene.':'Lenta: colpa di internet.')+riga(V.foto,'Vista Foto',V.foto===2?'Va bene.':V.foto?'Va, ma internet è lento.':'Meglio di no: andrebbe a scatti. '+gn(SOGLIE.GFOTO))+riga(V.d3,'Vista 3D',V.d3===2?'Va bene. '+gn(SOGLIE.G3D):V.d3?'Forse a scatti. Prova. '+gn(SOGLIE.G3D):'No: non ce la fa. '+gn(SOGLIE.G3D));
+ scrivi(H,'Provo la grafica');await att(60);R.gr=await grafica();if(!vivo())return;const V=R.v=viste(R),gn=m=>R.gr.ms>=9999?'La grafica non risponde.':'Per disegnare ci mette '+num(Math.round(R.gr.ms))+' millesimi di secondo: deve stare sotto '+m+'.',dis='Per disegnare ci mette '+num(Math.round(R.gr.ms))+' millesimi di secondo.',pieno=R.pieno=!R.gr.sw&&R.gr.ms<=SOGLIE.G3Dpieno;
+ if(R.gr.ms<9999)try{localStorage.setItem('rulli.d3auto',pieno?'pieno':'leggero');}catch(e){}
+ H+=riga(V.sat,'Vista Satellite',V.sat===2?'Va bene.':'Lenta: colpa di internet.')+riga(V.foto,'Vista Foto',V.foto===2?'Va bene.':V.foto?'Va, ma internet è lento.':'Meglio di no: andrebbe a scatti. '+gn(SOGLIE.GFOTO))+riga(V.d3,V.d3?'Vista 3D '+(pieno?'Pieno':'Leggero'):'Vista 3D',V.d3===2?(pieno?'Va bene, con tutta la grafica. ':'Va bene con la grafica più semplice. ')+dis+(pieno?'':' Per il 3D Pieno deve stare sotto '+SOGLIE.G3Dpieno+'.'):V.d3?'Forse a scatti anche con la grafica semplice. Prova. '+gn(SOGLIE.G3D):'No: non ce la fa. '+gn(SOGLIE.G3Dforse));
  if(R.gr.sw)H+=riga(1,'La scheda grafica è spenta','Copia questo indirizzo e aprilo in Chrome. Accendi l’accelerazione grafica, riapri Chrome e rifai la prova.'+copia('chrome://settings/system'));
  if(innerWidth<1000&&!D.and)H+=riga(1,'La finestra è piccola','È larga '+innerWidth+' punti, ne servono 1000. Allargala tutta. Se si legge piccolo premi Ctrl e + (sul Mac cmd e +).');}
  const V=R.v||{sat:0,foto:0,d3:0},cons=V.d3===2&&V.foto<2?'3d':V.foto===2?'foto':'sat',NOMI={sat:'Satellite',foto:'Foto','3d':'3D'};
  const no=D.s===0||B.s===0||R.net<=0,ma=!no&&(D.and||R.bt!==2||B.s<2||R.net<SOGLIE.NETmin);R.ok=no?0:ma?1:2;R.cons=no?'':cons;
- const E=telef?['Qui no.','Apri questo indirizzo da un <b>computer</b>: '+location.host]:no?['Così non va.','Guarda la riga con la ✕ rossa e sistemala. Poi rifai la prova.']:R.bt===0?['Quasi!','Puoi guardare le strade. Per pedalare serve il Bluetooth.']:D.and&&B.s===2&&R.net>=SOGLIE.NETmin&&R.bt===2?['Si può provare!','Meglio con la <b>TV</b> o con un computer.']:ma?['Quasi!','Puoi andare avanti. Guarda la riga gialla.']:['Va bene! Puoi usare l’app.','Vista consigliata: <b>'+([V.foto===2&&'Foto',V.d3===2&&'3D'].filter(Boolean).join('</b> o <b>')||'Satellite')+'</b>.'];
+ const E=telef?['Qui no.','Apri questo indirizzo da un <b>computer</b>: '+location.host]:no?['Così non va.','Guarda la riga con la ✕ rossa e sistemala. Poi rifai la prova.']:R.bt===0?['Quasi!','Puoi guardare le strade. Per pedalare serve il Bluetooth.']:D.and&&B.s===2&&R.net>=SOGLIE.NETmin&&R.bt===2?['Si può provare!','Meglio con la <b>TV</b> o con un computer.']:ma?['Quasi!','Puoi andare avanti. Guarda la riga gialla.']:['Va bene! Puoi usare l’app.','Vista consigliata: <b>'+([V.foto===2&&'Foto',V.d3===2&&(R.pieno?'3D Pieno':'3D Leggero')].filter(Boolean).join('</b> o <b>')||'Satellite')+'</b>.'];
  try{localStorage.setItem('cicloapp.verifica',JSON.stringify(Object.assign({quando:new Date().toISOString().slice(0,16)},R)));}catch(e){}
  let mess='';if(!no){let ora=null;try{ora=localStorage.getItem('rulli.vista');}catch(e){}
   const vale=ora==='3d'?V.d3:ora==='sat'?V.sat:V.foto;if(!ora||vale===0){try{localStorage.setItem('rulli.vista',cons);}catch(e){}if(window.drawVista)try{drawVista();}catch(e){}mess=`<p class="n">Ho già scelto io la vista <b>${NOMI[cons]}</b>. Puoi cambiarla quando vuoi.</p>`;}}
