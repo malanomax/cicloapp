@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-0830-cento-salite';
+var CICLOAPP_BUILD='2026-12-25-0900-menu-schede';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
@@ -53,6 +53,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,.item:focus-visibl
 #who .wn{font:italic 800 22px/1 var(--display);text-transform:uppercase}#who .wv{font-size:14px;color:var(--mut)}#who .wv b{color:#fff}
 #athPop{position:fixed;top:66px;right:18px;z-index:1000;width:min(380px,calc(100vw - 36px));border-radius:12px;border-top:4px solid var(--primario);padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #athPop[hidden]{display:none}
+  /* 25/12: menu a schede */
+  .mTab{display:flex;gap:6px}.mTab button{flex:1 1 0;min-width:0;min-height:46px;padding:4px;font-size:16px;white-space:nowrap;background-color:#1c2222;color:#cfd6d6}
+  .mTab button[aria-selected=true]{background-color:#f43316;border-color:#f43316;color:#fff}
+  #athPop{align-content:start}#athPop[data-tab=io]>[data-s=col],#athPop[data-tab=col]>[data-s=io]{display:none!important}#athPop .mTab{margin-top:16px}#athPop .mTab button{font-size:17px}
 #athPop h2{padding-right:130px}
 #athPop .esci{position:absolute;top:12px;right:12px;display:flex;flex-direction:row;align-items:center;gap:0;background:none;border:0;padding:0;min-height:auto;cursor:pointer;color:#fff;text-transform:none;letter-spacing:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 #athPop .esci .x{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;border:0;background:#f43316;box-shadow:0 0 0 3px #fff;color:#fff;display:flex;align-items:center;justify-content:center;font:900 20px/1 system-ui,sans-serif;transition:background-color .2s,color .2s,box-shadow .2s,transform .3s var(--molla,ease)}
@@ -394,14 +398,15 @@ button.go:hover,.strava-btn:hover{animation:none}
 </header>
 
 <script>document.querySelectorAll('img.rl').forEach(function(i){i.src=MARCHIO.logo;i.alt=MARCHIO.logoNome;});document.querySelector('.mkNome').textContent=MARCHIO.logoNome;document.title=MARCHIO.casa+' '+MARCHIO.app+' · Partenza';</script>
-<div id="athPop" class="carbon" hidden>
+<div id="athPop" class="carbon" data-tab="io" hidden>
   <button type="button" id="toHome" class="esci" title="Esci e torna alla schermata iniziale" aria-label="Esci e torna alla schermata iniziale"><span class="x" aria-hidden="true">✕</span><span class="t">Esci</span></button>
   <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
-  <div class="row"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
-  <div class="row"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
-  <div id="zoneBox"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
-  <div id="stBox" style="display:grid;gap:10px"></div>
-  <div id="icuBox"></div>
+  <div class="mTab" id="aTab" role="tablist" aria-label="Parti del menu Atleta"><button type="button" role="tab" data-t="io" aria-selected="true">Io</button><button type="button" role="tab" data-t="col" aria-selected="false">Collegamenti</button></div>
+  <div class="row" data-s="io"><label class="s" style="flex:1 1 100%">Nome sull’avatar<input id="rname" maxlength="14"></label></div>
+  <div class="row" data-s="io"><label class="s">FTP (W)<input id="ftp" type="number" min="100" max="500"></label><label class="s">Peso (kg)<input id="kg" type="number" min="40" max="130" step="0.1"></label><label class="s">Peso bici (kg)<input id="bici" type="number" min="5" max="25" step="0.1"></label></div>
+  <div id="zoneBox" data-s="io"><div class="zc" id="zPow"></div><div class="zc" id="zHr"></div></div>
+  <div id="stBox" data-s="col" style="display:grid;gap:10px"></div>
+  <div id="icuBox" data-s="col"></div>
 </div>
 
 <div id="grid">
@@ -576,6 +581,7 @@ function drawStrava(busy){
   }
   drawChip();}
 async function connetti(){drawStrava(true);render();try{await CicloStrava.collega(t=>{const m=$('stMsg');if(m)m.textContent=t;toast(t,8000);});toast('Collegato a Strava ✔');drawStrava();load();leggiProfilo();}catch(e){drawStrava();render();toast('Non riuscito: '+esc(e.message));}}
+$('aTab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('athPop').dataset.tab=b.dataset.t;$('athPop').scrollTop=0;$('aTab').querySelectorAll('button').forEach(q=>q.setAttribute('aria-selected',String(q===b)));});
 $('who').addEventListener('click',()=>{const p=$('athPop');p.hidden=!p.hidden;$('who').setAttribute('aria-expanded',!p.hidden);});
 document.addEventListener('click',e=>{const p=$('athPop');if(!p.hidden&&!p.contains(e.target)&&!$('who').contains(e.target)){p.hidden=true;$('who').setAttribute('aria-expanded','false');}});
 ['rname','ftp','kg'].forEach(id=>$(id).addEventListener('change',drawChip));$('rname').addEventListener('input',drawChip);

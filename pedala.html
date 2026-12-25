@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1630-erg-taratura';
+var CICLOAPP_BUILD='2026-12-25-0900-menu-schede';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -147,6 +147,11 @@ button.go:hover,.strava-btn:hover{animation:none}
   #drawer{z-index:900!important;background-color:#141818!important}
   #drawer .sb{min-height:40px;font-size:15px;padding:4px 12px}
   #drawer details.adv summary,#mReg summary{cursor:pointer;font-size:13px;color:var(--mut);font-weight:700}
+  /* 25/12: menu a schede */
+  .mTab{display:flex;gap:6px}.mTab button{flex:1 1 0;min-width:0;min-height:46px;padding:4px;font-size:16px;white-space:nowrap;background-color:#1c2222;color:#cfd6d6}
+  .mTab button[aria-selected=true]{background-color:#f43316;border-color:#f43316;color:#fff}
+  #drawer{align-content:start}
+  #drawer[data-tab=sen]>:not(h2,.mTab,#mNote,[data-s=sen]),#drawer[data-tab=vis]>:not(h2,.mTab,#mNote,[data-s=vis]),#drawer[data-tab=cic]>:not(h2,.mTab,#mNote,[data-s=cic]),#drawer[data-tab=alt]>:not(h2,.mTab,#mNote,[data-s=alt]),#drawer[data-tab=voc]>[data-s]{display:none!important}
   #drawer .mbox{display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px}
   #drawer .mbox>b.d{font-size:18px;text-transform:uppercase}
   #drawer .ml{display:block;font-size:12px;color:var(--mut);margin:4px 0 -2px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
@@ -386,9 +391,11 @@ button.go:hover,.strava-btn:hover{animation:none}
     <h4>I vostri · fisica vera, senza poteri</h4><div class="gA" id="mAv"></div>
     <h4>I campioni · ognuno con i suoi poteri</h4><div class="gB" id="mAv2"></div>
   </div></div>
-  <div id="drawer" class="ov carbon" hidden>
+  <div id="drawer" class="ov carbon" data-tab="sen" hidden>
     <h2 class="d">Menu</h2>
-    <div id="rlBox" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
+    <!-- ogni riquadro ha la sua scheda in data-s; quello degli avvisi vocali (cicloapp-voci.js) non ce l'ha e va in «Voci» -->
+    <div class="mTab" id="mTab" role="tablist" aria-label="Parti del menu"><button type="button" role="tab" data-t="sen" aria-selected="true">Sensori</button><button type="button" role="tab" data-t="vis" aria-selected="false">Vista</button><button type="button" role="tab" data-t="cic" aria-selected="false">Ciclista</button><button type="button" role="tab" data-t="voc" aria-selected="false">Voci</button><button type="button" role="tab" data-t="alt" aria-selected="false">Altro</button></div>
+    <div id="rlBox" data-s="sen" style="display:grid;gap:8px;border:1px solid #323838;border-radius:10px;padding:10px">
       <b class="d" style="font-size:18px;text-transform:uppercase">🚴 Sensori</b>
       <button id="rlBtn" class="sb" aria-pressed="false">🚴 Collega rullo</button>
       <button id="pmBtn" class="sb" aria-pressed="false">⚡ Collega pedali (misuratore di potenza)</button>
@@ -404,24 +411,24 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
       </div></details>
     </div>
-    <div class="mbox"><b class="d">👁 Come lo vedi?</b>
+    <div class="mbox" data-s="vis"><b class="d">👁 Come lo vedi?</b>
       <div class="seg" id="mVista"><button data-v="foto">📷 Foto</button><button data-v="sat">🛰 Satellite</button><button data-v="3d">🏔 3D</button></div>
       <div id="mFotoOpt"><span class="ml">Fonte delle foto</span><div class="seg" id="mFonte"><button data-f="auto">Google</button><button data-f="mapillary">Mapillary</button></div><span class="ml">Dove mancano le foto</span><div class="seg" id="mBuchi"><button data-b="sat">🛰 Satellite</button><button data-b="3d">🏔 3D</button></div>
       <span class="ml">Qualità delle foto</span><div class="seg" id="mFq"><button data-q="auto">Automatica</button><button data-q="big">Grandi</button><button data-q="small">Leggere</button></div></div>
     </div>
-    <div class="mbox"><b class="d">🧍 Avatar</b>
+    <div class="mbox" data-s="cic"><b class="d">🧍 Avatar</b>
       <div id="avCard"></div>
       <button id="avCambia" class="go">Cambia ciclista</button>
       <button id="potBtn" class="sw" aria-pressed="true">Poteri: sì</button>
       <button id="avBtn" class="sw" aria-pressed="true">Avatar: sì</button>
     </div>
-    <div class="mbox"><b class="d">⚙ Pedalata</b>
+    <div class="mbox" data-s="alt"><b class="d">⚙ Pedalata</b>
       <button id="frBtn" class="sw" aria-pressed="true">Frenata in curva: sì</button>
       <button id="autoBtn" class="sw" aria-pressed="true">Partenza e pausa automatiche: sì</button>
       <button id="scBtn" title="Salva sul PC le foto di tutto il percorso: la prossima volta partono subito">⬇ Scarica il percorso sul PC</button>
     </div>
     <div id="mNote" hidden></div>
-    <details id="mReg"><summary>Registro</summary><div id="logList"></div></details>
+    <details id="mReg" data-s="alt"><summary>Registro</summary><div id="logList"></div></details>
   </div>
 
   <div id="mapBox" class="ov"><div id="mapClip"><div id="map"></div><div id="mmZ"><button id="mmIn" aria-label="Zoom avanti">+</button><button id="mmOut" aria-label="Zoom indietro">−</button></div><div id="mmN" title="Nord">N</div><div id="mmAttr">Esri, OpenStreetMap</div></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span><span class="chip" id="covChip" hidden></span></div>
@@ -2326,6 +2333,8 @@ $('rlProf').addEventListener('change',e=>{RL.prof=e.target.value;log('🚴 Rullo
 rlUi();
 $('hrBtn').addEventListener('click',()=>{if(hrDev){HRMAN=true;try{hrDev.gatt.disconnect();}catch(e){}}else connectHR();});$('hr').addEventListener('click',()=>{if(!hrDev)connectHR();});$('hr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!hrDev){e.preventDefault();e.stopPropagation();connectHR();}});
 $('homeBtn').addEventListener('click',()=>{if(time>=5&&$('fin').hidden)endRide();else vaiElenco();});
+function menuScheda(k){const d=$('drawer');if(!$('mTab').querySelector(`[data-t="${k}"]`))k='sen';d.dataset.tab=k;d.scrollTop=0;$('mTab').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===k)));salva('rulli.menuScheda',k);}
+$('mTab').addEventListener('click',e=>{const b=e.target.closest('button');if(b)menuScheda(b.dataset.t);});menuScheda(leggi('rulli.menuScheda','sen'));
 $('setBtn').addEventListener('click',()=>{const d=$('drawer');d.hidden=!d.hidden;$('setBtn').setAttribute('aria-expanded',!d.hidden);});
 setTimeout(()=>{mmSize();mmFit();},300);
 
