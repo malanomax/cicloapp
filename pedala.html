@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1230-mappa';
+var CICLOAPP_BUILD='2026-12-25-1300-misure';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -1851,7 +1851,8 @@ function tarTick(now){if(!TAR.on||now-TAR.t<500)return;TAR.t=now;const c=srcC(),
   const f=Math.abs(m-1)<0.03?1:m,vera=k*m;salva('rulli.vf.'+(RL.name||'rullo'),f.toFixed(3));tarN=null;ARIA.k=0;ARIA.b=[];salva(ariaKey(),'0');tarUi();
   tarMsg('✔ Fatto: la ruota va a '+Math.round(vera)+' km/h, il rullo diceva '+Math.round(k)+'.');log('🚴 Taratura «'+(RL.name||'rullo')+'»: velocità × '+f.toFixed(3)+' ('+TAR.co+'/'+TAR.pi+')');}
 // ultime misure (una ogni 5 s, solo in questo browser) per capire come lavora il rullo
-const DIAG={t:0,b:[]};function diagTick(now){if(now-DIAG.t<5000||!running||!rlLive())return;DIAG.t=now;DIAG.b.push([new Date().toTimeString().slice(0,8),Math.round(watt),cadNow(),+(RL.kmhG||0).toFixed(1),+RL.kmh.toFixed(1),+gradeAt(dist).toFixed(2),+ariaGr().toFixed(2),RL.mode==='erg'?'e'+RL.target:rlGradeOut(),+(v*3.6).toFixed(1),Math.round(RL.w)]);if(DIAG.b.length>240)DIAG.b.shift();salva('rulli.diag',JSON.stringify(DIAG.b));}
+/* 25/12/2026: per Max 90 minuti, e restano anche se la pagina si riapre; per gli altri 20 minuti */
+const DIAG={t:0,b:null,n:240};function diagTick(now){if(now-DIAG.t<5000||!running||!rlLive())return;DIAG.t=now;if(!DIAG.b){DIAG.b=[];const c=window.CicloStrava&&CicloStrava.stato();if(c&&c.athlete&&+c.athlete.id===692379){DIAG.n=1080;const p=leggiJ('rulli.diag',[]);if(Array.isArray(p))DIAG.b=p;}}DIAG.b.push([new Date().toTimeString().slice(0,8),Math.round(watt),cadNow(),+(RL.kmhG||0).toFixed(1),+RL.kmh.toFixed(1),+gradeAt(dist).toFixed(2),+ariaGr().toFixed(2),RL.mode==='erg'?'e'+RL.target:rlGradeOut(),+(v*3.6).toFixed(1),Math.round(RL.w)]);while(DIAG.b.length>DIAG.n)DIAG.b.shift();salva('rulli.diag',JSON.stringify(DIAG.b));}
 function ariaTick(){{const n=performance.now();tarTick(n);diagTick(n);}const now=performance.now();if(now-ARIA.t<500)return;ARIA.t=now;
   if(ARIA.n!==RL.name){ARIA.n=RL.name;ARIA.k=Math.max(0,+leggi(ariaKey())||0);ARIA.b=[];}
   if(!rlLive()||!running){ARIA.b=[];ARIA.v=0;return;}
