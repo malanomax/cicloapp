@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-24-1255-pulizia';
+var CICLOAPP_BUILD='2026-12-25-0830-cento-salite';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
@@ -362,6 +362,8 @@ button.go:hover,.strava-btn:hover{animation:none}
 #nazBox .chip small{font:700 13px Muli,sans-serif;color:var(--mut);margin-left:3px}#nazBox .chip[aria-pressed=true] small{color:#fff}
 .badge.sa{background:#f43316;color:#fff}
 #list h3.naz{grid-column:1/-1;margin:14px 2px 0;font-size:26px;color:#fff;border-left:5px solid var(--primario);padding-left:10px}#list h3.naz:first-child{margin-top:0}
+#list.sal:not(.rows){grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+#list.sal:not(.rows) .item{justify-content:flex-start}#list.sal:not(.rows) .pv{aspect-ratio:5/2;flex:none}#list.sal:not(.rows) .item .b{padding:7px 10px 9px}#list.sal:not(.rows) .item .t{font-size:15px;min-height:0;-webkit-line-clamp:2}#list.sal:not(.rows) .item .m{font-size:13px;margin-top:1px}#list.sal:not(.rows) .item .k{font-size:21px;margin-top:3px}#list.sal h3.naz{font-size:21px;margin-top:6px}
 @media(max-width:820px){#nazBox{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
 /* 23/12/2026: logo RULLIN (prova, misura piccola) */#top img.rl{display:block;width:auto!important;height:30px!important;margin-bottom:3px}#intro h1 img.rl{display:block;width:min(27vw,360px);height:auto;margin:0 0 0 -4px}#intro h1 .rs{display:block;font:600 14px/1.2 Muli,sans-serif;font-style:normal;letter-spacing:4px;color:#aab3b1;margin-top:6px;text-transform:uppercase}@media(max-width:700px){#intro h1 img.rl{width:min(70vw,300px)}#top img.rl{height:24px!important}}
 </style>
@@ -781,7 +783,7 @@ const piano=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 function applyFilters(L){
   const dmin=+$('fDmin').value||0,dmax=+$('fDmax').value||Infinity,tmin=(+$('fTmin').value||0)*3600,tmax=(+$('fTmax').value||Infinity)*3600,gmin=+$('fGmin').value||0,gmax=+$('fGmax').value||Infinity;
   const rg=+$('fRaggio').value*1000;
-  const nm=piano($('fNome').value.trim()).split(/\s+/).filter(Boolean);
+  const nm=tab==='sal'?[]:piano($('fNome').value.trim()).split(/\s+/).filter(Boolean);
   return L.filter(x=>{if(nm.length){const t=piano((x.nome||'')+(x.cerca?' '+x.cerca:''));if(!nm.every(w=>t.includes(w)))return false;}const km=x.dist/1000;if(km<dmin||km>dmax)return false;
     if(x.dur&&(x.dur<tmin||x.dur>tmax))return false;if(!x.dur&&(tmin>0||tmax<Infinity))return false;
     if((x.gain||0)<gmin||(x.gain||0)>gmax)return false;
@@ -806,7 +808,7 @@ function card(x){const fo0=FOTO[fKey(x.key)],fo=fo0&&fo0.foto?fo0:null;const bad
   <div class="k"><span>${it(x.dist/1000)}<small>km</small></span><span>${Math.round(x.gain||0)}<small>m↗</small></span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.hrAvg?`<span style="color:#ff6b6b">♥${x.hrAvg}<small>bpm</small></span>`:''}</div></div></button>`;}
 
 function render(err){
-  $('n-arc').textContent=archivio().length||'';$('finteBtn').hidden=tab!=='att'||!CicloStrava.stato();$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('ordData').textContent=tab==='sal'?'Per nazione':'Più recenti';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
+  $('n-arc').textContent=archivio().length||'';$('finteBtn').hidden=tab!=='att'||!CicloStrava.stato();$('n-mie').textContent=uscite().length||'';$('nazBox').hidden=tab!=='sal';$('fLuogo').hidden=tab==='sal';$('ordData').textContent=tab==='sal'?'Per nazione':'Più recenti';$('fNome').placeholder=tab==='sal'?'Cerca una salita: Stelvio, Teide, Rates…':'Cerca per nome';$('filters').classList.toggle('sal',tab==='sal');$('list').classList.toggle('sal',tab==='sal');$('bar').classList.toggle('sal',tab==='sal');
   if(tab==='mie')return renderMie();$('n-att').textContent=cache.att?vedi(cache.att).length:'';$('finteBtn').setAttribute('aria-pressed',String(senzaFinte));$('n-per').textContent=cache.per?cache.per.length:'';
   const list=$('list');
   if(tab!=='arc'&&tab!=='sal'&&!CicloStrava.stato()){$('stTxt').textContent='';$('stCnt').textContent='';list.innerHTML=`<div class="empty"><div>Accedi a <b>Strava</b> per vedere ${tab==='att'?'le tue uscite':'i tuoi percorsi salvati'}.</div><button type="button" class="strava-btn" id="emptySt" style="min-height:56px;font-size:22px;padding:8px 24px">${SV} Accedi con Strava</button><div class="note" style="font-size:15px">Oppure scegli una delle <b>Grandi salite</b>, <b>Importa GPX</b> o <b>Demo</b>, qui sopra.</div></div>`;$('emptySt').onclick=()=>connetti();return;}
@@ -817,17 +819,17 @@ function render(err){
   else if(tab==='sal')all=salLista();
   else all=cache[tab]||[];
   let nasc=0;if(tab==='att'){const n=all.length;all=vedi(all);nasc=n-all.length;}
-  drawActive();drawCal();let L=applyFilters(all);if(tab==='sal'){salChips(L);if(SAL.naz&&!$('fNome').value.trim())L=L.filter(x=>x.naz===SAL.naz);if($('fOrd').value!=='data')L=sortL(L);}else L=sortL(L);
+  drawActive();drawCal();let L=applyFilters(all),simili=false;const cerca=tab==='sal'&&!!$('fNome').value.trim();if(tab==='sal'){salChips(L);if(cerca){const r=salCerca(L,$('fNome').value);L=r.L;simili=r.simili;}else if(SAL.naz)L=L.filter(x=>x.naz===SAL.naz);if($('fOrd').value!=='data')L=sortL(L);}else L=sortL(L);
   $('stTxt').textContent=tab==='att'?'Uscite in bici del periodo scelto':tab==='per'?'Percorsi salvati sul tuo profilo Strava':tab==='sal'?'Scegli la salita e pedala: la traccia è già pronta':'';
   if(tab==='arc')arcInfo();
   $('stCnt').textContent=L.length===all.length?`${L.length} ${L.length===1?'percorso':'percorsi'}`:`${L.length} su ${all.length}, con i filtri`;
   if(nasc)$('stCnt').textContent+=` · ${nasc} ${nasc===1?'nascosta':'nascoste'} (Watopia)`;
-  if(tab==='sal')$('stCnt').textContent=L.length+(L.length===1?' salita':' salite');
-  let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
+  if(tab==='sal'){$('stCnt').textContent=L.length+(L.length===1?' salita':' salite');if(simili)$('stTxt').textContent=`Nessuna salita si chiama «${v_('fNome')}»: forse cercavi`;else if(cerca)$('stTxt').textContent=L.length?`Salite trovate per «${v_('fNome')}»`:'';}
+  let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&!cerca&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
   if(tab==='sal'&&L.length)h+=`<div class="note arcNote" style="font-size:13px;padding:8px 2px">Strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> (ODbL), calcolate con BRouter. Quote: Terrain Tiles (Mapzen) e climb-routes (ODbL). Quote e pendenze possono scostarsi un po’ da quelle ufficiali.</div>`;
   if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':nasc?'In questo periodo ci sono solo uscite nei mondi inventati di Zwift.<button type="button" class="go" onclick="mostraFinte()" style="font-size:20px;min-height:52px">Mostrale</button>':'Nessun percorso trovato.'}</div>`;
   if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con la ${MARCHIO.app} sono in <b>Le mie uscite</b>.</div>`;
-  list.innerHTML=h;
+  list.innerHTML=h;if(tab==='sal')salScorri();
   list.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delArchivio(b.dataset.del);}));
   list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
   list.querySelectorAll('.item[data-key]').forEach(b=>b.addEventListener('click',()=>{const x=all.find(y=>y.key===b.dataset.key);if(x)select(x);}));}
@@ -905,9 +907,11 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{vai
 
 // ---------- Grandi salite (23/12/2026): elenco pronto in cicloapp-salite.js, scaricato solo quando serve ----------
 const SAL={naz:'',L:null,p:null};
+function salScorri(){const l=$('list'),n=l.querySelectorAll('.item').length,c=$('stCnt');if(tab!=='sal'||!n)return;const t=n+(n===1?' salita':' salite');c.textContent=t+(l.scrollHeight-l.clientHeight-l.scrollTop>40?' · scorri ↓':'');}
+addEventListener('resize',()=>salScorri());$('list').addEventListener('scroll',()=>salScorri(),{passive:true});
 function salLoad(){if(window.SALITE){render();return Promise.resolve();}
   $('stTxt').innerHTML='<span class="spin"></span> Carico le salite…';$('stCnt').textContent='';$('list').innerHTML='';
-  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-23-2015';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
+  if(!SAL.p)SAL.p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-salite.js?v=2026-12-25-0830';s.onload=ok;s.onerror=()=>{SAL.p=null;ko(new Error('controlla la connessione e riprova'));};document.head.appendChild(s);});
   return SAL.p.then(()=>{if(tab==='sal')render();},e=>{if(tab==='sal'){$('stTxt').textContent='';$('list').innerHTML=`<div class="empty">Non riesco a caricare le salite: <b>${esc(e.message)}</b></div>`;}});}
 function salLista(){if(!window.SALITE)return[];$('n-sal').textContent=SALITE.length;
   if(!SAL.L)SAL.L=SALITE.map(s=>{const poly=decodePoly(s.p);let q=0;for(const d of s.e)q+=d;return{key:'c-'+s.id,fonte:'sal',nome:s.n+' '+s.da,cerca:s.naz+' '+s.z,naz:s.naz,z:s.z,dist:s.l,gain:s.g,dur:0,data:null,quota:s.q,media:(q-s.e[0])/10/s.l*100,poly,start:poly[0],s};});
@@ -923,6 +927,19 @@ function salProf(s){if(s._pf)return s._pf;const E=[];let a=0;for(const d of s.e)
   for(let k=0;k<N;k++){const i=Math.round(k*(n-1)/N),j=Math.round((k+1)*(n-1)/N),g=(E[j]-E[i])/((X(j)-X(i))||1)*100,c=g<2?'#5fcf4a':g<4?'#f2d33b':g<6?'#f59a2e':g<8?'#f4561d':'#c9161b',x0=X(i)/s.l*320,x1=X(j)/s.l*320+.6,y=v=>(56-(v-lo)/rg*46).toFixed(1);
     p+=`<path d="M${x0.toFixed(1)} 60V${y(E[i])}L${x1.toFixed(1)} ${y(E[j])}V60z" fill="${c}"/>`;}
   return s._pf=`<svg class="pf" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><g opacity=".9">${p}</g></svg>`;}
+// 25/12: ricerca delle salite. Prima il nome, poi la partenza, per ultime zona e nazione; articoli e parole come monte/passo/col non contano; se non trova niente accetta piccoli errori
+const SALVUOTE=new Set('il lo la i gli le l un uno una di d da dal dalla dall dai del dello della dell dei delle degli de des du el los las y e the of a al alla monte monti mont mount montagna passo colle colli col cole alto pico cima cime cote salita salite pass muro muur'.split(' '));
+const SALALTRI={'Mont Ventoux':'ventoso','Passo dello Stelvio':'stilfserjoch','Teide':'tenerife','Campo Imperatore':'gran sasso','San Luca':'bologna','Moncenisio':'mont cenis','Colle del Lys':'lis','Tre Cime di Lavaredo':'auronzo','San Gottardo, Tremola':'gotthard'};
+const salParole=s=>piano(s).split(/[^a-z0-9]+/).filter(Boolean);
+function salErr(a,b,mx){if(Math.abs(a.length-b.length)>mx)return 9;let q=null,p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(q&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1);}q=p;p=c;}return p[b.length];}
+function salCerca(L,testo){let W=salParole(testo);const w=W.filter(x=>!SALVUOTE.has(x));if(w.length)W=w;if(!W.length)return{L,simili:false};
+  for(const x of L)if(!x._w){const s=x.s;x._w=[salParole(s.n+' '+(SALALTRI[s.n]||'')),salParole(s.da),salParole(s.z+' '+s.naz)];}
+  const voto=(x,q)=>{const[n,d,z]=x._w;if(n.some(k=>k.startsWith(q)))return 0;if(d.some(k=>k.startsWith(q)))return 2;if(q.length>2&&n.some(k=>k.includes(q)))return 1;if(z.some(k=>k.startsWith(q)))return 3;return 9;};
+  const err=(x,q)=>{const v=voto(x,q);if(v<9)return v;if(q.length<4)return 99;const mx=q.length<7?1:2;let m=99;[[0,x._w[0]],[2,x._w[1]],[3,x._w[2]]].forEach(([b,ks])=>ks.forEach(k=>{if(k.length<4)return;const e=Math.min(salErr(q,k,mx),k.length>q.length?salErr(q,k.slice(0,q.length),mx):9);if(e<=mx)m=Math.min(m,10*e+b);}));return m;};
+  const giro=(f,lim)=>L.map((x,i)=>[Math.max(...W.map(q=>f(x,q))),W.reduce((a,q)=>a+f(x,q),0),i,x]).filter(r=>r[0]<lim).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).map(r=>r[3]);
+  let R=giro(voto,9);if(R.length)return{L:R,simili:false};
+  R=giro(err,99);return{L:R,simili:R.length>0};}
 function salChips(L){const b=$('nazBox'),c={};for(const x of salLista())c[x.naz]=(c[x.naz]||0)+1;const tot=salLista().length,cerca=!!$('fNome').value.trim();
   b.innerHTML=[['','Tutte',tot]].concat(Object.keys(c).map(n=>[n,n,c[n]])).map(([v,t,n])=>`<button type="button" class="chip" data-n="${esc(v)}" aria-pressed="${!cerca&&SAL.naz===v}">${esc(t)} <small>${n}</small></button>`).join('');
   b.querySelectorAll('.chip').forEach(q=>q.onclick=()=>{SAL.naz=q.dataset.n;if($('fNome').value)$('fNome').value='';render();$('list').scrollTop=0;});}
