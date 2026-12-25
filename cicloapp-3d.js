@@ -86,13 +86,13 @@
   function LB(x, z) { if (!LBD.size) return bias || 0; const fx = x / 50, fz = z / 50, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return (lbNode(i, j) * (1 - u) + lbNode(i + 1, j) * u) * (1 - v) + (lbNode(i, j + 1) * (1 - u) + lbNode(i + 1, j + 1) * u) * v; }
   // 3) piazze (Max: «le piazze di Carignano erano in pendenza»): un piano solo, alla quota della strada che ci passa accanto; attorno si raccorda in 20 m
   const pzH = new Map(), pzS = new Set(); let pzT = 0;
-  function pzAdd(P, cx, cz) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); if (b - a > 260 || d - c > 260 || (b - a) * (d - c) < 80) return;
-    const Q = { P, a, b, c, d }; for (let i = Math.floor((a - 20) / 100); i <= Math.floor((b + 20) / 100); i++) for (let j = Math.floor((c - 20) / 100); j <= Math.floor((d + 20) / 100); j++) { const k = i + ',' + j; let l = pzH.get(k); if (!l) pzH.set(k, l = []); l.push(Q); }
+  function pzAdd(P, cx, cz, off) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; P.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); if (b - a > 260 || d - c > 260 || (b - a) * (d - c) < 80) return null;
+    const Q = { P, a, b, c, d, off: off || 0.35 }; for (let i = Math.floor((a - 20) / 100); i <= Math.floor((b + 20) / 100); i++) for (let j = Math.floor((c - 20) / 100); j <= Math.floor((d + 20) / 100); j++) { const k = i + ',' + j; let l = pzH.get(k); if (!l) pzH.set(k, l = []); l.push(Q); }
     for (let i = Math.floor((a - 20) / CH); i <= Math.floor((b + 20) / CH); i++) for (let j = Math.floor((c - 20) / CH); j <= Math.floor((d + 20) / CH); j++) pzS.add(i + ',' + j);
-    if (!pzT) pzT = setTimeout(() => { pzT = 0; let n = 0; pzS.forEach(k => { if (chunks.has(k + '…')) vtRedo.add(k); else if (chunks.has(k)) { dropChunk(k); n++; } }); pzS.clear(); if (n) plan(true); }, 400); }   // il terreno lì sotto si rifà col piano
+    if (!pzT) pzT = setTimeout(() => { pzT = 0; let n = 0; pzS.forEach(k => { if (chunks.has(k + '…')) vtRedo.add(k); else if (chunks.has(k)) { dropChunk(k); n++; } }); pzS.clear(); if (n) plan(true); }, 400); return Q; }   // il terreno lì sotto si rifà col piano
   function pzDist(x, z, P) { if (pip(x, z, P)) return 0; let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[i][0] - P[j][0], ez = P[i][1] - P[j][1], t = Math.max(0, Math.min(1, ((x - P[j][0]) * ex + (z - P[j][1]) * ez) / (ex * ex + ez * ez || 1))); m = Math.min(m, Math.hypot(P[j][0] + ex * t - x, P[j][1] + ez * t - z)); } return m; }
   function pzPlane(Q) { if (Q.q !== undefined) return Q.q; const S = []; let str = true;
-    for (let i = Math.floor((Q.a - 25) / HC); i <= Math.floor((Q.b + 25) / HC); i++) for (let j = Math.floor((Q.c - 25) / HC); j <= Math.floor((Q.d + 25) / HC); j++) { const l = hash.get(i + ',' + j); if (l) for (const k of l) if (!BR[k] && pzDist(RX[k], RZ[k], Q.P) < 25) S.push([RX[k], RZ[k], RY[k] - 0.35]); }
+    for (let i = Math.floor((Q.a - 25) / HC); i <= Math.floor((Q.b + 25) / HC); i++) for (let j = Math.floor((Q.c - 25) / HC); j <= Math.floor((Q.d + 25) / HC); j++) { const l = hash.get(i + ',' + j); if (l) for (const k of l) if (!BR[k] && pzDist(RX[k], RZ[k], Q.P) < 25) S.push([RX[k], RZ[k], RY[k] - Q.off]); }
     if (S.length < 4) { S.length = 0; str = false; const st = Math.max(4, (Q.b - Q.a + Q.d - Q.c) / 24); for (let x = Q.a; x <= Q.b; x += st) for (let z = Q.c; z <= Q.d; z += st) { const h = pip(x, z, Q.P) ? demS(LAT(z), LON(x)) : null; if (h != null) S.push([x, z, h - LB(x, z) - e0]); } }
     const n = S.length; if (n < 4) return null; let x = 0, z = 0, y = 0; S.forEach(p => { x += p[0]; z += p[1]; y += p[2]; }); x /= n; z /= n; y /= n; let xx = n * 25, zz = n * 25, xz = 0, xy = 0, zy = 0; S.forEach(p => { const u = p[0] - x, v = p[1] - z, w = p[2] - y; xx += u * u; zz += v * v; xz += u * v; xy += u * w; zy += v * w; });
     const D = xx * zz - xz * xz; let A = (xy * zz - zy * xz) / D, B = (zy * xx - xy * xz) / D; const g = Math.hypot(A, B), G = str ? 0.08 : 0.02; if (g > G) { A *= G / g; B *= G / g; }
@@ -225,7 +225,7 @@
     if (rf) plan(true);
     if (nu) { grassP.forEach(im => { if (im) { sc.remove(im); im.dispose && im.dispose(); } }); grassP.clear();   // l'erba si rifà senza i quartieri
       chunks.forEach(ch => { if (!ch || ch.pending || !ch.near || !ch.mesh || ch.urbT) return; const x0 = ch.ci * CH, z0 = ch.cj * CH; if (x0 > xb || x0 + CH < xa || z0 > zb || z0 + CH < za) return; if (urbFrac(x0, z0) <= 0.35) return; ch.urbT = 1;
-        chunkTexture(x0, z0, SAT_NEAR, 1024).then(t => { if (!t) return; const m = ch.mesh.material; if (m.map) m.map.dispose(); m.map = t; m.color.set(0xffffff); m.needsUpdate = true; }); }); }
+        chunkTexture(x0, z0, SAT_NEAR, 1024).then(t => { if (!t) return; const m = ch.mesh.material; if (m.map) m.map.dispose(); m.map = t; if (m.userData.urb) m.userData.urb.value = t.urb; m.color.set(0xffffff); m.needsUpdate = true; }); }); }
   }
   function urbFrac(x0, z0) { let n = 0; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) if (urbanAt(x0 + (i + 0.5) * CH / 6, z0 + (j + 0.5) * CH / 6)) n++; return n / 36; }
   async function vtSeg(sg, touched) { const T2 = new Set();
@@ -266,7 +266,7 @@
       L.push(satImg(zoom, tx, ty).then(im => { if (im) g.drawImage(im, (tx * 256 - gx0) * sx, (ty * 256 - gy0) * sy, 256 * sx + 0.6, 256 * sy + 0.6); }));
     await Promise.all(L); g.filter = urbFrac(x0, z0) > 0.35 ? 'saturate(0.3) sepia(0.18) contrast(0.9) brightness(1.4)' : 'saturate(1.25) contrast(1.08) brightness(1.03)'; g.drawImage(c, 0, 0); g.filter = 'none';
     try { g.getImageData(0, 0, 1, 1); } catch (e) { return null; } // tessere senza permesso CORS: niente foto
-    const t = new T.CanvasTexture(c); t.anisotropy = Math.min(4, rd.capabilities.getMaxAnisotropy()); t.encoding = T.sRGBEncoding; return t;
+    const t = new T.CanvasTexture(c); t.anisotropy = Math.min(4, rd.capabilities.getMaxAnisotropy()); t.encoding = T.sRGBEncoding; t.urb = urbFrac(x0, z0) > 0.35 ? 1 : 0; return t;
   }
 
   // ---------- un pezzo di terreno ----------
@@ -300,7 +300,7 @@
         const w = new T.Mesh(wg, waterMat()); w.receiveShadow = true; grp.add(w); } }
     ch.sea = sea; ch.seaNear = sea || [[-1500, 0], [1500, 0], [0, -1500], [0, 1500], [-1000, -1000], [1000, 1000], [-1000, 1000], [1000, -1000]].some(([dx, dz]) => { const h = demH(LAT(z0 + CH / 2 + dz), LON(x0 + CH / 2 + dx)); return isSea(x0 + CH / 2 + dx, z0 + CH / 2 + dz, h); });
     if (near) roadside(ch, x0, z0);
-    chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; });
+    chunkTexture(x0, z0, near ? SAT_NEAR : SAT_FAR, near ? 1024 : 256).then(t => { if (!t || !chunks.has(ci + ',' + cj)) return; mat.map = t; mat.userData.urb.value = t.urb; mat.color.set(0xffffff); mat.needsUpdate = true; });
     if (near) decoQ.add(ch);
     pf('pezzo di terreno', performance.now() - _tb);
     return ch;
@@ -838,9 +838,10 @@ let gJob = null;
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return _dTex = t; }
   const SNOW = { value: 0 };   // quota sul mare = y del mondo + SNOW (neve sopra i 2.000 m)
   function detailize(mat) {
-    mat.onBeforeCompile = sh => { sh.uniforms.dTex = { value: detailTex() };
+    const uUrb = mat.userData.urb = { value: 0 };
+    mat.onBeforeCompile = sh => { sh.uniforms.dTex = { value: detailTex() }; sh.uniforms.uUrb = uUrb;
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D dTex; uniform float uAlt; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float dd = length(vWp - cameraPosition); float fd = clamp(1.0 - dd / 500.0, 0.0, 1.0);\n vec3 d1 = texture2D(dTex, vWp.xz * 0.37).rgb, d2 = texture2D(dTex, vWp.xz * 0.043).rgb;\n diffuseColor.rgb *= mix(vec3(1.0), (d1 * 0.55 + d2 * 0.45) * 1.92, 0.25 + 0.5 * fd);\n vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rock = smoothstep(0.82, 0.62, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.39, 0.34) * d1 * 1.92, rock * 0.7);\n float alt = vWp.y + uAlt; float nz = (d2.r - 0.5) * 300.0 + (d1.g - 0.5) * 80.0; float sn = smoothstep(1950.0, 2750.0, alt + nz) * smoothstep(0.3, 0.72, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.94, 0.98) * (0.78 + 0.22 * d1.r), clamp(sn * 1.2, 0.0, 0.96)); }'); sh.uniforms.uAlt = SNOW; };
+      sh.fragmentShader = 'uniform sampler2D dTex; uniform float uAlt; uniform float uUrb; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { float dd = length(vWp - cameraPosition); float fd = clamp(1.0 - dd / 500.0, 0.0, 1.0);\n vec3 pc = diffuseColor.rgb; float pl = dot(pc, vec3(0.2126, 0.7152, 0.0722)); vec3 pb = mix(vec3(0.150, 0.190, 0.070), vec3(0.215, 0.200, 0.170), uUrb); float pe = mix(0.05, 0.10, uUrb);\n vec3 ph = (pc + pb * pe / 0.18) / (pl + pe); float pt = 0.105 + 0.25 * pl / (pl + 0.22); pt = mix(pt, mix(0.175, 0.20, uUrb), 0.45 * clamp(1.0 - dd / 160.0, 0.0, 1.0));\n diffuseColor.rgb = mix(pc, ph * pt, mix(0.55, 1.0, clamp(1.0 - (dd - 400.0) / 1600.0, 0.0, 1.0)));\n vec3 d1 = texture2D(dTex, vWp.xz * 0.37).rgb, d2 = texture2D(dTex, vWp.xz * 0.043).rgb;\n diffuseColor.rgb *= mix(vec3(1.0), (d1 * 0.55 + d2 * 0.45) * 1.92, 0.25 + 0.5 * fd);\n vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float rock = smoothstep(0.82, 0.62, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.39, 0.34) * d1 * 1.92, rock * 0.7);\n float alt = vWp.y + uAlt; float nz = (d2.r - 0.5) * 300.0 + (d1.g - 0.5) * 80.0; float sn = smoothstep(1950.0, 2750.0, alt + nz) * smoothstep(0.3, 0.72, abs(fn.y));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.94, 0.98) * (0.78 + 0.22 * d1.r), clamp(sn * 1.2, 0.0, 0.96)); }'); sh.uniforms.uAlt = SNOW; };
     mat.customProgramCacheKey = () => 'terraFigo'; }
   // ---------- alberi: chiome fatte di ciuffi di foglie ----------
   const _leafTex = {}, _treeGeo = {}, _leafMat = {}, _leafDepth = {};
@@ -1333,7 +1334,7 @@ let gJob = null;
         [-0.58, 0.58].forEach(a => { const l = new T.Mesh(CG.lampR, CG.mRed); l.position.set(a, 0.8, -2.1); g.add(l); const f = new T.Mesh(CG.lampF, CG.mWhite); f.position.set(a, 0.7, 2.1); g.add(f); }); G.add(g); }); }
     // rotonda: aiuola con cordolo, prato, cespugli e fiori; cartelli di dare precedenza e rotatoria all'ingresso
     { const cx = X(ZP.rlo), cz = Z(ZP.rla); let dmin = 1e9, ic = -1; for (let i = i0; i < Math.min(RX.length, i0 + 150); i++) { const d = Math.hypot(RX[i] - cx, RZ[i] - cz); if (d < dmin) { dmin = d; ic = i; } }
-      if (dmin < 30) { const ri = Math.max(2.5, Math.min(6.5, dmin - w - 0.5)), y = RY[ic] + 0.04;
+      if (dmin < 30) { const ri = Math.max(1.2, Math.min(6.5, dmin - w - 0.5)), y = RY[ic] + 0.04;
         const curb = new T.Mesh(new T.CylinderGeometry(ri, ri, 0.22, 40, 1, true), new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide })); curb.position.set(cx, y + 0.11, cz); G.add(curb);
         const gr = new T.Mesh(new T.CircleGeometry(ri - 0.05, 40), new T.MeshLambertMaterial({ color: 0x5f8a3a })); gr.rotation.x = -Math.PI / 2; gr.position.set(cx, y + 0.2, cz); gr.receiveShadow = true; G.add(gr);
         const bush = new T.InstancedMesh(treeGeo('bush'), leafMat('bush'), 7), col = new T.Color(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, r = k ? ri * 0.55 : 0, s = k ? 0.8 : 1.3; e.set(0, a, 0); q.setFromEuler(e); m.compose(v.set(cx + Math.cos(a) * r, y + 0.2 + s * 0.5, cz + Math.sin(a) * r), q, new T.Vector3(s, s * 0.8, s)); bush.setMatrixAt(k, m); col.setHSL(0.26, 0.45, 0.3); col.multiplyScalar(1.6); bush.setColorAt(k, col); }
@@ -1363,7 +1364,7 @@ let gJob = null;
     for (let i = 1; i < N - 2; i++) if (!BR[i] && BR[i - 1] && (BR[i + 1] || BR[i + 2])) BR[i] = 1;
     const runs = []; for (let i = 0; i < N; i++) { if (!BR[i]) continue; let j = i; while (j + 1 < N && BR[j + 1]) j++; if ((j - i) * 3 < 12) { for (let k = i; k <= j; k++) BR[k] = 0; } else runs.push([i, j]); i = j; }
     // bordi erbosi rifatti senza i ponti
-    STRIPS.forEach(g => { const gi = []; for (let i = 0; i < N - 1; i++) if (!(DUP[i] && DUP[i + 1]) && !BR[i] && !BR[i + 1]) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } g.setIndex(gi); });
+    stripIdx();
     if (BRG.grp) { sc.remove(BRG.grp); BRG.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } const G = new T.Group(); BRG.grp = G;
     const mC = new T.MeshLambertMaterial({ color: 0xb9b6ae }), mS = new T.MeshLambertMaterial({ color: 0x8a959c }), mR = new T.MeshPhongMaterial({ color: 0x5e6a72, specular: 0x666666, shininess: 30 });
     const w = ROAD_W / 2, P = { c: [], s: [], r: [] }, quad = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -1431,11 +1432,16 @@ let gJob = null;
       for (let i = 0; i < 2600; i++) { const v = dots[0] + Math.random() * dots[1] | 0; g.fillStyle = 'rgba(' + v + ',' + (v - a) + ',' + (v - 2 * a) + ',.45)'; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random(), 1 + Math.random()); }
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
       return new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }); };
-    return _srM = [mk('#4f5254', [50, 90], 0), mk('#9c8b6c', [110, 80], 8), mk('#8a7658', [90, 70], 10)]; }
+    _srM = [mk('#4f5254', [50, 90], 0), mk('#9c8b6c', [110, 80], 8), mk('#8a7658', [90, 70], 10)]; [1.5, 1.2, 1].forEach((f, k) => { _srM[k].polygonOffsetFactor = _srM[k].polygonOffsetUnits = -f; }); return _srM; }   // dove si incrociano vince l'asfalto
   function srY(x, z) { const w = ROAD_W / 2, nr = nearRoad(x, z, w + 10); if (nr && nr.r < w + 8) return nr.y + 0.02 - 0.3 * Math.max(0, nr.r - w) / 8; return terrainY(x, z) + 0.12; }
   function srChunk(ch, add) { const l = SR.byCh.get(ch.ci + ',' + ch.cj); if (!l || !l.length) return; const P = [[], [], []], U = [[], [], []];
-    for (const [x0, z0, x1, z1, hw, kind] of l) { const L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz * hw, nz = ux * hw, ex = ux * 0.35, ez = uz * 0.35;
-      const A = [x0 - ex, z0 - ez], B = [x1 + ex, z1 + ez], pts = [[A[0] - nx, A[1] - nz], [A[0] + nx, A[1] + nz], [B[0] + nx, B[1] + nz], [B[0] - nx, B[1] - nz]].map(p => [p[0], srY(p[0], p[1]), p[1]]);
+    // vicino alla strada del giro ogni pezzo si taglia a fettine e si tengono solo quelle fuori dall'asfalto: le sterrate si fermano al bordo, le strade laterali entrano di 40 cm (lì c'è il raccordo)
+    const l2 = [], w = ROAD_W / 2; for (const p of l) { const [x0, z0, x1, z1, hw, kind] = p, nr = nearRoad((x0 + x1) / 2, (z0 + z1) / 2, w + hw + 4); if (!nr) { l2.push(p); continue; }
+      const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L * hw, pz = (x1 - x0) / L * hw, n = Math.max(2, Math.ceil(L / 0.5)), at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], via = (x, z, m) => { const q = nearRoad(x, z, w + 1); return q && q.r < m; };
+      const fuori = k => { const a = at(k / n), b = at((k + 1) / n), c = at((k + 0.5) / n); if (!kind) return !via(c[0], c[1], w - 0.4); return !via(c[0], c[1], w + 0.05) && ![a, b].some(q => via(q[0] + px, q[1] + pz, w + 0.05) || via(q[0] - px, q[1] - pz, w + 0.05)); };
+      for (let k = 0; k < n; k++) { if (!fuori(k)) continue; let j = k; while (j + 1 < n && fuori(j + 1)) j++; const a = at(k / n), b = at((j + 1) / n); l2.push([a[0], a[1], b[0], b[1], hw, kind, kind > 0 || k > 0, kind > 0 || j + 1 < n]); k = j; } }
+    for (const [x0, z0, x1, z1, hw, kind, t0, t1] of l2) { const L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz * hw, nz = ux * hw, ex = ux * 0.35, ez = uz * 0.35;
+      const A = t0 ? [x0, z0] : [x0 - ex, z0 - ez], B = t1 ? [x1, z1] : [x1 + ex, z1 + ez], pts = [[A[0] - nx, A[1] - nz], [A[0] + nx, A[1] + nz], [B[0] + nx, B[1] + nz], [B[0] - nx, B[1] - nz]].map(p => [p[0], srY(p[0], p[1]), p[1]]);
       const v0 = (x0 * 0.7 + z0 * 0.3) / 4, v1 = v0 + L / 4, uw = hw / 2;
       [[0, 0, v0], [1, uw, v0], [2, uw, v1], [0, 0, v0], [2, uw, v1], [3, 0, v1]].forEach(([k, u, v]) => { P[kind].push(...pts[k]); U[kind].push(u, v); }); }
     const M = srMats(); P.forEach((pp, kind) => { if (!pp.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U[kind], 2)); g.computeVertexNormals();
@@ -1465,8 +1471,11 @@ let gJob = null;
       else { g.beginPath(); g.moveTo(64, 8); g.lineTo(122, 112); g.lineTo(6, 112); g.closePath(); g.fillStyle = '#c8102e'; g.fill(); g.beginPath(); g.moveTo(64, 30); g.lineTo(102, 98); g.lineTo(26, 98); g.closePath(); g.fillStyle = '#f7f7f2'; g.fill();
         g.fillStyle = '#151515'; g.fillRect(58, 44, 12, 48); g.fillRect(44, 62, 40, 7); }
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
-    return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), pole: new T.MeshLambertMaterial({ color: 0x9aa0a4 }), grass: new T.MeshLambertMaterial({ color: 0x5f8a3a }) }; }
-  function jxBuild() { if (!sc || !C3.ready) return; if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
+    return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), pole: new T.MeshLambertMaterial({ color: 0x9aa0a4 }), grass: new T.MeshLambertMaterial({ color: 0x34561a }) }; }
+  // bordi erbosi della strada: non dove si ripassa, sui ponti e dentro le rotonde
+  function stripIdx() { const N = RX.length, no = new Uint8Array(N); for (let i = 0; i < N; i++) if (BR[i]) no[i] = 1; for (const r of JX.rings) for (let i = 0; i < N; i++) if (!no[i] && Math.hypot(RX[i] - r.cx, RZ[i] - r.cz) < r.R + 3) no[i] = 1;
+    const gi = []; for (let i = 0; i < N - 1; i++) if (!(DUP[i] && DUP[i + 1]) && !no[i] && !no[i + 1]) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } STRIPS.forEach(g => g.setIndex(gi)); }
+  function jxBuild() { if (!sc || !C3.ready) return; if (JX.nr !== JX.rings.length) { JX.nr = JX.rings.length; stripIdx(); } if (JX.grp) { sc.remove(JX.grp); JX.grp.traverse(o => { if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
     const G = new T.Group(); JX.grp = G; const M = jxMats(), S = shared(), w = ROAD_W / 2, why = JX.why = { incroci: 0, rotonde: 0, cartelli: 0, saltati: 0 };
     const dash = [], signs = [], IP = new Map(), put = (geo, mt, x, y, z, yaw, s) => { let l = IP.get(mt); if (!l) IP.set(mt, l = { geo, L: [] }); l.L.push([x, y, z, yaw, s]); };   // pali e cartelli istanziati: pochi oggetti da disegnare
     const place = (x, y, z, yaw, mats) => { put(S.spole, M.pole, x, y + 1.2, z, 0, 1); mats.forEach(([mt, h, s]) => put(S.plate, mt, x + Math.sin(yaw) * 0.06, y + h, z + Math.cos(yaw) * 0.06, yaw, s)); signs.push([x, z]); why.cartelli++; };
@@ -1482,7 +1491,7 @@ let gJob = null;
       const side = (C, sg, away, rev) => { const A = [C.x + dx * Rc * away, C.z + dz * Rc * away], B = [c.jx + px * hw * sg + sx * (C.b + Rc), c.jz + pz * hw * sg + sz * (C.b + Rc)], q = [];
         for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; q.push([u * u * A[0] + 2 * u * t * C.x + t * t * B[0], u * u * A[1] + 2 * u * t * C.z + t * t * B[1]]); } return rev ? q.reverse() : q; };
       const qL = side(L, 1, aw, false), qR = side(R, -1, -aw, true);
-      pts.push([qL[0][0] - nx * 0.5, qL[0][1] - nz * 0.5]); pts.push(...qL); pts.push(...qR); pts.push([qR[qR.length - 1][0] - nx * 0.5, qR[qR.length - 1][1] - nz * 0.5]);
+      const ins = c.kind ? -0.06 : 0.5; if (c.kind) [qL, qR].forEach(q => q.forEach(p => { p[0] += nx * 0.05; p[1] += nz * 0.05; })); pts.push([qL[0][0] - nx * ins, qL[0][1] - nz * ins]); pts.push(...qL); pts.push(...qR); pts.push([qR[qR.length - 1][0] - nx * ins, qR[qR.length - 1][1] - nz * ins]);
       const v2 = pts.map(p => new T.Vector2(p[0], p[1])); let tri; try { tri = T.ShapeUtils.triangulateShape(v2, []); } catch (e) { why.saltati++; continue; }
       const yIn = RY[i] + 0.035, kk = c.kind ? 1 : 0, Y = (p, k) => (k === 0 || k === pts.length - 1) ? yIn : srY(p[0], p[1]) + 0.03;
       tri.forEach(t => t.forEach(k => { const p = pts[k]; P[kk].push(p[0], Y(p, k), p[1]); })); why.incroci++;
@@ -1495,14 +1504,21 @@ let gJob = null;
       const ms = new T.Mesh(g, M.mouth[k]); ms.userData.own = true; ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
     // --- rotonde ---
     for (const r of JX.rings) { let ys = 0, n = 0, first = -1; for (let i = 0; i < RX.length; i += 1) { const d = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (d < r.R + 4) { ys += RY[i]; n++; if (first < 0) first = i; } } if (!n) { why.saltati++; continue; }
-      const y = ys / n + 0.045, Ro = r.R + 3.2, Ri = Math.max(2.5, r.R - 3.2);
-      const an = new T.Mesh(new T.RingGeometry(Ri - 0.3, Ro, 56, 1), M.ring); an.userData.own = true; an.rotation.x = -Math.PI / 2; an.position.set(r.cx, y, r.cz); an.receiveShadow = true; G.add(an);
-      [[Ri + 0.15, Ri + 0.32], [Ro - 0.4, Ro - 0.25]].forEach(([a, b]) => { const ln = new T.Mesh(new T.RingGeometry(a, b, 56, 1), M.white); ln.userData.own = true; ln.rotation.x = -Math.PI / 2; ln.position.set(r.cx, y + 0.01, r.cz); G.add(ln); });
-      const cu = new T.Mesh(new T.CylinderGeometry(Ri, Ri, 0.24, 48, 1, true), M.curb); cu.userData.own = true; cu.position.set(r.cx, y + 0.12, r.cz); G.add(cu);
-      const gr = new T.Mesh(new T.CircleGeometry(Ri - 0.05, 48), M.grass); gr.userData.own = true; gr.rotation.x = -Math.PI / 2; gr.position.set(r.cx, y + 0.22, r.cz); gr.receiveShadow = true; G.add(gr);
-      const nb = Math.max(3, Math.min(12, Math.round(Ri * 1.5))), bush = new T.InstancedMesh(treeGeo('bush'), leafMat('bush'), nb), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
-      for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + hsh(r.cx + k), rr = k ? Ri * (0.35 + 0.3 * hsh(k * 3 + r.cz)) : 0, s = k ? 0.7 + hsh(k) * 0.4 : 1.2; ee.set(0, a, 0); qq.setFromEuler(ee); mm.compose(vv.set(r.cx + Math.cos(a) * rr, y + 0.22 + s * 0.45, r.cz + Math.sin(a) * rr), qq, ss.set(s, s, s)); bush.setMatrixAt(k, mm); bush.setColorAt(k, new T.Color().setHSL(0.27 + hsh(k + r.cx) * 0.06, 0.45, 0.28 + hsh(k * 7) * 0.08)); }
-      bush.castShadow = true; G.add(bush); why.rotonde++;
+      // 25/12/2026 sera: le misure sono quelle vere, ma la traccia GPS taglia la curva e passava sopra l'aiuola. L'aiuola ora è il cerchio più grande che sta nell'anello senza toccare la strada del giro (spostata di lato se serve);
+      // asfalto su tutto il disco, alla quota della strada anche quando la rotonda è in pendenza (prima era un piatto orizzontale)
+      const Ro = r.R + 3.2, R0 = Math.max(2.5, r.R - 3.2), near = []; for (let i = 0; i < RX.length; i++) if (Math.hypot(RX[i] - r.cx, RZ[i] - r.cz) < Ro + 4) near.push(i);
+      let ix = r.cx, iz = r.cz, Ri = 0; const st = Math.max(0.5, R0 / 14); for (let a = -R0; a <= R0; a += st) for (let b = -R0; b <= R0; b += st) { const s = Math.hypot(a, b); let q = R0 - s; if (q <= Ri) continue; for (const k of near) { q = Math.min(q, Math.hypot(RX[k] - r.cx - a, RZ[k] - r.cz - b) - w - 0.9); if (q <= Ri) break; } if (q > Ri) { Ri = q; ix = r.cx + a; iz = r.cz + b; } }
+      if (!r.pz) { const C = []; for (let k = 0; k < 24; k++) C.push([r.cx + Math.cos(k / 24 * 6.2832) * Ro, r.cz + Math.sin(k / 24 * 6.2832) * Ro]); r.pz = pzAdd(C, r.cx, r.cz, 0.1) || { P: C, q: null }; }
+      const pl = r.pz.a === undefined ? null : pzPlane(r.pz), y0 = ys / n, yR = (x, z) => { const b = pl ? pl.y + pl.A * (x - pl.x) + pl.B * (z - pl.z) + 0.1 : y0, nr = nearRoad(x, z, 12); if (!nr || nr.r > 11) return b + 0.06; const t = Math.max(0, Math.min(1, (nr.r - 3.5) / 7.5)), q = t * t * (3 - 2 * t); return nr.y + (b - nr.y) * q + 0.06; };
+      const disc = (cx, cz, ra, rb, dy, mat, na) => { const nr = Math.max(1, Math.ceil((rb - ra) / 2)), P = [], U = [], I = []; for (let j = 0; j <= nr; j++) for (let k = 0; k <= na; k++) { const a = k / na * 6.2832, q = ra + (rb - ra) * j / nr, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q; P.push(x, yR(x, z) + dy, z); U.push(x / 4, z / 4); if (j < nr && k < na) { const o = j * (na + 1) + k; I.push(o, o + 1, o + na + 1, o + 1, o + na + 2, o + na + 1); } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const N = new Float32Array(P.length); for (let k = 1; k < N.length; k += 3) N[k] = 1; g.setAttribute('normal', new T.BufferAttribute(N, 3)); mat.side = T.DoubleSide; const ms = new T.Mesh(g, mat); ms.userData.own = true; ms.receiveShadow = true; G.add(ms); };
+      disc(r.cx, r.cz, 0, Ro, 0, M.ring, 56); disc(r.cx, r.cz, Ro - 0.4, Ro - 0.25, 0.012, M.white, 72); why.rotonde++;
+      if (Ri >= 1.2) { disc(ix, iz, Ri + 0.15, Ri + 0.32, 0.012, M.white, 72); disc(ix, iz, 0, Ri, 0.2, M.grass, 48);
+        { const P = []; for (let k = 0; k < 48; k++) { const [a, b] = [k, k + 1].map(q => [ix + Math.cos(q / 48 * 6.2832) * Ri, iz + Math.sin(q / 48 * 6.2832) * Ri]), ya = yR(a[0], a[1]), yb = yR(b[0], b[1]); P.push(a[0], ya - 0.1, a[1], a[0], ya + 0.24, a[1], b[0], yb - 0.1, b[1], b[0], yb - 0.1, b[1], a[0], ya + 0.24, a[1], b[0], yb + 0.24, b[1]); }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const cu = new T.Mesh(g, M.curb); cu.userData.own = true; G.add(cu); }
+        const nb = Math.max(1, Math.min(12, Math.round(Ri * 1.5))), bush = new T.InstancedMesh(treeGeo('bush'), leafMat('bush'), nb), mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
+        for (let k = 0; k < nb; k++) { const a = k / nb * 6.283 + hsh(r.cx + k), rr = k ? Ri * (0.35 + 0.3 * hsh(k * 3 + r.cz)) : 0, s = Math.min(k ? 0.7 + hsh(k) * 0.4 : 1.2, Ri * 0.45), x = ix + Math.cos(a) * rr, z = iz + Math.sin(a) * rr; ee.set(0, a, 0); qq.setFromEuler(ee); mm.compose(vv.set(x, yR(x, z) + 0.2 + s * 0.45, z), qq, ss.set(s, s, s)); bush.setMatrixAt(k, mm); bush.setColorAt(k, new T.Color().setHSL(0.27 + hsh(k + r.cx) * 0.06, 0.45, 0.28 + hsh(k * 7) * 0.08)); }
+        bush.castShadow = true; bush.frustumCulled = false; G.add(bush); }
       // ingressi del percorso: dare precedenza (righe tratteggiate e cartelli rotatoria + dare precedenza a destra)
       for (let i = Math.max(1, first - 30); i < Math.min(RX.length, first + 400); i++) { const d0 = Math.hypot(RX[i - 1] - r.cx, RZ[i - 1] - r.cz), d1 = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (!(d0 > Ro + 0.5 && d1 <= Ro + 0.5)) continue;
         const [ex, ez] = segDir(i); for (let u = -w + 0.4; u <= w - 0.4; u += 0.8) { const x = RX[i] - ez * u, z = RZ[i] + ex * u; dash.push([x, RY[i] + 0.07, z, Math.atan2(ex, ez)]); }
@@ -1518,7 +1534,7 @@ let gJob = null;
       const mg = []; seg.forEach(q => { const p = mg[mg.length - 1]; if (p && RD[st[q[0]][0]] - RD[st[p[1]][0]] < 120) p[1] = q[1]; else mg.push([q[0], q[1]]); });
       const pri = { city: 0, town: 0, village: 1, suburb: 2, hamlet: 3 }, txc = new Map(), plate = new T.PlaneGeometry(1, 1);
       const tex = (nm, fine) => { const key = nm + (fine ? '|f' : ''); if (txc.has(key)) return txc.get(key); const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
-        g.fillStyle = '#1f4fa8'; g.fillRect(0, 0, 512, 192); g.strokeStyle = '#f4f4f0'; g.lineWidth = 10; g.strokeRect(14, 14, 484, 164); g.fillStyle = '#f7f7f4'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
+        g.fillStyle = fine ? '#f7f7f4' : '#1f4fa8'; g.fillRect(0, 0, 512, 192); g.strokeStyle = fine ? '#151515' : '#f4f4f0'; g.lineWidth = 10; g.strokeRect(14, 14, 484, 164); g.fillStyle = fine ? '#151515' : '#f7f7f4'; let fs = 92; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const t = nm.toUpperCase();
         while (g.measureText(t).width > 450 && fs > 34) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 100);
         if (fine) { g.strokeStyle = '#c8102e'; g.lineWidth = 16; g.beginPath(); g.moveTo(40, 170); g.lineTo(472, 22); g.stroke(); }
         const tt = new T.CanvasTexture(c); tt.encoding = T.sRGBEncoding; tt.anisotropy = 4; const m = new T.MeshLambertMaterial({ map: tt, side: T.DoubleSide }); txc.set(key, m); return m; };
