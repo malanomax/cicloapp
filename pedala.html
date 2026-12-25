@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1800-marce';
+var CICLOAPP_BUILD='2026-12-25-1830-marcia-fissa';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -197,7 +197,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   #assist .ab[aria-pressed=true]{background:#f43316;border-color:#f43316;box-shadow:0 0 16px rgba(244,51,22,.55)}
   #ebBtn[aria-pressed=true]{background:#1fae5b!important;border-color:#1fae5b!important;box-shadow:0 0 16px rgba(31,174,91,.55)!important}
   #assist .pm{width:36px;min-height:36px;padding:0;font:800 20px/1 Muli,sans-serif}
-  #mrcR[hidden]{display:none}#mrcR .mrcL{display:flex;align-items:center;font:800 italic 17px var(--display);text-transform:uppercase}#mrcV{min-width:52px;text-align:center;font:800 italic 26px var(--display);color:#fff}#mrcR.no #mrcV{color:var(--mut)}#mrcB{left:67%;top:36%;transform:translate(-50%,-50%);z-index:27;pointer-events:none;text-align:center;font:800 italic 92px/1 var(--display);color:#fff;text-shadow:0 3px 18px #000,0 0 4px #000}#mrcB small{display:block;font-size:22px;margin-top:4px}#mrcB[hidden]{display:none}
+  #mrcR{position:absolute;right:calc(100% + 12px);top:0;min-width:96px;padding:5px 10px 7px;box-sizing:border-box;text-align:center;border-radius:12px;background:rgba(16,20,20,.92);border:1px solid rgba(255,255,255,.2);color:#fff;pointer-events:none;transition:background .15s}#mrcR[hidden]{display:none}#mrcR b{display:block;font:800 italic 60px/1 var(--display)}#mrcR span{display:block;font:800 italic 15px/1 var(--display);text-transform:uppercase;letter-spacing:.5px;color:#cfd6d6}#mrcR.via{background:#f43316}#mrcR.no b,#mrcR.no span{color:#7d8686}#mrcR:not([hidden]){display:block}#mrcB{left:50%;top:26%;transform:translate(-50%,-50%);z-index:27;pointer-events:none;text-align:center;font:800 italic 92px/1 var(--display);color:#fff;text-shadow:0 3px 18px #000,0 0 4px #000}#mrcB small{display:block;font-size:22px;margin-top:4px}#mrcB[hidden]{display:none}
   #drawer .cmL{display:grid;grid-template-columns:46px 1fr;gap:7px 12px;align-items:center;margin:2px 0;font-size:16px}#drawer .cmL dt{height:38px;display:grid;place-items:center;border-radius:9px;background:#2a2f2f;border:1px solid #4a5353;font:800 20px/1 Muli,sans-serif}#drawer .cmL dt.on{background:#1fae5b;border-color:#1fae5b}#drawer .cmL dd{margin:0}
   #bstV{min-width:52px;text-align:center;font:800 italic 20px var(--display);color:#fff}
   #assist.off-b #bstV{color:var(--mut)}
@@ -440,9 +440,8 @@ button.go:hover,.strava-btn:hover{animation:none}
     <details id="mReg" data-s="alt"><summary>Registro</summary><div id="logList"></div></details>
   </div>
 
-  <div id="mapBox" class="ov"><div id="mapClip"><div id="map"></div><div id="mmZ"><button id="mmIn" aria-label="Zoom avanti">+</button><button id="mmOut" aria-label="Zoom indietro">−</button></div><div id="mmN" title="Nord">N</div><div id="mmAttr">Esri, OpenStreetMap</div></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span><span class="chip" id="covChip" hidden></span></div>
+  <div id="mapBox" class="ov"><div id="mrcR" hidden><b id="mrcV">12</b><span>marcia</span></div><div id="mapClip"><div id="map"></div><div id="mmZ"><button id="mmIn" aria-label="Zoom avanti">+</button><button id="mmOut" aria-label="Zoom indietro">−</button></div><div id="mmN" title="Nord">N</div><div id="mmAttr">Esri, OpenStreetMap</div></div><div id="cred"><span class="chip" id="srcChip">Fonte: —</span><span class="chip" id="photoChip">Foto: —</span><span class="chip" id="covChip" hidden></span></div>
     <div id="assist" class="carbon">
-      <div class="ar" id="mrcR" hidden><span class="ab mrcL">⚙ Marcia</span><button type="button" id="mrcM" class="pm" aria-label="Marcia più leggera">−</button><b id="mrcV">12</b><button type="button" id="mrcP" class="pm" aria-label="Marcia più dura">+</button></div>
       <div id="potR" hidden></div>
       <div class="ar"><button type="button" id="bstBtn" class="ab" aria-pressed="false" title="Abbassa le salite come il livello realtà di Rouvy (Boost 50% = Rouvy al 50%)">⚡ Boost</button><button type="button" id="bstM" class="pm" aria-label="Meno boost">−</button><b id="bstV">20%</b><button type="button" id="bstP" class="pm" aria-label="Più boost">+</button></div>
       <div class="ar"><button type="button" id="ebBtn" class="ab" aria-pressed="false" title="Bici con motore: aiuto progressivo, bici da 15 kg">🔋 E-bike</button><span class="lv" role="group" aria-label="Livello di assistenza"><button type="button" data-l="eco">Eco</button><button type="button" data-l="tour">Tour</button><button type="button" data-l="turbo">Turbo</button></span></div>
@@ -1850,9 +1849,9 @@ const mrcK=()=>MRC.on?Math.pow(1.08,MRC.n-12):1;
 function mrcGr(g){const k=mrcK();if(k===1)return g;const now=performance.now(),dt=Math.min(1,Math.max(0,(now-MRC.t)/1000));MRC.t=now;
   const vr=RL.kmh>0&&rlLive()?RL.kmh/3.6:v/k;MRC.v+=(vr-MRC.v)*Math.min(1,dt*1.5);
   const mg=(M+KIT+(AS.eb?15:MB))*G,A=ariaMax()*MRC.v*MRC.v/mg;return(k*(CRR+g/100+k*k*A)-A-CRR)*100;}
-let mrcT=0;function mrcCambia(d,forte){if(!MRC.on)return;if(RL.mode==='erg'){mrcDice('ERG','le marce non servono');return;}
+let mrcT=0,mrcT2=0;function mrcCambia(d,forte){if(!MRC.on)return;if(RL.mode==='erg'){mrcDice('ERG','le marce non servono');return;}
   const n=Math.max(1,Math.min(MRC.max,MRC.n+d));if(n===MRC.n){mrcDice(n,n===1?'marcia · la più leggera':'marcia · la più dura');return;}
-  MRC.n=n;RL.sent=RL.sent===null?null:'marcia';RL.sentT=Math.min(RL.sentT,performance.now()-1000);mrcUi();mrcDice(n,'marcia',900);}
+  MRC.n=n;RL.sent=RL.sent===null?null:'marcia';RL.sentT=Math.min(RL.sentT,performance.now()-1000);mrcUi();const e=$('mrcR');e.classList.remove('via');void e.offsetWidth;e.classList.add('via');clearTimeout(mrcT2);mrcT2=setTimeout(()=>e.classList.remove('via'),350);}
 function mrcDice(a,b,ms){const e=$('mrcB');e.innerHTML=a+(b?'<small>'+b+'</small>':'');e.hidden=false;clearTimeout(mrcT);mrcT=setTimeout(()=>{e.hidden=true;},ms||1600);}
 function mrcUi(){$('mrcR').hidden=!MRC.on;const e=RL.mode==='erg';$('mrcR').classList.toggle('no',e);$('mrcV').textContent=MRC.n;
   $('mrcR').title=e?'Con l’ERG le marce non servono: i watt li tiene il rullo':MRC.lim>0?'Il rullo è già al massimo: una marcia più dura non si sente':MRC.lim<0?'Il rullo è già al minimo: una marcia più leggera non si sente':'Marcia '+MRC.n+' di '+MRC.max;
@@ -2439,7 +2438,8 @@ setTimeout(()=>SM.auto(),1200);
 $('rlBtn').addEventListener('click',connectRullo);
 {const b=$('autoBtn'),u=()=>{b.textContent='Partenza e pausa automatiche: '+(AUTO?'sì':'no');b.setAttribute('aria-pressed',AUTO);};u();
  b.addEventListener('click',()=>{AUTO=!AUTO;salva('rulli.auto',AUTO?'1':'0');if(!AUTO&&AU.cd)cdStop();log(AUTO?'Partenza e pausa automatiche accese (coi sensori veri)':'Partenza e pausa automatiche spente');u();});}
-$('snCm').addEventListener('click',e=>{e.stopPropagation();if(!CM.dev)connectCm(SM.has('cm')?'mem':null);});$('cmBtn').addEventListener('click',()=>{if(!CM.dev){connectCm();return;}const d=CM.dev;CM.man=true;CM.dev=null;CM.giu={};batOff('cm');SM.forget('cm');MRC.on=false;MRC.n=12;RL.sent=null;mrcUi();try{d.gatt.disconnect();}catch(e){}});$('mrcM').addEventListener('click',()=>mrcCambia(-1));$('mrcP').addEventListener('click',()=>mrcCambia(1));
+$('snCm').addEventListener('click',e=>{e.stopPropagation();if(!CM.dev)connectCm(SM.has('cm')?'mem':null);});
+$('cmBtn').addEventListener('click',()=>{if(!CM.dev){connectCm();return;}const d=CM.dev;CM.man=true;CM.dev=null;CM.giu={};batOff('cm');SM.forget('cm');MRC.on=false;MRC.n=12;RL.sent=null;mrcUi();try{d.gatt.disconnect();}catch(e){}});
 $('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo(SM.has('rl')?'mem':null);});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev)connectSens('pm',SM.has('pm')?'mem':null);});$('snCs').addEventListener('click',e=>{e.stopPropagation();if(!CS.dev&&SM.has('cs'))connectSens('cs','mem');});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR(SM.has('hr')?'mem':null);});$('pmBtn').addEventListener('click',()=>connectSens('pm'));$('csBtn').addEventListener('click',()=>connectSens('cs'));
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
