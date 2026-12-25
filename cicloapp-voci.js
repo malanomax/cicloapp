@@ -5,14 +5,14 @@
 (function () {
   'use strict';
   // archivi con versione fissa: si riscaricano solo se cambiano
-  const K = 'cicloapp.voci', O = Object.assign({ modo: 'voce', vol: 0.8, percorso: true, erg: true, commento: true, pubblico: true, punto: true, scheda: true }, (() => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { return {}; } })());
+  const K = 'cicloapp.voci', O = Object.assign({ modo: 'voce', vol: 0.8, percorso: true, erg: true, commento: true, pubblico: true, punto: true, scheda: true, bere: true }, (() => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) { return {}; } })());
   const salva = () => { try { localStorage.setItem(K, JSON.stringify(O)); } catch (e) { } };
   let S = null; const dico = t => { try { window.cicloDati().log('🎙 ' + t); } catch (e) { } };
   const caso = p => Math.random() < p;
 
   // ---------- archivio delle frasi ----------
   // due archivi: il primo non cambia (resta quello già scaricato), il secondo ha i pezzi del punto ogni 5 km
-  const ARCH = ['cicloapp-voci.bin?v=2026-12-23-0900', 'cicloapp-voci2.bin?v=2026-12-23-1200'];
+  const ARCH = ['cicloapp-voci.bin?v=2026-12-23-0900', 'cicloapp-voci2.bin?v=2026-12-23-1200', 'cicloapp-voci3.bin?v=2026-12-25-1130'];
   let IDX = null, VAR = {}, carico = null;
   function carica() {
     if (carico) return carico;
@@ -24,10 +24,10 @@
         dico('Avvisi vocali pronti (' + Object.keys(IDX).length + ' frasi)'); return true;
       } catch (e) {
         if (n < 4) { await new Promise(r => setTimeout(r, 5000 * n)); return prova(i, n + 1); }
-        dico('Avvisi vocali non caricati (' + e.message + ')' + (i ? ': manca il punto ogni 5 km' : ': restano i bip')); if (!i) carico = null; return false;
+        dico('Avvisi vocali non caricati (' + e.message + ')' + (i === 2 ? ': manca il ricordo di bere e mangiare' : i ? ': manca il punto ogni 5 km' : ': restano i bip')); if (!i) carico = null; return false;
       }
     };
-    return (carico = prova(0, 1).then(ok => { if (ok) prova(1, 1); return ok; }));
+    return (carico = prova(0, 1).then(ok => { if (ok) prova(1, 1).then(() => prova(2, 1)); return ok; }));
   }
   const ult = {};
   function scegli(f) { // una variante a caso, mai la stessa due volte di fila
@@ -138,13 +138,14 @@
     const E = CLIMBS.map(c => ({ sal: true, da: c.a, a: c.b, len: c.len, avg: c.avg, c })).concat(SEGS.map(q => ({ sal: false, da: q.da, a: q.a, len: q.a - q.da, q })));
     INI = gruppi(E, 'da', 200); FIN = gruppi(E.filter(e => e.len >= 400), 'a', 60).filter(g => g.x < LEN - 150);
   }
-  let pd = null, pt = 0, prun = false, partito = false, ultimi = false, nseg = 0, kp = 0, pend = 0;
+  let pd = null, pt = 0, prun = false, partito = false, ultimi = false, nseg = 0, kp = 0, pend = 0, bp = 0, bpend = 0;
   function percorso(d, t, run, vv, wk) {
     const { LEN, SEGS, segRes } = S;
     if (!INI) prepara();
     if (pd == null || d < pd - 5 || t < pt - 1) { // inizio o ritorno indietro
-      INI.forEach(g => { g.fatto = g.x <= d; g.detta = (g.se ? g.se.da : g.x) < d - 5; }); kp = Math.floor(S.rideDist / 5000); pend = 0; FIN.forEach(g => { g.fatto = g.x <= d; g.cima = g.x <= d; }); if (LEN - d > 100) ultimi = false; if (t < 1) partito = false; nseg = segRes.length;
+      INI.forEach(g => { g.fatto = g.x <= d; g.detta = (g.se ? g.se.da : g.x) < d - 5; }); kp = Math.floor(S.rideDist / 5000); pend = 0; bp = Math.floor(t / 1200); bpend = 0; FIN.forEach(g => { g.fatto = g.x <= d; g.cima = g.x <= d; }); if (LEN - d > 100) ultimi = false; if (t < 1) partito = false; nseg = segRes.length;
     }
+    ricorda(d, t, run, vv, wk);
     if (d - pd > 60) FIN.forEach(g => { if (g.x <= d) g.fatto = g.cima = true; });
     if (O.percorso) {
       if (run && !partito && d < 40 && t < 6) { partito = true; di('parte', 'parte', [F('parte'), C('parte', 0.5)]);
@@ -183,6 +184,18 @@
       if (prun && !run && d >= LEN - 1) di('arrivo', 'arrivo', [F('arrivo'), C('arrivo', 1)], 20000);
     }
     nseg = segRes.length; pd = d; pt = t; prun = run;
+  }
+
+  // ---------- bere e mangiare ogni 20 minuti (Max 25/12/2026): battuta del telecronista e risposta del commento tecnico ----------
+  // vale per percorso e allenamento; niente se mancano meno di 8 minuti alla fine; aspetta fino a 3 minuti un momento libero
+  function ricorda(d, t, run, vv, wk) {
+    const m = Math.floor(t / 1200); if (m > bp) { bp = m; bpend = t; }
+    if (!bpend || !run) return; const W = S.WK, u = wk && W && W.b[W.b.length - 1], media = S.rideDist / Math.max(1, t);
+    if (!O.bere || t - bpend > 180 || (S.LEN - d) / Math.max(1, media) < 480 || (u && u.t0 + u.d - W.t < 480)) { bpend = 0; return; }
+    if (occ || Q.length || !VAR.bere_f) return;
+    const v12 = Math.max(100, 12 * vv) + 15 * vv, tg = S.tgt;
+    if (wk ? tg && tg.b.t0 + tg.b.d - W.t <= 25 : INI.some(g => !g.fatto && g.x > d && g.x - d < v12) || FIN.some(g => !g.fatto && g.x > d && g.x - d < 100 + 15 * vv) || INI.some(g => !g.detta && g.x <= d)) return;
+    const f = scegli('bere_f'); bpend = 0; di('bere', 'punto', [f, f.replace('_f', '_a')]);
   }
 
   // ---------- allenamento in ERG ----------
@@ -227,7 +240,7 @@
     const d = document.createElement('div'); d.className = 'mbox'; d.id = 'mVoci';
     d.innerHTML = '<b class="d">🎙 Avvisi vocali</b><div class="seg" id="vxModo"><button type="button" data-m="voce">Voce</button><button type="button" data-m="bip">Solo bip</button><button type="button" data-m="muto">Muto</button></div>' +
       '<div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Volume</span><input id="vxVol" type="range" min="0.1" max="1" step="0.05" style="flex:1;accent-color:#f43316" aria-label="Volume degli avvisi"></div>' +
-      [['percorso', 'Percorso: salite, segmenti, arrivo'], ['scheda', 'Descrizione dei segmenti'], ['punto', 'Il punto ogni 5 km'], ['erg', 'Allenamento in ERG'], ['commento', 'Commento tecnico'], ['pubblico', 'Pubblico in sottofondo']].map(([k, t]) => '<button type="button" class="sw" data-k="' + k + '" data-t="' + t + '"></button>').join('') + '<button type="button" id="vxProva">▶ Ascolta una prova</button>';
+      [['percorso', 'Percorso: salite, segmenti, arrivo'], ['scheda', 'Descrizione dei segmenti'], ['punto', 'Il punto ogni 5 km'], ['bere', 'Bere e mangiare ogni 20 minuti'], ['erg', 'Allenamento in ERG'], ['commento', 'Commento tecnico'], ['pubblico', 'Pubblico in sottofondo']].map(([k, t]) => '<button type="button" class="sw" data-k="' + k + '" data-t="' + t + '"></button>').join('') + '<button type="button" id="vxProva">▶ Ascolta una prova</button>';
     n.before(d);
     const ui = () => {
       d.querySelectorAll('#vxModo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === O.modo)); d.querySelector('#vxVol').value = O.vol;
