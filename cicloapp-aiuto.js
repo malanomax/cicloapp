@@ -7,14 +7,23 @@ const PED=!!document.getElementById('drawer');
 const q=s=>document.querySelector(s),vis=e=>!!(e&&e.getClientRects().length&&e.offsetHeight!==0);
 let lato='elenco'; // partenza: dove hai toccato per ultimo, elenco dei percorsi o scheda del percorso scelto
 if(!PED)document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t.closest('.item[data-key]')||t.closest('#det'))lato='scheda';else if(t.closest('#mid'))lato='elenco';},true);
+// DOVE ARRIVANO LE RICHIESTE DI INVITO: numero WhatsApp col prefisso (es. '39333...') oppure mail. Li decide Max; vuoti = niente pulsante
+const CONTATTO={wa:'',mail:'assistenza@malanomax.it'},CIAO='Ciao Max, vorrei provare la tua app per pedalare sui rulli. Mi mandi l’invito?\n\nIl mio nome e cognome su Strava: ';
 const TEMI={
  inizio:{t:'Come si comincia',p:[
   ['Usa un <b>computer</b> con <b>Google Chrome</b>.'],
+  ['Serve l’<b>invito di Max</b>. Se non ce l’hai, chiedilo prima.'],
   ['Premi <b>Accedi con Strava</b>.','#iSt,#emptySt,#stOn'],
   ['Scegli una strada.'],
   ['Premi <b>Pedala questo percorso</b>.','#goBtn'],
   ['Collega il rullo e pedala.']],
-  n:'Zwift e Rouvy devono essere chiusi, anche sul telefono.',v:['serve','auto']},
+  n:'Zwift e Rouvy devono essere chiusi, anche sul telefono.',v:['invito','serve','auto']},
+ invito:{t:'Come chiedo l’invito',p:[
+  ['Premi <b>Scrivi la mail</b>. È già pronta: aggiungi il tuo nome su Strava e premi Invia.',0,0,1],
+  ['Non si apre niente? Copia questo indirizzo e scrivi dalla tua posta.',0,CONTATTO.mail],
+  ['Aspetta la sua risposta.'],
+  ['Torna qui e premi <b>Accedi con Strava</b>.','#iSt']],
+  n:'Vedi «Accesso solo su invito»? Non hai sbagliato niente: manca solo l’invito. Se ce l’hai già, controlla di essere entrato con il tuo Strava.'},
  serve:{t:'Cosa mi serve',p:[
   ['<b>Un computer</b>, Windows 10 (o più nuovo) o Mac.'],
   ['<b>Il Bluetooth</b> acceso. Se il computer non ce l’ha, basta una chiavetta USB Bluetooth.'],
@@ -43,7 +52,7 @@ const TEMI={
  percorso:{t:'Prima di partire',p:[
   ['Scegli come vedere la strada.','#vista'],
   ['Premi <b>Pedala questo percorso</b>.','#goBtn']],
-  n:'Computer lento? Scegli Satellite.'},
+  n:'Senza rullo si apre sulla <b>mappa</b>. Quando colleghi il rullo arrivano le foto.'},
  io:{t:'I tuoi dati',p:[
   ['Scrivi il tuo <b>peso</b>.','#kg'],
   ['Scrivi il <b>peso della bici</b>.','#bici'],
@@ -58,9 +67,25 @@ const TEMI={
   n:'La API Key è come una password: non darla a nessuno.'},
  pedalata:{t:'Pedalare',p:[
   ['Collega il rullo.','#snRl'],
-  ['Premi <b>Pedala</b>.','#play'],
+  ['Pedala. <b>Parte da solo:</b> 3, 2, 1, VIA!'],
   ['Per finire premi <b>Termina</b>.','#endBtn']],
-  n:'Troppo dura? Accendi <b>Boost</b>: le salite diventano più facili.',v:['problemi','comandi']},
+  n:'Non hai il rullo acceso? Puoi guardare la strada lo stesso.',v:['guarda','problemi','comandi']},
+ rullo:{t:'Rullo collegato ✔',p:[
+  ['Pedala. <b>Parte da solo:</b> 3, 2, 1, VIA!'],
+  ['Ti fermi? Va in pausa. Pedali? Riparte.'],
+  ['Per finire premi <b>Termina</b>.','#endBtn']],
+  n:'Troppo dura? Accendi <b>Boost</b>: le salite diventano più facili.',v:['comandi']},
+ rulloMano:{t:'Rullo collegato ✔',p:[
+  ['Premi <b>Pedala</b>.','#play'],
+  ['Per fermarti premi <b>Pausa</b>.','#play'],
+  ['Per finire premi <b>Termina</b>.','#endBtn']],
+  n:'Vuoi che parta da solo? Apri <b>Menu</b>, <b>Altro</b> e accendi la partenza automatica.',v:['comandi']},
+ guarda:{t:'Guardare la strada senza rullo',p:[
+  ['Premi <b>Pedala</b>. La bici va da sola.','#play'],
+  ['Più veloce? Premi <b>+</b>','#wp'],
+  ['Più piano? Premi <b>−</b>','#wm'],
+  ['Per fermarti premi <b>Pausa</b>.','#play']],
+  n:'I watt sono finti: serve solo per guardare. Col rullo collegato, invece, parte da solo quando pedali.'},
  comandi:{t:'Gli altri comandi',p:[
   ['<b>− e +</b>: rullo più facile o più duro.','#wm,#wp'],
   ['<b>Boost</b>: salite più facili.','#bstBtn'],
@@ -85,7 +110,7 @@ const TEMI={
   ['Pedala regolare per 10 secondi. Non cambiare marcia.']],
   n:'Si fa una volta sola.'},
  vis:{t:'Come vedere la strada',p:[
-  ['<b>Foto</b>: la strada vera.','#mVista [data-v=foto]'],
+  ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
   ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]'],
   ['<b>3D</b>: come un videogioco. Serve un computer veloce.','#mVista [data-v="3d"]']]},
  cic:{t:'Il ciclista',p:[
@@ -118,12 +143,17 @@ const TEMI={
   ['In basso premi <b>Relaunch</b>. Chrome si riapre.'],
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
-const INDICE=[['Per cominciare',['inizio','serve','percorso','pedalata','fine']],['Rullo e sensori',['sen','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','cic','voc','alt']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',['inizio','invito','serve','percorso','pedalata','guarda','fine']],['Rullo e sensori',['sen','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','cic','voc','alt']],['I tuoi dati',['io','col']]];
+const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
+const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // quale schermata è aperta
 function dove(){
  if(PED){if(vis(q('#fin')))return 'fine';const d=q('#drawer');
   if(d&&!d.hidden){const k=d.dataset.tab||'sen';if(k==='sen'){const a=q('#rlBox details.adv');return a&&a.open?'tara':'sen';}return TEMI[k]?k:'sen';}
-  return q('#ergBtn')&&q('#ergBtn').getAttribute('aria-pressed')==='true'?'erg':'pedalata';}
+  if(q('#ergBtn')&&q('#ergBtn').getAttribute('aria-pressed')==='true')return 'erg';
+  // col rullo (o i pedali) collegato si parte pedalando: «Premi Pedala» si dice solo se la partenza automatica è spenta
+  if(q('#snRl.on,#snPm.on'))return q('#autoBtn').getAttribute('aria-pressed')==='false'?'rulloMano':'rullo';
+  return q('#play').textContent==='Pausa'?'guarda':'pedalata';}
  const i=q('#intro');if(i&&vis(i)&&!i.classList.contains('out'))return 'inizio';const a=q('#athPop');if(a&&!a.hidden)return a.dataset.tab||'io';
  if(lato==='scheda'&&q('#detBody')&&!q('#detBody').hidden)return 'percorso';const t=q('.tab[aria-selected=true]');return t&&TEMI[t.dataset.tab]?t.dataset.tab:'inizio';}
 const S=document.createElement('style');S.textContent=`
@@ -142,6 +172,7 @@ const S=document.createElement('style');S.textContent=`
 #aiu .ix h3{margin:18px 0 0;font:700 15px Muli,sans-serif;color:#aab3b1}#aiu .f{padding:10px 16px;border-top:1px solid #2c3333}#aiu .f button{width:100%;text-align:center;padding:12px;border-radius:8px;background:#2a3030}
 #aiu1{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:2400;display:flex;align-items:center;gap:14px;background:#141818;border:2px solid #f43316;border-radius:10px;padding:12px 16px;color:#fff;font:600 16px Muli,sans-serif;max-width:92vw}#aiu1 button{all:unset;cursor:pointer;font:800 16px Muli,sans-serif;color:#ff7a63;padding:6px 4px}
 @media(min-width:1180px){body.aiuP #grid{margin-right:370px}body.aiuP #top{padding-right:386px!important}body.aiuP #athPop{right:388px}body.aiuP #drawer{right:386px}body.aiuP #mapClip,body.aiuP #cred{display:none}body.aiuP #mapBox,body.aiuP #gr{right:calc(370px + var(--gx,16px))!important}body.aiuP #elevBox{right:calc(390px + var(--gx,16px) + var(--colR,250px))!important}}
+.aiuInv{display:table;margin-top:10px;background:#1fae5b;color:#fff!important;font:800 17px/1.2 Muli,sans-serif;text-decoration:none;padding:12px 18px;border-radius:9px}.aiuInv:hover{background:#25c267}#aiuPV{margin-top:14px;font:600 16px/1.4 Muli,sans-serif;color:#e9eeec}#aiuPV button{all:unset;cursor:pointer;font-weight:800;color:#ffc400;text-decoration:underline;text-underline-offset:3px;padding:4px}
 #aiuQ{position:fixed;z-index:2600;border:5px solid #ffc400;border-radius:14px;box-shadow:0 0 0 200vmax rgba(0,0,0,.72);pointer-events:none}#aiuQ span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffc400;color:#111;font:800 24px/1 Muli,sans-serif;padding:11px 16px;border-radius:10px;animation:aiuS .5s ease-in-out infinite alternate}#aiuQ.su span{bottom:calc(100% + 16px)}#aiuQ.giu span{top:calc(100% + 16px)}@keyframes aiuS{to{margin-block:9px}}
 @media(prefers-reduced-motion:reduce){#aiuQ span{animation:none}}`;
 document.head.appendChild(S);
@@ -158,7 +189,7 @@ function copia(b){const u=b.dataset.u,ok=()=>{b.querySelector('b').textContent='
  navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).then(ok,vecchio):vecchio();}
 function disegna(k){ora=k;firma=segni(k);const c=q('#aiu .c')?q('#aiu .c').scrollTop:0,T=TEMI[k];
  P.innerHTML=`<div class="h"><small>${k==='indice'||fisso?'Altre domande':'Aiuto'}</small><button type="button" class="x" data-a="chiudi" aria-label="Chiudi l’aiuto">✕</button></div><div class="c">`+(k==='indice'?`<h2>Cosa ti serve?</h2><div class="ix">${INDICE.map(([t,L])=>`<h3>${t}</h3>${L.map(x=>`<button type="button" data-k="${x}">${TEMI[x].t}</button>`).join('')}`).join('')}</div>`
- :`<h2>${T.t}</h2><ol>${T.p.map(([t,s,u],i)=>`<li><b>${i+1}</b><div>${t}${s&&[...document.querySelectorAll(s)].some(vis)?`<button type="button" class="mo" data-m="${i}">Dov’è?</button>`:''}${u?`<button type="button" class="cp" data-u="${u}"><code>${u}</code><b>Copia</b></button>`:''}</div></li>`).join('')}</ol>${T.n?`<p class="n">${T.n}</p>`:''}${(T.v||[]).map(x=>`<button type="button" class="v" data-k="${x}">${TEMI[x].t}</button>`).join('')}`)
+ :`<h2>${T.t}</h2><ol>${T.p.map(([t,s,u,inv],i)=>`<li><b>${i+1}</b><div>${t}${s&&[...document.querySelectorAll(s)].some(vis)?`<button type="button" class="mo" data-m="${i}">Dov’è?</button>`:''}${u?`<button type="button" class="cp" data-u="${u}"><code>${u}</code><b>Copia</b></button>`:''}${inv?invitoBtn():''}</div></li>`).join('')}</ol>${T.n?`<p class="n">${T.n}</p>`:''}${(T.v||[]).map(x=>`<button type="button" class="v" data-k="${x}">${TEMI[x].t}</button>`).join('')}`)
  +`</div><div class="f"><button type="button" data-a="${fisso?'segui':'indice'}">${fisso?'← Indietro':'Altre domande'}</button></div>`;}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
@@ -172,6 +203,10 @@ const M=q('#setBtn')||q('#who');M?M.parentNode.insertBefore(B,PED?null:M):docume
 const I=q('#intro');if(I){const G=B.cloneNode(true);G.id='aiuG';G.className='ghost';G.style.cssText='position:absolute;top:18px;right:18px;z-index:5';G.addEventListener('click',e=>{e.stopPropagation();P.hidden?apri():chiudi();});I.appendChild(G);}
 // solo la prima volta su questo PC
 if(!PED)setTimeout(()=>{let v=1;try{v=localStorage.getItem('cicloapp.aiuto')||(JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]').length?'1':'');}catch(e){}if(v||!P.hidden)return;const u=document.createElement('div');u.id='aiu1';u.innerHTML='Prima volta? <button type="button">Guarda come si comincia</button><button type="button" aria-label="Chiudi" style="color:#aab3b1">✕</button>';const[a,c]=u.querySelectorAll('button');a.onclick=()=>apri('inizio');c.onclick=()=>{u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}};document.body.appendChild(u);},1500);
+// chi non ha l'invito: glielo dico prima del login, e se ci prova lo stesso non resta bloccato
+if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? <button type="button">Chiedi l’invito a Max</button>';d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};box.after(d);};
+ const nota=()=>{const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">Ci sei quasi!</div>Non hai sbagliato niente. Manca solo l’invito di Max.'+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come lo chiedo?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
+ new MutationObserver(nota).observe(I,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});nota();}
 // browser o apparecchio sbagliato: lo dice subito, nella schermata iniziale
 if(I&&!navigator.bluetooth){const w=document.createElement('div');w.id='aiuNo';w.style.cssText='position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;background:#ffc400;color:#111;font:700 17px/1.35 Muli,sans-serif;padding:12px 16px;border-radius:10px;max-width:min(560px,70vw)';w.innerHTML='Qui il rullo non si collega. Apri l’app con <b>Google Chrome</b> su un <b>computer</b>. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Cosa mi serve?</button>';w.querySelector('button').onclick=e=>{e.stopPropagation();apri('serve');};I.appendChild(w);}
 window.CicloAiuto={apri,chiudi,dove,temi:TEMI};

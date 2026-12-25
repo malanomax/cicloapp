@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1000-aiuto2';
+var CICLOAPP_BUILD='2026-12-25-1230-mappa';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -107,6 +107,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #navIn{position:absolute;left:calc(50% - 110vmax);top:calc(50% - 110vmax);width:220vmax;height:220vmax;transform-origin:50% 50%;will-change:transform} /* 18/12: quadrata e grande: copre lo schermo in qualunque direzione di marcia */
 #navFog{position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;background:linear-gradient(#a9bccb 0%,#c3d0d8 55%,rgba(207,217,223,0) 100%)}
 #navIn .leaflet-container{background:#3b4a35}
+#gvBtn{position:absolute;z-index:13;left:50%;top:52%;transform:translateX(-50%)!important;font-size:18px;min-height:46px;padding:6px 20px;white-space:nowrap}#gvBtn[hidden]{display:none}
 #navTag{position:absolute;left:50%;top:calc(var(--topH,58px) + 70px);transform:translateX(-50%);background:rgba(17,20,20,.78);color:#fff;font:700 13px Muli,sans-serif;padding:5px 12px;border-radius:14px}
 #view::after{content:"";position:absolute;inset:auto 0 0 0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.55));z-index:5;pointer-events:none}
 .ov{position:absolute;z-index:10}
@@ -439,9 +440,10 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div id="ebInfo" hidden><div class="bt"><div class="bat"><i id="batFill"></i><span id="batPct">100%</span></div><select id="ebCap2" aria-label="Batteria e-bike"><option value="400">400 Wh</option><option value="500">500 Wh</option><option value="625">625 Wh</option><option value="750">750 Wh</option></select></div><div class="br"><span id="batRest">pieno</span><b id="ebW">+0 W</b></div></div>
     </div></div>
   <div id="race" class="ov" aria-live="polite"><div id="wkP" class="carbon" hidden></div><div id="segC" class="carbon" hidden></div><div id="climbC" class="carbon" hidden></div></div>
+  <button type="button" id="gvBtn" class="ov" hidden>📷 Guarda con le foto</button>
   <div id="cd" class="ov" hidden aria-live="assertive"></div>
   <div id="brk" class="ov" aria-hidden="true"><div class="t">FRENO <span>· curva</span><em id="brkL"></em></div><div class="bar"><i id="brkB"></i></div></div>
-  <div id="msg" class="ov carbon">Premi <b>Pedala</b>. Frecce ↑ ↓ per i watt, spazio per la pausa.</div>
+  <div id="msg" class="ov carbon"><b>Collega il rullo e pedala:</b> parte da solo.<br>Senza rullo? Premi <b>Pedala</b> per guardare la strada.</div>
   <div id="fin" class="ov carbon" hidden></div>
   <div id="wkT" class="ov carbon" hidden role="status"></div>
   <div id="wkGo" class="ov" hidden role="status"></div>
@@ -858,7 +860,7 @@ async function covSummary(){const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Arra
   covSrc=src;drawCov();const pc=x=>Math.round(x/N*100);let tg='';if(mode==='google'&&gList.length){gBuchi();tg=covGoogle();}
   const txt=tg||`Mapillary ${pc(m)}% · Google ${gEst?'~':''}${pc(g)}% · mappa ${pc(n)}%`;
   log('Copertura foto: '+txt);$('covChip').hidden=false;$('covChip').textContent='Copertura: '+txt;
-  if(!running){fMsg().hidden=false;fMsg().innerHTML=`<b>Copertura foto del percorso</b><br><span id="covTxt">${txt}</span><br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: ${tg?'<b style="color:#3f8cff">Google</b> · <b style="color:#a9d0ff">Google stimato</b>':'<b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b>'} · <b style="color:#9aa3a8">mappa</b></span><br>Premi <b>Pedala</b> per partire`;}}
+  if(!running){fMsg().hidden=false;fMsg().innerHTML=`<b>Copertura foto del percorso</b><br><span id="covTxt">${txt}</span><br><span style="opacity:.8;font-size:.9em">Dove non ci sono foto vedi la mappa stradale.<br>La striscia sotto l’altimetria mostra dove: ${tg?'<b style="color:#3f8cff">Google</b> · <b style="color:#a9d0ff">Google stimato</b>':'<b style="color:#3ccf6b">Mapillary</b> · <b style="color:#3f8cff">Google</b>'} · <b style="color:#9aa3a8">mappa</b></span><br><b>Collega il rullo e pedala:</b> parte da solo.<br>Senza rullo? Premi <b>Pedala</b> per guardare la strada.`;}}
 let covLT=0;
 function covLive(res,CHL,busy){const now=performance.now();if(busy&&now-covLT<700)return;covLT=now;
   const N=LEN+1,src=new Uint8Array(N),gm=new Uint8Array(N);for(const[a,b]of gaps)for(let d=Math.max(0,a);d<=Math.min(LEN,b);d++)gm[d]=1;
@@ -916,7 +918,7 @@ async function gMore(force){
     const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];if(rng.length)await gQuery(rng,{step:15,par:6,near:true,prog:gp});
     if(gWaitMsg){fMsg().hidden=true;gWaitMsg=false;}
     if(my!==longRun)return;
-    if(gList.length>n0){gFill();if(!gPano)gShow(true);
+    if(gList.length>n0){gFill();if(!gPano)gShow(mode!=='google');
       // 19/12/2026: la lista si riordina coi panorami nuovi: rimetto gli indici sui panorami che sto mostrando (prima restava bloccata sulla mappa dopo uno spostamento)
       else{const a=gList.indexOf(fr0),b=gList.indexOf(bk0);if(a>=0)gIdx=a;gBk=b>gIdx?b:Math.min(gIdx+1,gList.length-1);if(gBk>gIdx&&gList[gBk]!==bk0)gSet(1-gFront,gList[gBk].id);}}
     gBuchi();
@@ -941,9 +943,16 @@ async function gQuery(ranges,o){
   gList.sort((a,b)=>a.s-b.s);
 }
 let GP2=null;
+// 25/12/2026 (Max): senza rullo si apre sulla mappa. La ricerca dei panorami (gratis) parte lo stesso; i due riquadri Street View (a pagamento) si aprono solo
+// quando ci sono watt veri dal rullo o dai pedali, oppure con «Guarda con le foto». Le foto Mapillary si vedono sempre.
+let GVIA=false;
+function gVia(perche){if(GVIA)return;GVIA=true;log('Foto Google aperte: '+perche);if(VISTA==='foto'&&gList.length&&!gPano&&mode!=='canvas')gShow(mode==='hybrid');gViaUi();}
+function gViaUi(){const b=$('gvBtn');if(b)b.hidden=GVIA||VISTA!=='foto'||!gList.length||!!gPano||!$('fin').hidden||!$('cd').hidden;const n=$('navTag'),t=b&&!GVIA&&VISTA==='foto'&&gList.length&&mode==='google'?'Mappa · collega il rullo e vedi le foto':'';if(n)if(t){if(n.textContent!==t)n.textContent=t;}else if(n.textContent.startsWith('Mappa · '))n.textContent=NAVT;}
+setInterval(()=>{if(!GVIA&&realLive())gVia('rullo o pedali collegati');gViaUi();},500);
 function gShow(hybrid){
   if(hybrid){mode='hybrid';$('gsv').style.display='block';$('gsv').style.opacity=0;}
   else{mode='google';source='Google Street View';$('cv').style.display='none';$('gsv').style.display='block';fMsg().hidden=true;}
+  if(!GVIA&&!GP2){gViaUi();return;} // riquadri chiusi: si vede la mappa
   const box=$('gsv');
   if(GP2){ // riuso i due riquadri Street View già aperti: Google non conta un caricamento nuovo
     gPano=GP2;gFront=0;gIdx=0;gBk=gList[1]?1:0;gVer=[false,false];gPovH=[null,null];RIS.ok=false;RIS.nero=false;gDivs[0].style.opacity=1;gDivs[1].style.opacity=0;
@@ -1194,7 +1203,7 @@ function render(){gateSat();
   mmTurn(hs);
   {const dd=Math.round(dist);let nw=0;
    const gSt=gStale(),gFr=mode==='hybrid'&&gPano&&gReady[gFront]&&!gSt; // 18/12: Google conta solo se il panorama davanti è pronto e non fermo
-   if(!FOTO)nw=1;else if(mode==='google')nw=gPano&&(gSt||!gReady[gFront])?1:1-gPeso(dist);
+   if(!FOTO)nw=1;else if(mode==='google')nw=!gPano||gSt||!gReady[gFront]?1:1-gPeso(dist);
    else if(LONG||!photoBusy||PHMISS>0){if(!photos.length)nw=1;else nw=Math.max(gapW[dd]*(mode==='hybrid'?(gOk?(gFr?1-gOk[dd]:1):0):1),PHMISS);}if(FOTO&&PHMISS>0.5)FD.mappa++;
    const nv=$('nav');if(G3D){nv.style.opacity=0;W3OP=nw;$('w3d').style.opacity=nw.toFixed(3);}else nv.style.opacity=nw.toFixed(3);
    if((nw>0.01||(LONG&&(photos.length||mode==='google')))&&!G3D&&!V3D){navInit();const q=at(dist);if(now-navT>(nw>0.01?60:900)){navT=now; /* 18/12: mappa tenuta pronta anche nascosta, così compare subito */navMap.setView([q.lat,q.lon],18,{animate:false});}
@@ -1206,6 +1215,7 @@ function render(){gateSat();
   const target=headAt(dist);if(hs===null)hs=target;hs=(hs+angDiff(target,hs)*Math.min(1,rdt*2.5)+360)%360;const head=hs;
   AVLAT=0;AVOPP=false; // fuori dai panorami Google l'avatar sta al centro
   if(!FOTO)return;
+  if(mode==='google'&&!gPano)return;
   if((mode==='google'||mode==='hybrid')&&gPano){
     const gRaw=mode==='google'?gPeso(dist):gapW[Math.round(dist)]*(gOk?gOk[Math.round(dist)]:1),gw=gRaw*(gReady[gFront]&&!gStale()?1:0);
     $('gsv').style.opacity=mode==='google'&&gw>0?1:gw; // solo Google: sfuma la mappa sopra la foto
@@ -1334,15 +1344,15 @@ function vaiElenco(){if(!daSalvare()){location.href=ELENCO;return;}
     b.innerHTML='<div style="font-weight:700;color:#ffc400;margin-bottom:10px">Non l’hai salvata su Strava. Se esci non si può più salvare: esci lo stesso?</div><button id="finResta">Resta qui</button> <button id="finEsci">Esci lo stesso</button>';$('fin').append(b);
     $('finResta').addEventListener('click',()=>b.remove());$('finEsci').addEventListener('click',()=>{location.href=ELENCO;});}
   b.scrollIntoView({block:'nearest'});$('finResta').focus();}
-function showFinish(ended){const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
+function showFinish(ended){const vero=recW>=30;const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
   $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}${r.aiu&&r.aiu.size?` <small style="color:#ffc400">${[...r.aiu].join(' · ')}</small>`:''}</span></div>`).join('')}</div>`:''}
-  <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02"><span class="lg st"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg></span>Salva su Strava</button>':''}</div>
-  <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
+  <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn&&vero?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02"><span class="lg st"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg></span>Salva su Strava</button>':''}</div>
+  <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn||!vero?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
   $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});
   $('finHome').addEventListener('click',vaiElenco);
   if($('resume'))$('resume').addEventListener('click',()=>{$('fin').hidden=true;$('play').click();});
-  if(conn)$('toStrava').addEventListener('click',saveStrava);
+  if(conn&&vero)$('toStrava').addEventListener('click',saveStrava);
   // archivio delle uscite fatte (nel browser)
   if(recLive>=30)try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(archT0&&archT0===recT0)U.pop();archT0=recT0;U.push({data:(recT0||new Date()).toISOString(),nome:NOME,key:PERC?PERC.key:'demo',dist:rideDist,dur:Math.round(time),wmed:Math.round(aw),kmh:+sp.toFixed(1),da:PERC?+PERC.da||0:0,a:PERC?+PERC.a||LEN:LEN,fine:dist>=LEN-1,ebike:!!AS.usedE});while(U.length>200)U.shift();(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}catch(e){}
   else if(time>=30){const fm=$('finMsg');if(fm)fm.textContent=(fm.textContent?fm.textContent+' · ':'')+'Pedalata senza rullo smart collegato: non salvata in «Le mie uscite».';} // 18/12 sera: decisione di Max
@@ -2089,9 +2099,9 @@ function raceFit(){const r=$('race'),pw=$('pw');if(!r||!pw)return;r.classList.re
   for(const c of['f1','f2','f3','f4']){if(r.getBoundingClientRect().bottom<=pt)return;r.classList.add(c);}}
 setInterval(raceFit,500);addEventListener('resize',raceFit);
 // ---------- Registrazione dell'uscita ----------
-let rec=[],recT0=null,recNext=0,saved=false,recLive=0; // recLive: secondi con watt dal rullo smart
-function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recLive=0;}
-  while(time>=recNext){const p=at(dist);if(fresh(RL)&&RL.live)recLive++;rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow,ct:coreT!=null&&performance.now()-coreLast<15000?coreT:null});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
+let rec=[],recT0=null,recNext=0,saved=false,recLive=0,recW=0; /* recW: secondi con watt veri, da rullo o pedali (25/12/2026: le simulazioni non vanno su Strava) */ // recLive: secondi con watt dal rullo smart
+function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recLive=0;recW=0;}
+  while(time>=recNext){const p=at(dist);if(fresh(RL)&&RL.live)recLive++;if(realLive())recW++;rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow,ct:coreT!=null&&performance.now()-coreLast<15000?coreT:null});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
 
 // ---------- Segmenti preferiti (⭐) e salite ----------
 // I segmenti arrivano dalla partenza (PERC.segs, metri dall'inizio del tratto). Le salite le trovo sull'altimetria smussata.
@@ -2352,7 +2362,7 @@ G3D=VISTA==='foto'&&BUCHI==='3d';
 // ---------- Riserva: ricarica la pagina e riparte da dove eri (solo se il 3D o l'avatar danno errore) ----------
 const RIPK='cicloapp.riprendi';
 function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.mode,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
-    if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,recLive,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
+    if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,recLive,recW,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
       AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE,usedP:AS.usedP},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
       arch:!!(archT0&&recT0&&archT0===recT0),
       wk:WK?{id:WK.id,t:WK.t,pct:WK.pct,trace:WK.trace,i:WK.i,fine:WK.fine}:null});
@@ -2361,7 +2371,7 @@ function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.m
   if(!o||o.href!==location.href||Date.now()-o.t>180000)return;
   if(o.rmode){RL.mode=o.rmode==='erg'?'erg':'sim';rlUi();} // cambiando vista o ciclista l'ERG resta com'era
   dist=Math.max(0,Math.min(LEN-0.5,+o.dist||0));hs=null;
-  if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;recLive=+o.recLive||0;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
+  if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;recLive=+o.recLive||0;recW=+o.recW||recLive;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
     [npB,npBt,npR,npS,np4,npN]=o.np;Object.assign(AS,o.AS);segRes.length=0;(o.segRes||[]).forEach(r=>segRes.push(Object.assign(r,{aiu:new Set(r.aiu||[])})));
     if(o.arch)archT0=recT0;
     if(WK&&o.wk&&o.wk.id===WK.id)Object.assign(WK,o.wk);} // l'allenamento riprende dal punto in cui era
@@ -2373,7 +2383,7 @@ function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b
 function mDraw(){mSeg('mFonte','f',FONTE==='mapillary'?'mapillary':'auto');mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);const k=avScelto();mSeg('mAv','a',k);mSeg('mAv2','a',k);
   $('mFotoOpt').hidden=VISTA!=='foto';}
 function mFermo(){if(running){$('avScN').textContent='Metti in pausa per cambiare: poi riparti da dove eri.';$('avScN').hidden=false;mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
-document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v===VISTA||!mFermo())return;salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
+document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||!mFermo())return;salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
 document.querySelectorAll('#mFonte button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f,cur=FONTE==='mapillary'?'mapillary':'auto';if(f===cur||!mFermo())return;salva('rulli.fonte',f);FONTE=f;avviaVista(true);}));
 document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;salva('rulli.buchi',v);BUCHI=v;avviaVista(true);}));
 document.querySelectorAll('#mFq button').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.q;if(q===FQ)return;FQ=q;salva('rulli.fotoq',FQ);log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
@@ -2400,6 +2410,7 @@ function avCarta(){const w=avWho(),q=POTERI[w];const k=avScelto();
 document.querySelectorAll('#mAv button,#mAv2 button').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.a;const k=avScelto();if(a===k||!mFermo())return;
   const w=avWho();salva('rulli.avatar',a);if(avWho()!==w){cambiaPoteri();nomeTag();if(window.THREE)mettiAvatar();}
   mDraw();avCarta();$('avSc').hidden=true;$('avCambia').focus();}));
+$('gvBtn').addEventListener('click',e=>{e.currentTarget.blur();gVia('chieste con il pulsante');});
 mDraw();
 // il mondo 3D si costruisce una volta sola: dopo, si mostra e si nasconde
 let M3D='';
@@ -2440,6 +2451,6 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-25-1000"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-25-1200"></script>
 </body>
 </html>
