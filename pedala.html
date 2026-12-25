@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1330-bere';
+var CICLOAPP_BUILD='2026-12-25-1600-paracadute';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2200,7 +2200,16 @@ function fpsTick(dt){if(!dt||document.hidden)return;FPS.ema+=(1/Math.max(dt,0.00
   else{if(FPS.ema>45){if(!FPS.t)FPS.t=now;else if(now-FPS.t>20000){FPS.lento=false;FPS.t=0;log('🖥 Il PC va bene ('+Math.round(FPS.ema)+' fps): torno alle foto grandi');}}else FPS.t=0;}}
 const fotoLeggere=()=>FQ==='small'||(FQ==='auto'&&FPS.lento);
 window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere()});
-function loop(t){const dt=last?Math.min(0.1,(t-last)/1000):0;last=t;fpsTick(dt);if(running&&!avIntro&&!holdTick()){step(dt);wkTick(dt);recTick();segTick();}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();wkUi();avTick(dt);requestAnimationFrame(loop);}
+// 25/12/2026 (Lecce): sui PC lenti, sotto 10 fotogrammi al secondo, il tempo rallentava e i blocchi dell'allenamento si allungavano.
+// Ora si recupera tutto il tempo vero, a passetti di 0,1 s (al massimo 5 s per volta, così una scheda nascosta resta in pausa).
+function loop(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,vero);last=t;fpsTick(dt);lentoTick(vero);if(running&&!avIntro&&!holdTick()){for(let r=Math.min(5,vero);r>1e-6&&running;r-=0.1){const h=Math.min(0.1,r);step(h);wkTick(h);recTick();segTick();}}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();wkUi();avTick(dt);requestAnimationFrame(loop);}
+// 25/12/2026 (Lecce, 3D su un Mac del 2015): se pedalando il 3D resta sotto 12 fotogrammi al secondo per 10 secondi si passa da soli al satellite.
+// Si aspetta che il mondo 3D sia pronto da 20 s (il caricamento è sempre lento). Chi poi rimette il 3D dal Menu lo tiene (rulli.d3voluto).
+const LEN3={da:0,t:0,n:0};
+function lentoTick(vero){if(!V3D||!running||avIntro||document.hidden||vero>5||!window.Ciclo3D||!Ciclo3D.ready){LEN3.t=LEN3.n=0;if(!V3D||!window.Ciclo3D||!Ciclo3D.ready)LEN3.da=0;return;}
+  LEN3.da+=vero;if(LEN3.da<20||leggi('rulli.d3voluto')==='1')return;LEN3.t+=vero;LEN3.n++;if(LEN3.t<10)return;const f=LEN3.n/LEN3.t;LEN3.t=LEN3.n=0;if(f>=12)return;
+  log('🖥 3D troppo lento ('+f.toFixed(1)+' fotogrammi al secondo): passo al satellite');salva('rulli.vista','sat');salva('rulli.d3lento','1');VISTA='sat';avviaVista(true);
+  wkMsg('Il tuo computer fa fatica col 3D.<br>Ti ho messo la <b>mappa</b>. Tu continua a pedalare.',9000);}
 requestAnimationFrame(loop);
 
 
@@ -2384,7 +2393,7 @@ function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b
 function mDraw(){mSeg('mFonte','f',FONTE==='mapillary'?'mapillary':'auto');mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);const k=avScelto();mSeg('mAv','a',k);mSeg('mAv2','a',k);
   $('mFotoOpt').hidden=VISTA!=='foto';}
 function mFermo(){if(running){$('avScN').textContent='Metti in pausa per cambiare: poi riparti da dove eri.';$('avScN').hidden=false;mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
-document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||!mFermo())return;salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
+document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||!mFermo())return;if(v==='3d'&&leggi('rulli.d3lento')==='1')salva('rulli.d3voluto','1');salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
 document.querySelectorAll('#mFonte button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f,cur=FONTE==='mapillary'?'mapillary':'auto';if(f===cur||!mFermo())return;salva('rulli.fonte',f);FONTE=f;avviaVista(true);}));
 document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;salva('rulli.buchi',v);BUCHI=v;avviaVista(true);}));
 document.querySelectorAll('#mFq button').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.q;if(q===FQ)return;FQ=q;salva('rulli.fotoq',FQ);log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
