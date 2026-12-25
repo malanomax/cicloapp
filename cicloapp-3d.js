@@ -217,7 +217,7 @@
   function satImg(z, tx, ty) { const k = z + '/' + tx + '/' + ty; if (sat.has(k)) return sat.get(k);
     const p = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null);
       im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`; });
-    sat.set(k, p); return p; }
+    sat.set(k, p); if (sat.size > 220) sat.delete(sat.keys().next().value); return p; }   // 25/12/2026: al massimo 220 riquadri tenuti (prima si accumulavano per tutto il giro)
   async function chunkTexture(x0, z0, zoom, size) {
     const la0 = LAT(z0), la1 = LAT(z0 + CH), lo0 = LON(x0), lo1 = LON(x0 + CH);
     const gx0 = lon2tx(lo0, zoom) * 256, gx1 = lon2tx(lo1, zoom) * 256, gy0 = lat2ty(la0, zoom) * 256, gy1 = lat2ty(la1, zoom) * 256;
@@ -291,7 +291,12 @@
       if (rp.length) { const pm = new T.InstancedMesh(new T.BoxGeometry(0.09, 0.8, 0.09), new T.MeshLambertMaterial({ color: 0x8e9396 }), rp.length);
         rp.forEach((p, k) => { m.compose(new T.Vector3(p[0], p[1] + 0.4, p[2]), q, new T.Vector3(1, 1, 1)); pm.setMatrixAt(k, m); }); ch.grp.add(pm); } }
   }
-  function dropChunk(k) { const ch = chunks.get(k); if (!ch) return; sc.remove(ch.grp); ch.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); chunks.delete(k); }
+  // 25/12/2026: si libera solo ciò che nessun altro usa (alberi, pali e materiali in comune restano: prima si cancellavano e si ricaricavano a ogni pezzo tolto, con uno scatto)
+  // e si liberano anche i gruppi di oggetti ripetuti (InstancedMesh), che prima restavano nella scheda grafica.
+  function dropChunk(k) { const ch = chunks.get(k); if (!ch) return; chunks.delete(k); if (!ch.grp) return; sc.remove(ch.grp); const G = new Set(), M = new Set();
+    const vedi = o => { if (o.geometry) G.add(o.geometry); if (o.material) [].concat(o.material).forEach(m => { M.add(m); if (m.map) M.add(m.map); }); if (o.customDepthMaterial) M.add(o.customDepthMaterial); }; sc.traverse(vedi);
+    ch.grp.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !G.has(o.geometry)) o.geometry.dispose();
+      if (o.material) [].concat(o.material).forEach(m => { if (M.has(m)) return; if (m.map && !M.has(m.map)) m.map.dispose(); m.dispose(); }); }); }
   function computeBias() { // differenza media tra altitudine della traccia e quella del terreno, dove c'è
     const L = []; for (let i = 0; i < RX.length; i += 10) { const h = demH(LAT(RZ[i]), LON(RX[i])); if (h != null) L.push(h - e0 - RY[i]); if (L.length > 300) break; }
     if (L.length < 5) return; L.sort((a, b) => a - b); bias = L[L.length >> 1]; log('3D: altitudine del terreno allineata alla traccia (' + bias.toFixed(1) + ' m)'); }
@@ -1608,5 +1613,6 @@ let gJob = null;
   };
   { const tk = C3.tick; C3.tick = function (d, h, dr) { const t0 = performance.now(); if (C3._lt && t0 - C3._lt > 50 && t0 - C3._lt < 2000) pf('scatto: tra due fotogrammi', t0 - C3._lt); C3._lt = t0;
       const r = tk.call(this, d, h, dr); pf('fotogramma 3D (calcolo + invio al disegno)', performance.now() - t0); return r; }; }
+  C3.salute = () => ({ geo: rd.info.memory.geometries, tex: rd.info.memory.textures, prog: rd.info.programs ? rd.info.programs.length : 0, pezzi: chunks.size, sat: sat.size, dem: dem.size, fps: FX.fps });
   C3.stato = () => ({ pezzi: [...chunks.keys()].filter(k => !k.endsWith('…')).length, in_coda: queue.length, in_costruzione: building, dem: dem.size, sat: sat.size, bias, alberi_case: [...decoBy.values()].reduce((a, b) => [a[0] + b.trees.length, a[1] + b.bld.length], [0, 0]) });
 })();

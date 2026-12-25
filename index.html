@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1640-verifica';
+var CICLOAPP_BUILD='2026-12-25-1730-sicura';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
@@ -491,6 +491,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script>
 'use strict';
@@ -1115,5 +1116,7 @@ drawIntro();if(CicloStrava.stato())leggiProfilo();
  if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
 </script>
 <script src="cicloapp-aiuto.js?v=2026-12-25-1640"></script>
+<script>/* 25/12/2026: pedalata interrotta e non salvata → si può riprendere */
+if(window.CicloSalva&&window.CicloArch)CicloArch.pronto.then(function(){return CicloSalva.elenco();}).then(function(L){if(L.length)CicloSalva.avviso(L[0],function(u){CicloSalva.apri(u,'pedala.html');});});</script>
 </body>
 </html>

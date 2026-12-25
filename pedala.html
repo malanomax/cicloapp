@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1600-paracadute';
+var CICLOAPP_BUILD='2026-12-25-1730-sicura';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -477,13 +477,14 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-23-2030"></script>
+<script src="cicloapp-3d.js?v=2026-12-25-1730"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-24-0930-avatar13-poteri"></script>
 <script src="cicloapp-strava.js?v=2026-12-19-2030"></script>
 <script src="cicloapp-archivio.js?v=2026-12-17-0040"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script src="cicloapp-voci.js?v=2026-12-25-1130" defer></script>
 <script type="text/plain" id="mainJS">
@@ -1342,7 +1343,7 @@ const daSalvare=()=>!$('fin').hidden&&!saved&&recLive>=30&&rec.length>=10&&!!(wi
 function vaiElenco(){if(!daSalvare()){location.href=ELENCO;return;}
   let b=$('finNo');if(!b){b=document.createElement('div');b.id='finNo';b.setAttribute('role','alert');b.style.cssText='margin-top:14px;padding:12px;border:1px solid #ffc400;border-radius:10px';
     b.innerHTML='<div style="font-weight:700;color:#ffc400;margin-bottom:10px">Non l’hai salvata su Strava. Se esci non si può più salvare: esci lo stesso?</div><button id="finResta">Resta qui</button> <button id="finEsci">Esci lo stesso</button>';$('fin').append(b);
-    $('finResta').addEventListener('click',()=>b.remove());$('finEsci').addEventListener('click',()=>{location.href=ELENCO;});}
+    $('finResta').addEventListener('click',()=>b.remove());$('finEsci').addEventListener('click',()=>{buttaUscita().then(()=>{location.href=ELENCO;});});}
   b.scrollIntoView({block:'nearest'});$('finResta').focus();}
 function showFinish(ended){const vero=recW>=30;const sp=time>0?rideDist/time*3.6:0,aw=time>0?wsum/time:0;
   const conn=!!(window.CicloStrava&&CicloStrava.stato());
@@ -1410,9 +1411,9 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
     let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
     if(u.error)throw new Error(u.error);
-    if(!u.activity_id){m.textContent='Caricato: Strava lo sta ancora elaborando, lo trovi tra poco.';saved=true;return;}
+    if(!u.activity_id){m.textContent='Caricato: Strava lo sta ancora elaborando, lo trovi tra poco.';saved=true;alSicuro();return;}
     try{await CicloStrava.api('/activities/'+u.activity_id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sport_type:'VirtualRide',trainer:false})});}catch(e){log('Tipo attività non cambiato: '+e.message);}
-    saved=true;m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
+    saved=true;alSicuro();m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
     try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
   }catch(e){m.textContent='Non salvata: '+e.message;b.disabled=false;}}
@@ -1447,6 +1448,7 @@ function creaAvatar(avc,pronto){
   const T=THREE;
   const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true,powerPreference:'high-performance'});
   let pr=Math.min(1.5,devicePixelRatio||1);rd.setPixelRatio(pr);
+  avc.addEventListener('webglcontextlost',()=>{if(morto)return;REG('grafica','scheda grafica persa nell\'avatar'+salute());setTimeout(()=>{if(!morto)rifaiAvatar('scheda grafica persa');},1500);});
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,400);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);const camQ=cam.quaternion.clone();let camW=0;
   const camLargo=()=>{const w=V3D&&window.Ciclo3D&&Ciclo3D.largo||0;if(Math.abs(w-camW)<0.0005&&(w||!camW))return;camW=w;cam.quaternion.copy(camQ);if(w)cam.rotateX(0.12*w);cam.fov=42+18*w;cam.updateProjectionMatrix();cam.updateMatrixWorld();}; // 23/12: come la telecamera del 3D vicino ai monumenti
  
@@ -1649,7 +1651,7 @@ function creaAvatar(avc,pronto){
   if(AVNEW&&T.GLTFLoader&&window.CicloAvatar){avOld(false);if(NUOVO)lean.visible=false;const LD=new T.GLTFLoader(),who=WHO in AVN?WHO:'max',gv=RICKY?'2026-12-23-1840':'2026-12-18-0815';LD.load('immagini/casco-'+(TIPO?CicloNuovi.casco(who):who)+'.glb?v='+gv,cg=>LD.load('immagini/avatar-'+who+'.glb?v='+gv,g=>{if(morto)return;
     try{RID=(NUOVO?CicloNuovi.Avatar:CicloAvatar)(T,g,cg);lean.add(RID.obj);
       if(NUOVO)try{M2=CicloNuovi.monta({who:WHO,rd,sc,cam,root,lean,legs,crankArms,ring,RID,AX,RW,FIT,sun,rim,fill,shadow,spR,spF,i0,i1,extras:g.parser.json.extras});lean.visible=true;log('Avatar nuovo di '+AVN[WHO]+': qualità '+M2.livello+' · '+M2.scheda);}
-      catch(e){log('Avatar nuovo non riuscito, torno a quello di prima: '+e.message);try{sessionStorage.setItem('rulli.avnuovo.errore',e.message);}catch(x){}if(typeof ricarica==='function')ricarica();else location.reload();return;}
+      catch(e){log('Avatar nuovo non riuscito, torno a quello di prima: '+e.message);try{sessionStorage.setItem('rulli.avnuovo.errore',e.message);}catch(x){}if(running)throw e;if(typeof ricarica==='function')ricarica();else location.reload();return;}
       if(RICKY)cg.scene.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{if(/argento|lente/.test(m.name))envOn(m,m.name==='argento'?0.95:0.8);});}); // riflessi sul casco argento
       if(RICKY&&!M2)legs.forEach(l=>{l.ft.visible=false;l.sole.scale.set(0.8,1.2,0.36);}); // scarpe bianche: sotto resta solo il pedale
       if(WHO==='max'){FIT.stS=V(0,1.50,-0.32);FIT.stHd=V(0,1.67,-0.39);FIT.stHn=V(0.11,0.99,-0.56);} // 18/12/2026: da fermo Max sta più dritto, con le mani appoggiate sui poggiagomiti (prima era piegato a 45° sulle leve)
@@ -2202,7 +2204,38 @@ const fotoLeggere=()=>FQ==='small'||(FQ==='auto'&&FPS.lento);
 window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere()});
 // 25/12/2026 (Lecce): sui PC lenti, sotto 10 fotogrammi al secondo, il tempo rallentava e i blocchi dell'allenamento si allungavano.
 // Ora si recupera tutto il tempo vero, a passetti di 0,1 s (al massimo 5 s per volta, così una scheda nascosta resta in pausa).
-function loop(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,vero);last=t;fpsTick(dt);lentoTick(vero);if(running&&!avIntro&&!holdTick()){for(let r=Math.min(5,vero);r>1e-6&&running;r-=0.1){const h=Math.min(0.1,r);step(h);wkTick(h);recTick();segTick();}}if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}rlTick();render();if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01);ui();raceUi();wkUi();avTick(dt);requestAnimationFrame(loop);}
+// 25/12/2026 (blocco di Max dopo 1:04:59 in 3D): prima il fotogramma successivo si chiedeva solo alla fine, senza protezione: un errore solo fermava tutto.
+// Ora ogni parte è protetta da sola (prot) e, se lo schermo smette di disegnare, tempo, watt, ERG e registrazione vanno avanti lo stesso (guardiano).
+const REG=(k,m)=>{if(window.CicloSalva)CicloSalva.registra(k,m);};
+const GUAI={},ULT={f:performance.now(),d3:0};
+function prot(k,f){try{f();if(GUAI[k])GUAI[k].fila=0;}catch(e){const g=GUAI[k]||(GUAI[k]={n:0,fila:0});g.n++;g.fila++;
+  if(g.n<=3||g.n%500===0){REG('errore',k+' (n. '+g.n+', km '+(dist/1000).toFixed(2)+'): '+(e&&(e.stack||e.message)||e));log('⚠️ Errore in «'+k+'»: '+(e&&e.message||e));}
+  if(g.fila>=3){if(k==='3D'){g.fila=0;via3D('errore');}else if(k==='avatar'){g.fila=0;rifaiAvatar('errore');}}}}
+function motore(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,vero);last=Math.max(last,t);
+  if(running&&!avIntro&&!holdTick()){for(let r=Math.min(5,vero);r>1e-6&&running;r-=0.1){const h=Math.min(0.1,r);prot('pedalata',()=>step(h));prot('allenamento',()=>wkTick(h));prot('registrazione',recTick);prot('segmenti',segTick);}}
+  if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}
+  prot('rullo',rlTick);return[vero,dt];}
+function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
+  prot('vista',render);if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)prot('3D',()=>Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01));
+  prot('cruscotto',ui);prot('gara',raceUi);prot('allenamento a schermo',wkUi);prot('avatar',()=>avTick(dt));}
+// dal 3D alla mappa senza fermare la pedalata; la scelta dell'atleta non si cambia: la prossima volta si riapre in 3D
+function via3D(perche){if(performance.now()-ULT.d3<3000&&ULT.d3)return;const era=V3D;if(!V3D&&!G3D)return;ULT.d3=performance.now();REG('3D','tolto: '+perche+' · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
+  log('🖥 3D fermato ('+perche+'): passo al satellite');if(era)VISTA='sat';BUCHI='sat';if(perche!=='fermo')M3D='ko';avviaVista(true);
+  wkMsg('Il 3D si è bloccato.<br>Ti ho messo la <b>mappa</b>. Tu continua a pedalare.',9000);}
+// guardiano: gira da solo, senza aspettare lo schermo
+let guardT=0;
+setInterval(()=>{const now=performance.now();if(document.hidden){ULT.f=now;return;}const f=now-ULT.f;if(f<3000){guardT=0;return;}
+  if(!guardT){guardT=now;REG('schermo','fermo da '+(f/1000).toFixed(1)+' s · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());log('🖥 Lo schermo non si aggiorna: la pedalata va avanti lo stesso');}
+  if(running&&avIntro)avIntro=0;motore(now);prot('cruscotto',ui);if(f>5000)via3D('fermo');},250);
+document.addEventListener('visibilitychange',()=>{ULT.f=performance.now();});
+// scheda grafica persa (memoria finita o driver riavviato): il 3D lascia il posto alla mappa, l'avatar si rifà da capo
+$('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());via3D('scheda grafica persa');M3D='ko';});
+let avRif=0;function rifaiAvatar(perche){REG('avatar',perche+' · km '+(dist/1000).toFixed(2));avIntro=0;
+  if(++avRif>3){avTick=()=>{};$('av').style.visibility='hidden';log('Avatar tolto: '+perche);return;}
+  try{mettiAvatar();log('Avatar rifatto: '+perche);}catch(e){avTick=()=>{};$('av').style.visibility='hidden';REG('avatar','non si rifà: '+e.message);}}
+function salute(){const m=performance.memory;let o=' · '+Math.round(FPS.ema)+' fps · vista '+VISTA+(m?' · memoria '+Math.round(m.usedJSHeapSize/1048576)+' MB':'');try{if(window.Ciclo3D&&Ciclo3D.salute)o+=' · 3D '+JSON.stringify(Ciclo3D.salute());}catch(e){}return o;}
+setInterval(()=>{if(running&&time>5)REG('stato','km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());},120000);
+window.cicloGuai=()=>JSON.parse(JSON.stringify(GUAI));
 // 25/12/2026 (Lecce, 3D su un Mac del 2015): se pedalando il 3D resta sotto 12 fotogrammi al secondo per 10 secondi si passa da soli al satellite.
 // Si aspetta che il mondo 3D sia pronto da 20 s (il caricamento è sempre lento). Chi poi rimette il 3D dal Menu lo tiene (rulli.d3voluto).
 const LEN3={da:0,t:0,n:0};
@@ -2246,9 +2279,18 @@ let wkMsgT=0;function wkMsg(h,ms){const el=$('wkT');el.innerHTML=h;el.hidden=fal
 // 24/12/2026, ERG più pronto: al cambio di blocco il comando parte 1,5 s prima e per 3 s spinge un po' di più (al massimo 30 W);
 // la correzione aspetta 6 s che il rullo si assesti e poi guarda la media di 4 s, così non insegue le oscillazioni.
 let PMC=0,PMT=0,ETG=null,ETT=0,ESP=0,EBU=[];
+// 25/12/2026 (Max: «un po' dura la partenza»): alla partenza e dopo una sosta (3 s senza pedalare) l'ERG sale piano da 100 W al bersaglio:
+// 25 s alla partenza, 15 s dopo una sosta; più piano finché la cadenza è sotto 60.
+const ERP={p:0,z:0,d:25,t:0};
+function ergRampa(now){const dt=Math.min(1,Math.max(0,(now-ERP.t)/1000));ERP.t=now;const w=srcW(),c=srcC();
+  if(!running){ERP.p=0;ERP.z=0;ERP.d=time<60?25:15;return 0;}
+  if(w!=null&&w<15&&(c==null||c<15)){ERP.z+=dt;if(ERP.z>=3){ERP.p=0;ERP.d=time<60?25:15;}}
+  else{ERP.z=0;if(ERP.p<1)ERP.p=Math.min(1,ERP.p+dt/ERP.d*(c!=null&&c<60?0.4:1));}
+  return ERP.p;}
 function ergW(){let tg=RL.target;if(wkOn()){const b=CicloICU.bersaglio(WK,WK.t+1.5);if(b)tg=Math.round((b.w==null?WK.ftp*0.55:b.w)*WK.pct/100);}
-  const now=performance.now();if(!running){ETG=null;EBU=[];return Math.min(RL.target,100);}
+  const now=performance.now(),rp=ergRampa(now);if(!running){ETG=null;EBU=[];return Math.min(RL.target,100);}
   if(ETG===null||Math.abs(tg-ETG)>=8){ESP=ETG===null?0:Math.max(-30,Math.min(30,(tg-ETG)*0.7));ETT=now;EBU=[];}ETG=tg;
+  if(rp<1){ESP=0;ETT=now;EBU=[];const m=Math.max(0,Math.round(tg+PMC));return m<=100?m:Math.min(m,100+Math.round((m-100)*rp/5)*5);}
   if(now-ETT>6000&&typeof PM!=='undefined'&&fresh(PM)&&fresh(RL)){
     if(!EBU.length||now-EBU[EBU.length-1][0]>=250)EBU.push([now,tg-PM.w]);while(EBU.length&&now-EBU[0][0]>4000)EBU.shift();
     if(now-PMT>2000&&EBU.length>=12){PMT=now;const e=EBU.reduce((a,x)=>a+x[1],0)/EBU.length;if(Math.abs(e)>3)PMC=Math.max(-60,Math.min(60,Math.round(PMC+Math.max(-10,Math.min(10,e*0.25)))));}}
@@ -2371,14 +2413,16 @@ let BUCHI=leggi('rulli.buchi')==='3d'?'3d':'sat';
 G3D=VISTA==='foto'&&BUCHI==='3d';
 // ---------- Riserva: ricarica la pagina e riparte da dove eri (solo se il 3D o l'avatar danno errore) ----------
 const RIPK='cicloapp.riprendi';
-function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.mode,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
-    if(time>=1)Object.assign(o,{time,wsum,rideDist,rec,recT0:recT0&&recT0.toISOString(),recNext,recLive,recW,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
+const statoUscita=()=>({time,wsum,rideDist,recT0:recT0&&recT0.toISOString(),recNext,recLive,recW,saved,hrSum,hrT,np:[npB,npBt,npR,npS,np4,npN],
       AS:{wh:AS.wh,used:AS.used,km:AS.km,warn:AS.warn,usedB:AS.usedB,usedE:AS.usedE,usedP:AS.usedP},segRes:segRes.map(r=>Object.assign({},r,{aiu:[...(r.aiu||[])]})),
       arch:!!(archT0&&recT0&&archT0===recT0),
       wk:WK?{id:WK.id,t:WK.t,pct:WK.pct,trace:WK.trace,i:WK.i,fine:WK.fine}:null});
+function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.mode,menu:!$('drawer').hidden,mScroll:$('drawer').scrollTop};
+    if(time>=1)Object.assign(o,statoUscita(),{rec});
     sessionStorage.setItem(RIPK,JSON.stringify(o));}catch(e){}location.reload();}
 (function(){let o=null;try{o=JSON.parse(sessionStorage.getItem(RIPK)||'null');sessionStorage.removeItem(RIPK);}catch(e){}
-  if(!o||o.href!==location.href||Date.now()-o.t>180000)return;
+  if(!o||o.href!==location.href||Date.now()-o.t>180000)return;ripristina(o);})();
+function ripristina(o){
   if(o.rmode){RL.mode=o.rmode==='erg'?'erg':'sim';rlUi();} // cambiando vista o ciclista l'ERG resta com'era
   dist=Math.max(0,Math.min(LEN-0.5,+o.dist||0));hs=null;
   if(o.time){time=o.time;wsum=o.wsum;rideDist=o.rideDist;rec=o.rec||[];recT0=o.recT0?new Date(o.recT0):null;recNext=o.recNext;recLive=+o.recLive||0;recW=+o.recW||recLive;saved=!!o.saved;hrSum=o.hrSum;hrT=o.hrT;
@@ -2386,7 +2430,24 @@ function ricarica(){try{const o={href:location.href,t:Date.now(),dist,rmode:RL.m
     if(o.arch)archT0=recT0;
     if(WK&&o.wk&&o.wk.id===WK.id)Object.assign(WK,o.wk);} // l'allenamento riprende dal punto in cui era
   segReset(false);log('↻ Ripreso da dove eri (km '+it(dist/1000)+')');
-  if(o.menu){const d=$('drawer');d.hidden=false;$('setBtn').setAttribute('aria-expanded',true);const sc=+o.mScroll||0;d.scrollTop=sc;requestAnimationFrame(()=>{d.scrollTop=sc;});setTimeout(()=>{d.scrollTop=sc;},300);}})();
+  if(o.menu){const d=$('drawer');d.hidden=false;$('setBtn').setAttribute('aria-expanded',true);const sc=+o.mScroll||0;d.scrollTop=sc;requestAnimationFrame(()=>{d.scrollTop=sc;});setTimeout(()=>{d.scrollTop=sc;},300);}}
+// ---------- Uscita al sicuro (25/12/2026): ogni 10 s i secondi nuovi vanno nel magazzino del browser (cicloapp-salva.js) ----------
+const SIC={id:null,n:0,busy:false};
+async function alSicuro(){if(!window.CicloSalva||SIC.busy||!recT0||recW<30)return;const id=recT0.toISOString();
+  if(saved){if(SIC.id===id){SIC.id=null;await CicloSalva.butta(id);}return;}
+  if(SIC.via===id)return;if(SIC.id!==id){SIC.id=id;SIC.n=0;}if(rec.length<=SIC.n)return;
+  SIC.busy=true;const da=SIC.n,nuovi=rec.slice(da);
+  try{await CicloSalva.scrivi(Object.assign(statoUscita(),{id,agg:Date.now(),dist,rmode:RL.mode,nome:NOME,key:PERC?PERC.key:'demo',perc:PERC}),da,nuovi);if(SIC.id===id)SIC.n=da+nuovi.length;}
+  catch(e){if(!SIC.ko){SIC.ko=1;REG('salvataggio',e&&e.message||e);log('Uscita non messa al sicuro: '+(e&&e.message||e));}}
+  SIC.busy=false;}
+setInterval(alSicuro,10000);addEventListener('pagehide',alSicuro);document.addEventListener('visibilitychange',alSicuro);
+function buttaUscita(){if(recT0&&window.CicloSalva){SIC.via=recT0.toISOString();return CicloSalva.butta(SIC.via);}return Promise.resolve();}
+async function riprendiUscita(id){try{const u=await CicloSalva.leggi(id);if(!u||!u.rec.length)return;running=false;$('play').textContent='Pedala';$('fin').hidden=true;
+    u.recNext=u.rec[u.rec.length-1].t+1;ripristina(u);SIC.id=id;SIC.n=rec.length;v=0;
+    wkMsg('Pedalata ripresa: '+fmtT(time)+' · '+it(rideDist/1000)+' km.<br>Ricollega il rullo e pedala, oppure premi <b>Termina</b> per salvarla.',12000);REG('ripresa',fmtT(time));}
+  catch(e){REG('ripresa','non riuscita: '+(e&&e.message||e));log('Uscita non ripresa: '+(e&&e.message||e));}}
+if(window.CicloSalva&&time<1){const id=CicloSalva.daRecuperare();if(id){riprendiUscita(id).then(CicloSalva.recuperata);}
+  else CicloSalva.elenco().then(L=>{const u=L.find(x=>x.key===(PERC?PERC.key:'demo'));if(u&&time<30)CicloSalva.avviso(u,x=>riprendiUscita(x.id));});}
 // menu: pulsanti a scelta per vista, buchi, qualità foto e figura dell'avatar
 function mNote(t){const n=$('mNote');n.textContent=t;n.hidden=!t;clearTimeout(mNote.t);if(t)mNote.t=setTimeout(()=>n.hidden=true,4000);}
 function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===val)));}
