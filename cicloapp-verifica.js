@@ -50,7 +50,7 @@ async function rullo(out,b){b.disabled=true;let d=null;try{d=await navigator.blu
  try{d&&d.gatt.disconnect();}catch(e){}b.disabled=false;b.textContent='Cerca di nuovo';}
 let gira=0;
 async function monta(box,azioni){const mio=++gira,vivo=()=>mio===gira&&box.isConnected;const R={};
- const D=apparecchio();R.app=D.n;let H='';const scrivi=(x,poi)=>{if(vivo())box.innerHTML=x+(poi?riga(1,poi,'Aspetta qualche secondo.').replace('>!<','>…<').replace('s1','sx'):'');};
+ const D=apparecchio();R.app=D.n;let H='';const scrivi=(x,poi)=>{if(vivo())box.innerHTML=(azioni.entra?'<p style="margin:0 0 6px">Prima controllo se il tuo computer va bene. Pochi secondi, <b>una volta sola</b>.</p>':'')+x+(poi?riga(1,poi,'Aspetta qualche secondo.').replace('>!<','>…<').replace('s1','sx'):'');};
  const telef=D.s===0&&D.n!=='Windows vecchio';
  H+=riga(D.s,D.and?'Questo è un '+D.n:D.s?'Computer':D.n==='Windows vecchio'?'Windows è troppo vecchio':'Questo è un '+D.n,D.and?'Si può provare. Si legge piccolo: tienilo in orizzontale e guarda sulla TV.':D.s?'Va bene.':D.n==='Windows vecchio'?'Hai Windows '+({'6.1':'7','6.2':'8','6.3':'8.1'}[(ua.match(/NT ([\d.]+)/)||[])[1]]||'vecchio')+'. Serve Windows 10 o più nuovo.':/^iP/.test(D.n)?'Qui il rullo non si collega, neanche con Chrome. La TV non risolve: serve un computer o un telefono Android.':'Qui non si pedala. Serve un computer.');
  const B=browser();R.br=B.n+' '+B.v;
@@ -65,13 +65,13 @@ async function monta(box,azioni){const mio=++gira,vivo=()=>mio===gira&&box.isCon
  if(innerWidth<1000&&!D.and)H+=riga(1,'La finestra è piccola','È larga '+innerWidth+' punti, ne servono 1000. Allargala tutta. Se si legge piccolo premi Ctrl e + (sul Mac cmd e +).');}
  const V=R.v||{sat:0,foto:0,d3:0},cons=V.d3===2&&V.foto<2?'3d':V.foto===2?'foto':'sat',NOMI={sat:'Satellite',foto:'Foto','3d':'3D'};
  const no=D.s===0||B.s===0||R.net<=0,ma=!no&&(D.and||R.bt!==2||B.s<2||R.net<SOGLIE.NETmin);R.ok=no?0:ma?1:2;R.cons=no?'':cons;
- const E=telef?['Qui no.','Apri questo indirizzo da un <b>computer</b>: '+location.host]:no?['Così non va.','Guarda la riga con la ✕ rossa e sistemala. Poi rifai la prova.']:R.bt===0?['Quasi!','Puoi guardare le strade. Per pedalare serve il Bluetooth.']:D.and&&B.s===2&&R.net>=SOGLIE.NETmin&&R.bt===2?['Si può provare!','Meglio con la <b>TV</b> o con un computer.']:ma?['Quasi!','Puoi andare avanti. Guarda la riga gialla.']:['Va bene! Puoi usare l’app.','Vista consigliata: <b>'+NOMI[cons]+'</b>.'];
+ const E=telef?['Qui no.','Apri questo indirizzo da un <b>computer</b>: '+location.host]:no?['Così non va.','Guarda la riga con la ✕ rossa e sistemala. Poi rifai la prova.']:R.bt===0?['Quasi!','Puoi guardare le strade. Per pedalare serve il Bluetooth.']:D.and&&B.s===2&&R.net>=SOGLIE.NETmin&&R.bt===2?['Si può provare!','Meglio con la <b>TV</b> o con un computer.']:ma?['Quasi!','Puoi andare avanti. Guarda la riga gialla.']:['Va bene! Puoi usare l’app.','Vista consigliata: <b>'+([V.foto===2&&'Foto',V.d3===2&&'3D'].filter(Boolean).join('</b> o <b>')||'Satellite')+'</b>.'];
  try{localStorage.setItem('cicloapp.verifica',JSON.stringify(Object.assign({quando:new Date().toISOString().slice(0,16)},R)));}catch(e){}
  let mess='';if(!no){let ora=null;try{ora=localStorage.getItem('rulli.vista');}catch(e){}
   const vale=ora==='3d'?V.d3:ora==='sat'?V.sat:V.foto;if(!ora||vale===0){try{localStorage.setItem('rulli.vista',cons);}catch(e){}if(window.drawVista)try{drawVista();}catch(e){}mess=`<p class="n">Ho già scelto io la vista <b>${NOMI[cons]}</b>. Puoi cambiarla quando vuoi.</p>`;}}
- if(!vivo())return;box.innerHTML=`<div class="esito e${R.ok}"><strong>${E[0]}</strong>${E[1]}</div>${mess}`+(no?'':'<button type="button" class="vai" data-v="avanti">Avanti</button>')+H+
+ if(!vivo())return;box.innerHTML=`<div class="esito e${R.ok}"><strong>${E[0]}</strong>${E[1]}</div>${mess}`+(azioni.entra?(telef?'':'<button type="button" class="'+(no?'sec':'vai')+'" data-v="entra">'+(no?'Entra lo stesso':'Avanti: accedi con Strava')+'</button>'):no?'':'<button type="button" class="vai" data-v="avanti">Avanti</button>')+H+
   (D.and?'<button type="button" class="sec" data-v="tvTel">Guardare sulla TV (Chromecast)</button>':!no?'<button type="button" class="sec" data-v="tv">Guardare sulla TV (Chromecast)</button>':'')+(!no&&R.bt?'<div class="vo"></div><button type="button" class="sec" data-v="rullo">Prova anche il rullo</button>':'')+
   (telef?'':'<button type="button" class="sec" data-v="rifai">Rifai la prova</button>');
- box.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;e.stopPropagation();if(b.dataset.v==='avanti')azioni.avanti();else if(b.dataset.v.startsWith('tv'))azioni.vai(b.dataset.v);else if(b.dataset.v==='rifai')monta(box,azioni);else rullo(box.querySelector('.vo'),b);};}
+ box.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;e.stopPropagation();if(b.dataset.v==='entra')azioni.entra();else if(b.dataset.v==='avanti')azioni.avanti();else if(b.dataset.v.startsWith('tv'))azioni.vai(b.dataset.v);else if(b.dataset.v==='rifai')monta(box,azioni);else rullo(box.querySelector('.vo'),b);};}
 window.CicloVerifica={monta,SOGLIE,grafica,internet,apparecchio};
 })();
