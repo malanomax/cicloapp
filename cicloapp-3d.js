@@ -78,7 +78,7 @@
   function lbReady() { if (lbP) return lbP; const S = new Set(), n = 256; for (let i = 0; i < RX.length; i += 30) { const gx = lon2tx(LON(RX[i]), DEM_Z), gy = lat2ty(LAT(RZ[i]), DEM_Z); for (const a of [-3, 3]) for (const b of [-3, 3]) S.add(Math.floor(gx + a / n) + ',' + Math.floor(gy + b / n)); }
     const all = Promise.all([...S].map(k => { const [a, b] = k.split(',').map(Number); return demTile(a, b); }));
     return lbP = Promise.race([all, new Promise(r => setTimeout(r, 8000))]).then(lbBuild); }
-  function lbBuild() { const D = []; for (let i = 0; i < RX.length; i += 10) { const h = BR[i] ? null : demS(LAT(RZ[i]), LON(RX[i])); D.push(h == null ? null : h - e0 - RY[i]); }
+  function lbBuild() { const D = []; for (let i = 0; i < RX.length; i += 10) { const h = BR[i] || TN[i] ? null : demS(LAT(RZ[i]), LON(RX[i])); D.push(h == null ? null : h - e0 - RY[i]); }
     for (let k = 0; k < D.length; k++) { const L = []; for (let j = Math.max(0, k - 3); j <= Math.min(D.length - 1, k + 3); j++) if (D[j] != null) L.push(D[j]); if (L.length) { L.sort((a, b) => a - b); LBD.set(k * 10, L[L.length >> 1]); } }
     lbN.clear(); if (bias == null) computeBias(); let m = 0; LBD.forEach(v => { m = Math.max(m, Math.abs(v - (bias || 0))); }); log('3D: terreno allineato alla strada lungo tutto il giro (correzione massima ' + m.toFixed(1) + ' m)'); }
   function lbNode(i, j) { const k = i + ',' + j; let v = lbN.get(k); if (v !== undefined) return v; const x = i * 50, z = j * 50, cx = Math.floor(x / HCC), cz = Math.floor(z / HCC); let a = 2e-8 * (bias || 0), w = 2e-8;
@@ -150,7 +150,7 @@
       const ym = seeds.reduce((v, s) => Math.min(v, s.y), 1e9); seeds.forEach(s => { s.y = ym; TRB.push(s); }); for (const s of seeds) for (let u = Math.floor((s.x - 160) / 20); u <= Math.floor((s.x + 160) / 20); u++) for (let v = Math.floor((s.z - 160) / 20); v <= Math.floor((s.z + 160) / 20); v++) { const l = SR.cell.get(u + ',' + v); if (l) for (const p of l) { if (p[5] || p[4] < s.hw - 1.2) continue; const mx = (p[0] + p[2]) / 2 - s.x, mz = (p[1] + p[3]) / 2 - s.z, al = Math.abs(mx * s.ux + mz * s.uz), lt = Math.abs(mx * s.uz - mz * s.ux), L = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1; if (al > 158 || lt > 4 + al * al / 900 || Math.abs((p[2] - p[0]) / L * s.ux + (p[3] - p[1]) / L * s.uz) < 0.85) continue;
           const t = Math.max(0, Math.min(1, (al - 28) / 130)), f = 1 - t * t * (3 - 2 * t); const k = u + ',' + v; let q = TRN.get(k); if (!q) TRN.set(k, q = []); q.push([p[0], p[1], p[2], p[3], p[4], f, s.y]); n++; for (const o of [-25, 25]) for (const w of [-25, 25]) ck.add(Math.floor((p[0] + o) / CH) + ',' + Math.floor((p[1] + w) / CH)); } } }
     if (String(n) !== vecchi) { old.forEach(k => ck.add(k)); ck.forEach(k => pzS.add(k)); pzRun(); } return n; }
-  function terrainY(x, z) { let y = terrainY0(x, z); if (pzH.size) y = Math.min(y, pzMax(x, z)); if (TRN.size) { const nr = nearRoad(x, z, 9.5); if (!nr || BR[nr.k]) y = trnY(x, z, y); } return y; }
+  function terrainY(x, z) { let y = terrainY0(x, z); if (pzH.size) y = Math.min(y, pzMax(x, z)); if (TRN.size) { const nr = nearRoad(x, z, 9.5); if (!nr || BR[nr.k]) y = trnY(x, z, y); } if (OV.RIS.size) y = risY(x, z, y); return y; }
   function terrainY0(x, z) {
     const h = demH(LAT(z), LON(x)), sea = isSea(x, z, h), lb = LB(x, z); let base = h == null ? null : (sea ? Math.min(h, -3) - (bias || 0) - e0 : (hs => hs == null ? h : hs)(demS(LAT(z), LON(x))) - lb - e0);
     if (base != null && !sea) { const pm = plainAt(Math.floor(x / CH), Math.floor(z / CH)); if (pm != null) { const cap = pm - lb - e0 + 1.5; if (base > cap) base = cap + (base - cap) * 0.08; } if (base < seaY() + 0.3) base = seaY() + 0.3; }   // la terra non va mai sotto il mare
@@ -158,6 +158,7 @@
     if (base != null) { if (!sea) base = waPad(x, z, pzPad(x, z, base)); base = monPad(x, z, base); }
     const nr = nearRoad(x, z, 40);
     if (!nr) return base == null ? fallbackY(x, z) : base;
+    if (TN[nr.k] === 1 && base != null) return tnY(base, nr);
     const flat = (nr.r < ROAD_W / 2 + 12 ? roadMinY(x, z, ROAD_W / 2 + 12, nr.y) : nr.y) - 0.35; if (base == null) return flat;
     if (BR[nr.k]) return Math.min(base, flat - 1.5);        // ponte: sotto resta la valle (o il fiume)
     if (nr.r < 9.5) return flat;                 // fascia piatta: copre anche i triangoli del terreno a cavallo della strada
@@ -236,7 +237,7 @@
     try { srAddTile(vt, tx, ty, touched); } catch (e) { log('3D strade laterali: ' + e.message); }
     try { const PL = vt.layers.place; if (PL) for (let i = 0; i < PL.length; i++) { const f = PL.feature(i), pr = f.properties; if (!/^(city|town|village|suburb|hamlet)$/.test(pr.class)) continue; const nm = pr['name:it'] || pr.name; if (!nm) continue;   // 22/12: nomi per i cartelli di inizio/fine paese
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g || g.type !== 'Point') continue; const x = X(g.coordinates[0]), z = Z(g.coordinates[1]); if (!nearRoute(x, z, 3000) || JX.pl.some(q => q.n === nm && Math.hypot(q.x - x, q.z - z) < 500)) continue; JX.pl.push({ x, z, n: nm, c: pr.class }); jxSoon(); } } catch (e) {}
-    try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); if (f.properties.class !== 'fuel') continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') fuelAdd(X(g.coordinates[0]), Z(g.coordinates[1])); } } catch (e) {}
+    try { const PO = vt.layers.poi; if (PO) for (let i = 0; i < PO.length; i++) { const f = PO.feature(i); const cl = f.properties.class, sb = f.properties.subclass, FN = cl === 'fuel' ? fuelAdd : cl === 'drinking_water' || sb === 'drinking_water' ? ftAdd : sb === 'supermarket' ? smAdd : null; if (!FN) continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (g && g.type === 'Point') FN(X(g.coordinates[0]), Z(g.coordinates[1])); } } catch (e) {}
     vtAfter(tx, ty, O14, nu);
   }
   // dopo una tessera z14: mare preciso (rifaccio i pezzi di costa lì sotto) e zone urbane (erba rifatta)
@@ -306,7 +307,7 @@
     for (let j = 0; j < n; j++) { if (j % 10 === 9) await new Promise(r => setTimeout(r, 0)); for (let i = 0; i < n; i++) { const k = j * n + i, x = x0 + i * st, z = z0 + j * st;
       pos[k * 3] = x; pos[k * 3 + 1] = terrainY(x, z); pos[k * 3 + 2] = z; uv[k * 2] = i / (n - 1); uv[k * 2 + 1] = 1 - j / (n - 1); } }
     const _tb = performance.now();
-    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { if (near && tnHole(x0 + (i + 0.5) * st, z0 + (j + 0.5) * st)) continue; const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     // bordi verso il basso (niente fessure tra pezzi con dettaglio diverso)
     const edges = [[...Array(n).keys()].map(i => i), [...Array(n).keys()].map(i => (n - 1) * n + i), [...Array(n).keys()].map(j => j * n), [...Array(n).keys()].map(j => j * n + n - 1)];
     let s = V; edges.forEach((E, e) => { const b0 = s; E.forEach(k => { pos[s * 3] = pos[k * 3]; pos[s * 3 + 1] = pos[k * 3 + 1] - 12; pos[s * 3 + 2] = pos[k * 3 + 2]; uv[s * 2] = uv[k * 2]; uv[s * 2 + 1] = uv[k * 2 + 1]; s++; });
@@ -334,7 +335,7 @@
   }
   // bordo strada di questo pezzo: paletti ogni 50 m e guardrail dove il terreno scende ripido o nelle curve in collina
   function roadside(ch, x0, z0) {
-    const idx = []; for (let i = 0; i < RX.length; i++) if (!DUP[i] && !BR[i] && RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
+    const idx = []; for (let i = 0; i < RX.length; i++) if (!DUP[i] && !BR[i] && !tnEst(i) && RX[i] >= x0 && RX[i] < x0 + CH && RZ[i] >= z0 && RZ[i] < z0 + CH) idx.push(i);
     if (!idx.length) return;
     const posts = [], rails = []; let w = ROAD_W / 2;
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
@@ -445,10 +446,10 @@
           osmX3 = osmX3.then(async () => { const j3 = await osmFetch(q3); if (!j3) return; const t3 = new Set();
             for (const el of j3.elements || []) { const k = el.type[0] + el.id; if (seenOSM.has(k)) continue; seenOSM.add(k); osmElement(el, t3); }
             t3.forEach(k => { const ch = chunks.get(k); if (ch && !ch.sea && ch.near) decoQ.add(ch); }); }).catch(() => {}); }
-        { const q4 = `[out:json][timeout:60];(node["highway"="traffic_signals"](around:18,${line});node["amenity"="fuel"](around:70,${line});way["amenity"="fuel"](around:70,${line}););out center;`;
+        { const q4 = `[out:json][timeout:60];(node["highway"="traffic_signals"](around:18,${line});node["amenity"="fuel"](around:70,${line});way["amenity"="fuel"](around:70,${line});node["amenity"="drinking_water"](around:25,${line});nwr["shop"="supermarket"](around:110,${line}););out center;`;
           osmX3 = osmX3.then(async () => { const j4 = await osmFetch(q4); if (!j4) return;
             for (const el of j4.elements || []) { const la = el.lat != null ? el.lat : el.center && el.center.lat, lo = el.lon != null ? el.lon : el.center && el.center.lon; if (la == null) continue;
-              const tg = el.tags || {}; if (tg.highway === 'traffic_signals') semAdd(X(lo), Z(la)); else if (tg.amenity === 'fuel') fuelAdd(X(lo), Z(la)); } }).catch(() => {}); }
+              const tg = el.tags || {}; if (tg.highway === 'traffic_signals') semAdd(X(lo), Z(la)); else if (tg.amenity === 'fuel') fuelAdd(X(lo), Z(la)); else if (tg.amenity === 'drinking_water') ftAdd(X(lo), Z(la)); else if (tg.shop === 'supermarket') smAdd(X(lo), Z(la)); } }).catch(() => {}); }
         status('');
         let rebuilt = 0;
         touched.forEach(k => { const ch = chunks.get(k); if (!ch) return; if (ch.sea) { dropChunk(k); rebuilt++; } else if (ch.near) decoQ.add(ch); });
@@ -574,13 +575,14 @@
   function houseGeo(B, bi, W0, R, col, Gd0, Xd, WS, GS) { if (monNear(B.cx, B.cz)) return; if (!B._z) { B._z = 1; try { zpCasa(B); } catch (e) {} }
     const pts = B.P[0][0] === B.P[B.P.length - 1][0] && B.P[0][1] === B.P[B.P.length - 1][1] ? B.P.slice(0, -1) : B.P; if (pts.length < 3) return;
     const o = obb(pts); if (o.L < 2 || o.Wd < 2) return;
-    const church = B.ty === 'church', big = o.ar > 700 && !church, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
+    const church = B.ty === 'church', big = (o.ar > 700 || B.sm) && !church, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2;
     const hb = hsh(B.cx * 0.137 + B.cz * 0.713), riv = !church && !B.farm && !big && nearSea(B.cx, B.cz), rivF = [2, 3, 4, 5, 3, 6, 4, 2, 7, 3][Math.floor(hb * 10) % 10], condo = !church && !big && (B.lv >= 4 || B.ty === 'apartments' || (riv && (B.h === 6.5 ? rivF : B.h / 2.9) >= 3.5)), sty = church ? 5 : B.farm ? 4 : condo ? 3 : hb < 0.4 ? 0 : hb < 0.68 ? 1 : 2;
     const W = WS && !big ? WS[sty] : W0, nR = nearRoad(o.cx, o.cz, 25), Gd = WS && !church && !B.farm && !big && !condo && nR && nR.r < 16 && hsh(hb * 31) < 0.3 ? GS[Math.floor(hsh(hb * 5) * 3)] : Gd0, wsp = condo ? 3.2 : church ? 4.5 : 2.6 + hsh(hb * 7) * 1.0;
     const at = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co];
     const cs = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
     // niente case sopra la strada (OSM a volte le disegna a cavallo del bordo)
     if ([...cs, [o.cx, o.cz]].some(c => { const nr = nearRoad(c[0], c[1], 8); return nr && nr.r < ROAD_W / 2 + 0.3; })) return;
+    if (OV.on.size && ovOn(o.cx, o.cz, Math.min(hl, hw))) return;
     if (roadThrough(o, co, si, hl, hw)) return;   // 19/12: anche se la strada taglia la casa a metà
     const base = Math.max(Math.min(...cs.map(c => terrainY(c[0], c[1]))) - 0.3, seaY() + 0.2), hW = big ? Math.max(5, Math.min(B.h, 9)) : riv && B.h === 6.5 ? rivF * 2.9 + 0.4 : Math.max(2.8, B.h - 0.5) * (B.h === 6.5 ? [0.62, 1, 1.25, 0.85, 1.5, 1, 0.75][bi % 7] : 1), top = base + 0.3 + hW;
     const pitch = riv ? 0.04 : big ? 0.12 : condo ? 0.28 : 0.5, ov = riv ? 0.2 : big ? 0.3 : 0.45, ridge = top + hw * pitch;
@@ -700,7 +702,7 @@
     for (let i = 0; i < N; i++) { const v = S / n; if (Math.abs(v - hwOf(i)) > 0.08) { mv++; ck.add(Math.floor(RX[i] / CH) + ',' + Math.floor(RZ[i] / CH)); gp.add(Math.floor(i / GP)); } HW[i] = v; if (i + 9 < N) { S += B[i + 9]; n++; } if (i - 8 >= 0) { S -= B[i - 8]; n--; } }
     if (!mv) return; if (ROADG.geo) { roadFill(); ROADG.geo.attributes.position.needsUpdate = true; ROADG.st.forEach(([g, p, sd]) => { stripFill(p, sd); g.attributes.position.needsUpdate = true; }); }
     ck.forEach(k => pzS.add(k)); pzRun(); POLE_C.clear(); if (gJob && gp.has(gJob.p)) gJob = null; gp.forEach(p => { const im = grassP.get(p); if (im) { sc.remove(im); im.dispose && im.dispose(); } grassP.delete(p); });
-    if (JX.c.length || JX.rings.length) jxSoon(); if (SEG.sem.length || SEG.fuel.length) segSoon(); if (BR.some(Boolean)) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 300); }
+    if (JX.c.length || JX.rings.length) jxSoon(); if (SEG.sem.length || SEG.fuel.length || NV.ft.length || NV.sm.length) segSoon(); if (BR.some(Boolean)) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 300); }
     log('3D: larghezza della strada secondo il tipo (da ' + (2 * B.reduce((p, q) => Math.min(p, q), 99)).toFixed(1) + ' a ' + (2 * B.reduce((p, q) => Math.max(p, q), 0)).toFixed(1) + ' m)'); }
   function buildRoad() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -848,7 +850,7 @@ let gJob = null;
   function grassJob(p) { const i0 = p * GP, i1 = Math.min(RX.length - 1, i0 + GP); if (i0 >= RX.length - 1) return null; let seed = p * 7919 + 13; return { p, i: i0, i1, L: [], rnd: () => (seed = seed * 16807 % 2147483647) / 2147483647 }; }
   // l'erba di un tratto si costruisce a pezzetti (al massimo ~2,5 ms per fotogramma), così non scatta
   function grassStep(J, budget) { const t0 = performance.now(), rnd = J.rnd, L = J.L;
-    while (J.i < J.i1) { const i = J.i; if (DUP[i] || BR[i]) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
+    while (J.i < J.i1) { const i = J.i; if (DUP[i] || BR[i] || tnEst(i)) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
       for (let k = 0; k < 150; k++) { const sd = rnd() < 0.5 ? -1 : 1, u = rnd(), off = hwOf(i) + 0.2 + Math.pow(rnd(), 1.7) * 17;
         const x = RX[i] + dx * u * Ls - dz * sd * off, z = RZ[i] + dz * u * Ls + dx * sd * off;
         if (urbanAt(x, z)) continue;
@@ -883,7 +885,7 @@ let gJob = null;
   function inTown(x, z) { if (nearBuilding(x, z, 8) < 5) return true; const cx = Math.floor(x / 50), cz = Math.floor(z / 50); let n = 0;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = bldHash.get((cx + i) + ',' + (cz + j)); if (!l) continue; for (const q of l) if (Math.hypot(q[0] - x, q[1] - z) < 45 && ++n >= 4) return true; }
     return false; }
-  function offRoad(x, z, m) { const nr = nearRoad(x, z, 5.6 + m + 3); return !nr || nr.r > nr.w + m; }
+  function offRoad(x, z, m) { if (m >= 0.7 && ovOn(x, z, 0.5)) return false; const nr = nearRoad(x, z, 5.6 + m + 3); return !nr || nr.r > nr.w + m; }
   // ---------- terreno: dettaglio vicino (erba/terra) e roccia dove è ripido, sopra il colore del satellite ----------
   let _dTex = null;
   function detailTex() { if (_dTex) return _dTex; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -968,7 +970,7 @@ let gJob = null;
     if (!idx.length) return; let w = ROAD_W / 2; const S = shared(), add = o => { ch.grp.add(o); ch.figoObjs.push(o); };
     const walk = [], lamps = [], bushes = [], fposts = [], rails = [];
     const dirAt = i => { const a = Math.max(0, i - 2), b = Math.min(RX.length - 1, i + 2); let dx = RX[b] - RX[a], dz = RZ[b] - RZ[a]; const L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
-    idx.forEach(i => { if (DUP[i] || BR[i]) return; w = hwOf(i); const w1 = hwOf(i + 1), [dx, dz] = dirAt(i), nx = -dz, nz = dx;
+    idx.forEach(i => { if (DUP[i] || BR[i] || tnEst(i)) return; w = hwOf(i); const w1 = hwOf(i + 1), [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)];
         if (townSide(i, sd)) {
           if (i + 1 < RX.length && !zpPark(i, sd) && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3) && !onSide(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 1.0)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w1, RZ[i + 1] + mz * sd * w1], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w1 + 1.8), RZ[i + 1] + mz * sd * (w1 + 1.8)];
@@ -1003,6 +1005,7 @@ let gJob = null;
       rl.castShadow = true; rl.frustumCulled = false; add(rl); }
     try { vitaChunk(ch, idx, add); } catch (e) { log('3D vita: ' + e.message); }
     try { varieta(ch, idx, add); } catch (e) { log('3D varietà: ' + e.message); }
+    try { animali(ch, idx, add); } catch (e) { log('3D animali: ' + e.message); }
     SIGNS.filter(s => idx.includes(s.i)).forEach(s => { const i = s.i; w = hwOf(i); const [dx, dz] = dirAt(i), x = RX[i] - dz * (w + 1.0), z = RZ[i] + dx * (w + 1.0), y = RY[i]; if (!offRoad(x, z, 0.6)) return;
       const po = new T.Mesh(S.spole, S.grey); po.position.set(x, y + 1.2, z); po.castShadow = true; add(po);
       const pl = new T.Mesh(S.plate, new T.MeshLambertMaterial({ map: signTex(s.right), alphaTest: 0.5, side: T.DoubleSide })); { const yw = Math.atan2(-dx, -dz); pl.position.set(x + Math.sin(yw) * 0.06, y + 2.25, z + Math.cos(yw) * 0.06); pl.rotation.y = yw; } pl.castShadow = true; add(pl); });
@@ -1048,7 +1051,7 @@ let gJob = null;
   // palo della linea (tratti di 400 m su un lato, uno ogni 45 m): stessa posizione chiunque lo chieda, così i fili si attaccano anche tra pezzi diversi
   const POLE_C = new Map();
   function poleAt(k) { if (POLE_C.has(k)) return POLE_C.get(k); let r = null; const i = lbRD(k * 45);
-    if (i < RX.length - 1 && !DUP[i] && !BR[i]) { const seg = Math.floor(RD[i] / 400), on = hsh(seg * 3.7 + 1.1) < 0.4, sd = hsh(seg * 5.3 + 0.2) < 0.5 ? -1 : 1;
+    if (i < RX.length - 1 && !DUP[i] && !BR[i] && !tnEst(i)) { const seg = Math.floor(RD[i] / 400), on = hsh(seg * 3.7 + 1.1) < 0.4, sd = hsh(seg * 5.3 + 0.2) < 0.5 ? -1 : 1;
       if (on && !townSide(i, sd)) { const [dx, dz] = vDir(i), nx = -dz * sd, nz = dx * sd, off = hwOf(i) + 5.5 + hsh(k * 1.3) * 1.2, x = RX[i] + nx * off, z = RZ[i] + nz * off;
         if (vOk(x, z, 3) && nearBuilding(x, z, 6) > 2) r = { x, z, y: terrainY(x, z), u: [dx, dz], n: [nx, nz] }; } }
     POLE_C.set(k, r); return r; }
@@ -1061,7 +1064,7 @@ let gJob = null;
       [-0.55, 0.55].forEach(o => addBox(G, [p.x + p.n[0] * o, p.z + p.n[1] * o], p.y + 6.88, p.u, p.n, 0.07, 0.16, 0.07, cIns));
       const q = poleAt(k + 1); if (q && Math.hypot(q.x - p.x, q.z - p.z) < 70) [-0.55, 0.55].forEach(o => addWire(G, [p.x + p.n[0] * o, p.y + 6.96, p.z + p.n[1] * o], [q.x + q.n[0] * o, q.y + 6.96, q.z + q.n[1] * o], 0.55, cWire)); });
     const done = new Set();
-    idx.forEach(i => { if (DUP[i] || BR[i]) return; w = hwOf(i); const [dx, dz] = vDir(i);
+    idx.forEach(i => { if (DUP[i] || BR[i] || tnEst(i)) return; w = hwOf(i); const [dx, dz] = vDir(i);
       [-1, 1].forEach(sd => { const nx = -dz * sd, nz = dx * sd;
         // rotoballe: gruppi di 3–7 nei campi, a 12–34 m dalla strada (9% dei tratti di 70 m per lato)
         const s70 = Math.floor(RD[i] / 70), kB = 'b' + s70 + sd;
@@ -1203,7 +1206,7 @@ let gJob = null;
             if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.55 }); }
           if (i % 7 === 0) { const p = P(w + 2.9, 0.5); if (free(p[0], p[1], 1.5)) flags.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 2.9, p[0], p[1]), p[1], Math.atan2(-dz, dx), i]); }
           return; }
-        if (DUP[i] || BR[i] || zpPark(i, sd)) return;
+        if (DUP[i] || BR[i] || tnEst(i) || zpPark(i, sd)) return;
         if (town) { // paese: gruppetti sul marciapiede
           if (hsh(i * 2.3 + sd * 5.7) < 0.2) { const nG = 1 + Math.floor(hsh(i * 4.1 + sd) * 3); for (let u = 0; u < nG; u++) { const off = w + 0.9 + hsh(i * 9 + u) * 0.6, p = P(off, u * 0.55);
               if (free(p[0], p[1], 0.6)) people.push({ x: p[0], y: vY(p[0], p[1], RY[i]) + 0.19, z: p[1], a: face + (u ? (hsh(u + i) - 0.5) * 1.6 : 0), wave: 0.3 }); } }
@@ -1408,10 +1411,10 @@ let gJob = null;
   // ---------- PONTI (19/12/2026 sera): dove il percorso passa su un ponte di OpenStreetMap: impalcato, parapetti, ringhiere e piloni fino alla valle vera ----------
   const BRG = { grp: null, t: 0 };
   function brMark(lines) { const w = ROAD_W / 2; let n = 0;
-    for (const Ln of lines) for (let k = 0; k + 1 < Ln.length; k++) { const ax = X(Ln[k][0]), az = Z(Ln[k][1]), bx = X(Ln[k + 1][0]), bz = Z(Ln[k + 1][1]), L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+    for (const Ln of lines) { if (ovTaglia(Ln)) continue; for (let k = 0; k + 1 < Ln.length; k++) { const ax = X(Ln[k][0]), az = Z(Ln[k][1]), bx = X(Ln[k + 1][0]), bz = Z(Ln[k + 1][1]), L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
       const ux = (bx - ax) / L, uz = (bz - az) / L;
       for (let t = 0; t <= L; t += 2) { const x = ax + ux * t, z = az + uz * t, i = segNearIdx(x, z, w + 5); if (i < 0) continue; const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) < 0.8) continue;
-        if (!BR[i]) { BR[i] = 1; n++; } } }
+        if (!BR[i]) { BR[i] = 1; n++; } } } }
     if (n) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); } }
   function baseY(x, z) { const h = demH(LAT(z), LON(x)); return h == null ? null : h - LB(x, z) - e0; }
   function brBuild__() { if (!sc) return; const N = RX.length;
@@ -1471,7 +1474,7 @@ let gJob = null;
   // non si pedalano: asfalto (o sterrato) appoggiato sul terreno, sotto la strada del percorso agli incroci; marciapiedi e arredo si interrompono dove entrano
   const SRW = { motorway: 11, trunk: 10.5, primary: 9, secondary: 7.5, tertiary: 6.5, minor: 5.5, service: 3.5, track: 3, path: 1.6 };
   const SR = { byCh: new Map(), cell: new Map() };
-  function srAddTile__(vt, tx, ty, touched) { const TR = vt.layers.transportation; if (!TR) return; const w = ROAD_W / 2; try { for (let i = 0; i < RX.length; i++) if (BR[i] && Math.floor(lon2tx(LON(RX[i]), VTZ)) === tx && Math.floor(lat2ty(LAT(RZ[i]), VTZ)) === ty) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); break; } hwTile(TR, tx, ty); } catch (e) { log('3D larghezza strada: ' + e.message); }
+  function srAddTile__(vt, tx, ty, touched) { const TR = vt.layers.transportation; if (!TR) return; try { ovTile(TR, tx, ty); } catch (e) { log('3D strade sopra: ' + e.message); } const w = ROAD_W / 2; try { for (let i = 0; i < RX.length; i++) if (BR[i] && Math.floor(lon2tx(LON(RX[i]), VTZ)) === tx && Math.floor(lat2ty(LAT(RZ[i]), VTZ)) === ty) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); break; } hwTile(TR, tx, ty); } catch (e) { log('3D larghezza strada: ' + e.message); }
     for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties, hw0 = SRW[pr.class]; if (!hw0) continue; if (pr.brunnel === 'tunnel') continue;
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       if (pr.brunnel === 'bridge') { if (pr.class !== 'path') brMark(lines); continue; }
@@ -1499,7 +1502,7 @@ let gJob = null;
       return new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }); };
     _srM = [mk('#4f5254', [50, 90], 0), mk('#9c8b6c', [110, 80], 8), mk('#8a7658', [90, 70], 10)]; [1.5, 1.2, 1].forEach((f, k) => { _srM[k].polygonOffsetFactor = _srM[k].polygonOffsetUnits = -f; }); return _srM; }   // dove si incrociano vince l'asfalto
   function srY(x, z) { const nr = nearRoad(x, z, 12.5); if (nr && nr.r < 10.25 && !BR[nr.k]) return nr.y + 0.02 - 0.3 * Math.max(0, nr.r - nr.w) / (10.25 - nr.w); return terrainY(x, z) + 0.2; }
-  function srChunk(ch, add) { const l = SR.byCh.get(ch.ci + ',' + ch.cj); if (!l || !l.length) return; const P = [[], [], []], U = [[], [], []];
+  function srChunk(ch, add) { const l = (SR.byCh.get(ch.ci + ',' + ch.cj) || []).filter(p => !p[8]); if (!l.length) return; const P = [[], [], []], U = [[], [], []];
     // vicino alla strada del giro ogni pezzo si taglia a fettine e si tengono solo quelle fuori dall'asfalto: le sterrate si fermano al bordo, le strade laterali entrano di 40 cm (lì c'è il raccordo)
     const l2 = []; for (const p of l) { const [x0, z0, x1, z1, hw, kind] = p, nr = nearRoad((x0 + x1) / 2, (z0 + z1) / 2, 5.6 + hw + 4); if (!nr) { l2.push(p); continue; }
       const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L * hw, pz = (x1 - x0) / L * hw, n = Math.max(2, Math.ceil(L / 0.5)), at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], via = (x, z, m) => { const q = nearRoad(x, z, 6.6); return q && !BR[q.k] && q.r < q.w + m; };
@@ -1544,7 +1547,7 @@ let gJob = null;
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return new T.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }); };
     return _jxM = { ring, mouth, white, rot: sign('rot'), prec: sign('prec'), inc: sign('inc'), curb: new T.MeshLambertMaterial({ color: 0xd9d6cf, side: T.DoubleSide }), pole: new T.MeshLambertMaterial({ color: 0x9aa0a4 }), grass: new T.MeshLambertMaterial({ color: 0x34561a }) }; }
   // bordi erbosi della strada: non dove si ripassa, sui ponti e dentro le rotonde
-  function stripIdx() { const N = RX.length, no = new Uint8Array(N); for (let i = 0; i < N; i++) if (BR[i]) no[i] = 1; for (const r of JX.rings) for (let i = 0; i < N; i++) if (!no[i] && Math.hypot(RX[i] - r.cx, RZ[i] - r.cz) < r.R + 3) no[i] = 1;
+  function stripIdx() { const N = RX.length, no = new Uint8Array(N); for (let i = 0; i < N; i++) if (BR[i] || TN[i]) no[i] = 1; for (const r of JX.rings) for (let i = 0; i < N; i++) if (!no[i] && Math.hypot(RX[i] - r.cx, RZ[i] - r.cz) < r.R + 3) no[i] = 1;
     const gi = []; for (let i = 0; i < N - 1; i++) if (!(DUP[i] && DUP[i + 1]) && !no[i] && !no[i + 1]) { const k = i * 2; gi.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } STRIPS.forEach(g => g.setIndex(gi)); }
   // 26/12/2026: via i paletti rimasti sull'asfalto delle rotonde (i pezzi di mondo nascono prima che le rotonde siano note)
   function jxPosts() { const z0m = new T.Matrix4().makeScale(0, 0, 0); chunks.forEach(ch => { if (!ch.grp) return; ch.grp.children.forEach(o => { if (!o.userData.posts) return; let u = false; o.userData.posts.forEach((p, k) => { if (JX.rings.some(r => Math.hypot(p[0] - r.cx, p[2] - r.cz) < r.R + 3.5)) { o.setMatrixAt(k, z0m); u = true; } }); if (u) o.instanceMatrix.needsUpdate = true; }); }); }
@@ -1611,15 +1614,16 @@ let gJob = null;
         while (g.measureText(t).width > 450 && fs > 34) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, sans-serif'; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 100);
         if (fine) { g.strokeStyle = '#c8102e'; g.lineWidth = 16; g.beginPath(); g.moveTo(40, 170); g.lineTo(472, 22); g.stroke(); }
         const tt = new T.CanvasTexture(c); tt.encoding = T.sRGBEncoding; tt.anisotropy = 4; const m = new T.MeshLambertMaterial({ map: tt, side: T.DoubleSide }); txc.set(key, m); return m; };
-      why.paesi = 0;
+      why.paesi = 0; JX.paesi = [];
       for (const [a0, a1] of mg) { const i0 = st[a0][0], i1 = st[a1][0]; if (RD[i1] - RD[i0] < 150) continue; const im = st[(a0 + a1) >> 1][0];
-        let best = null, bd = 1e9; for (const q of JX.pl) { const d = Math.hypot(q.x - RX[im], q.z - RZ[im]) + pri[q.c] * 400; if (d < bd) { bd = d; best = q; } } if (!best || bd > 3500) continue;
+        let best = null, bd = 1e9; for (const q of JX.pl) { const d = Math.hypot(q.x - RX[im], q.z - RZ[im]) + pri[q.c] * 400; if (d < bd) { bd = d; best = q; } } if (!best || bd > 3500) continue; JX.paesi.push({ a: i0, b: i1, n: best.n });
         [[i0, false], [i1, true]].forEach(([i, fine]) => { if (i <= 2 || i >= RX.length - 3) return; w = hwOf(i); const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 1.3), z = RZ[i] + dx * (w + 1.3); if (!offRoad(x, z, 0.5)) return;
           const yy = RY[i], yaw = Math.atan2(-dx, -dz), mt = tex(best.n, fine); [-0.55, 0.55].forEach(o => put(S.spole, M.pole, x + Math.cos(yaw) * o, yy + 1.2, z - Math.sin(yaw) * o, 0, 1));
           const pl = new T.Mesh(plate, mt); pl.userData.own = false; pl.scale.set(1.5, 0.56, 1); pl.position.set(x + Math.sin(yaw) * 0.06, yy + 2.0, z + Math.cos(yaw) * 0.06); pl.rotation.y = yaw; pl.castShadow = true; G.add(pl); signs.push([x, z]); why.paesi++; }); } }
     { const mm = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(), vv = new T.Vector3(), ss = new T.Vector3();
       IP.forEach((l, mt) => { const im = new T.InstancedMesh(l.geo, mt, l.L.length); l.L.forEach((r, k) => { ee.set(0, r[3], 0); qq.setFromEuler(ee); mm.compose(vv.set(r[0], r[1], r[2]), qq, ss.set(r[4], r[4], r[4])); im.setMatrixAt(k, mm); });
         im.castShadow = true; im.frustumCulled = false; G.add(im); }); }
+    try { dvBuild(); } catch (e) { log('3D cartelli di direzione: ' + e.message); }
     why.oggetti = G.children.length; sc.add(G); log('3D: incroci e rotonde ' + JSON.stringify(why)); }
   // ---------- SEMAFORI e BENZINAI (19/12/2026 sera): da OpenStreetMap, semafori sempre verdi, benzinai generici senza marchi ----------
   const SEG = { sem: [], fuel: [], grp: null, t: 0 };
@@ -1661,9 +1665,218 @@ let gJob = null;
     const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sv = new T.Vector3();
     parts.forEach(p => { const im = new T.InstancedMesh(p.geo, p.mat, p.L.length); p.L.forEach((r, k) => { e.set(0, r[3], 0); q.setFromEuler(e); m.compose(v.set(r[0], r[1], r[2]), q, sv.set(r[4], r[5], r[6])); im.setMatrixAt(k, m); });
       im.castShadow = p.mat !== M.green; im.receiveShadow = true; im.frustumCulled = false; G.add(im); });
-    sc.add(G); log('3D: ' + SEG.sem.length + ' semafori e ' + SEG.fuel.length + ' benzinai'); }
+    try { nvBuild(G); } catch (e) { log('3D fontanelle e supermercati: ' + e.message); }
+    sc.add(G); log('3D: ' + SEG.sem.length + ' semafori, ' + SEG.fuel.length + ' benzinai, ' + NV.ft.length + ' fontanelle, ' + NV.sm.length + ' supermercati'); }
+  // ---------- NOVITÀ 26/12/2026 (idee di Max): strade e ferrovie che passano SOPRA, gallerie, fontanelle, supermercati, animali ----------
+  const TN = [], TU = [], SF = [];   // TN: 1 galleria sotto il monte, 2 galleria artificiale o sottopasso
+  const OV = { br: [], rc: new Map(), D: [], RIS: new Map(), BX: [], on: new Map(), fl: [], grp: null, t: 0, sig: '', runs: [], tsig: '', why: {} };
+  const ovS = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  function ovDens(P, st) { const o = []; for (let k = 0; k + 1 < P.length; k++) { const L = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]), n = Math.max(1, Math.ceil(L / st)); for (let q = 0; q < n; q++) o.push([P[k][0] + (P[k + 1][0] - P[k][0]) * q / n, P[k][1] + (P[k + 1][1] - P[k][1]) * q / n]); } o.push(P[P.length - 1].slice(0, 2)); return o; }
+  function ovCell(m, x0, z0, x1, z1, v) { const k = Math.floor((x0 + x1) / 40) + ',' + Math.floor((z0 + z1) / 40); let l = m.get(k); if (!l) m.set(k, l = []); l.push(v); }
+  function ovTile(TR, tx, ty) { let nb = 0; const tun = [], srf = [];
+    for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties; if (f.type !== 2) continue; const rail = pr.class === 'rail', hw0 = rail ? 5 : pr.ramp == 1 ? 6 : SRW[pr.class]; if (!hw0) continue; const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue;
+      for (const Ln of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) { if (Ln.length < 2) continue; const P = Ln.map(c => [X(c[0]), Z(c[1])]);
+        if (pr.brunnel === 'tunnel') { if (!rail && pr.class !== 'path') tun.push(P); continue; }
+        if (pr.brunnel === 'bridge') { if (ovDens(P, 60).some(p => nearRoute(p[0], p[1], 120))) { OV.br.push({ P, hw: pr.class === 'path' ? 1.3 : hw0 / 2, kind: rail ? 3 : pr.class === 'path' ? 2 : 0 }); nb++; } continue; }
+        if (rail) { const Q = ovDens(P, 5); for (let k = 0; k + 1 < Q.length; k++) if (nearRoute(Q[k][0], Q[k][1], 300)) { ovCell(OV.rc, Q[k][0], Q[k][1], Q[k + 1][0], Q[k + 1][1], [Q[k][0], Q[k][1], Q[k + 1][0], Q[k + 1][1], 2.5, 3]); nb++; } continue; }
+        if (pr.class !== 'path') srf.push(P); } }
+    let nt = 0; const segna = (P, A, R, st) => { for (let k = 0; k + 1 < P.length; k++) { const ax = P[k][0], az = P[k][1], L = Math.hypot(P[k + 1][0] - ax, P[k + 1][1] - az); if (L < 0.3 || !nearRoute(ax, az, L + 60)) continue; const ux = (P[k + 1][0] - ax) / L, uz = (P[k + 1][1] - az) / L;
+        for (let t = 0; t <= L; t += st) { const i = segNearIdx(ax + ux * t, az + uz * t, R); if (i < 0) continue; const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) > 0.8 && !A[i]) { A[i] = 1; nt++; } } } };
+    tun.forEach(P => segna(P, TU, 9, 2)); if (nt) srf.forEach(P => segna(P, SF, 4, 2));
+    if (nb || nt || OV.br.length) ovSoon(); }
+  // un ponte che passa da un lato all'altro della strada le sta sopra di sbieco: non è il ponte su cui si pedala (A6 a Villastellone)
+  function ovTaglia(Ln) { let a = -1e9, b = -2e9, k = 0; for (const p of ovDens(Ln.map(c => [X(c[0]), Z(c[1])]), 2)) { k++; const i = segNearIdx(p[0], p[1], 9); if (i < 0) continue; const [dx, dz] = segDir(i), l = (p[0] - RX[i]) * -dz + (p[1] - RZ[i]) * dx; if (l < -4) a = k; if (l > 4) b = k; if (Math.abs(a - b) < 23) return true; } return false; }
+  function ovSoon() { clearTimeout(OV.t); OV.t = setTimeout(() => { const t = performance.now(); try { tnRuns(); ovBuild(); } catch (e) { log('3D strade sopra: ' + e.message); } pf('strade sopra e gallerie', performance.now() - t); }, 1100); }
+  // --- pezzi dello stesso ponte tagliati dal bordo delle tessere: riuniti ---
+  function ovMerge() { const pd = (p, P) => { let m = 1e9; for (let k = 0; k + 1 < P.length; k++) m = Math.min(m, segD(p[0], p[1], P[k], P[k + 1])); return m; }, L = OV.br.slice(); let go = true;
+    while (go) { go = false; out: for (let a = 0; a < L.length; a++) for (let b = 0; b < L.length; b++) { if (a === b || L[a].kind !== L[b].kind || Math.abs(L[a].hw - L[b].hw) > 0.1) continue; const A = L[a].P, B = L[b].P, d0 = pd(B[0], A), d1 = pd(B[B.length - 1], A); if (d0 > 1.5 && d1 > 1.5) continue;
+          if (d0 < 1.5 && d1 < 1.5 && pd(B[B.length >> 1], A) < 1.5) { L.splice(b, 1); go = true; break out; }
+          const Q = d0 < 1.5 ? B : B.slice().reverse(); if (d0 < 1.5 && d1 < 1.5) continue; let F = A; if (pd(A[A.length - 1], Q) > 1.5) { if (pd(A[0], Q) > 1.5) continue; F = A.slice().reverse(); }
+          const e = F[F.length - 1], f = F[F.length - 2], q = Q[1], c = (e[0] - f[0]) * (q[0] - Q[0][0]) + (e[1] - f[1]) * (q[1] - Q[0][1]); if (c <= 0) continue;
+          const u = [e[0] - f[0], e[1] - f[1]], R = Q.filter((p, k) => k > 0 && (p[0] - e[0]) * u[0] + (p[1] - e[1]) * u[1] > 0.5); if (!R.length) continue; L[a] = { P: F.concat(R), hw: L[a].hw, kind: L[a].kind }; L.splice(b, 1); go = true; break out; } }
+    return L; }
+  // strada (o binario) che continua dopo la testa del ponte
+  function ovWalk(E, D, hw, kind, max) { const o = [E.slice()]; let L = 0, d = D.slice(), e = E.slice(); const M = kind === 3 ? OV.rc : SR.cell, seen = new Set();
+    while (L < max) { let best = null, bs = 0.75; const cx = Math.floor(e[0] / 20), cz = Math.floor(e[1] / 20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = M.get((cx + a) + ',' + (cz + b)); if (l) for (const p of l) { if (seen.has(p) || (kind !== 3 && Math.abs(p[4] - hw) > 1.6)) continue;
+            for (const r of [0, 1]) { const s = r ? [p[2], p[3]] : [p[0], p[1]], t = r ? [p[0], p[1]] : [p[2], p[3]], q = Math.hypot(s[0] - e[0], s[1] - e[1]); if (q > 2) continue; const n = Math.hypot(t[0] - e[0], t[1] - e[1]); if (n < 0.6) continue; const c = ((t[0] - e[0]) * d[0] + (t[1] - e[1]) * d[1]) / n - q * 0.05; if (c > bs) { bs = c; best = [p, t, n]; } } } }
+      if (!best) break; seen.add(best[0]); d = [(best[1][0] - e[0]) / best[2], (best[1][1] - e[1]) / best[2]]; e = best[1]; L += best[2]; o.push(e.slice()); }
+    return o; }
+  function ovSopra(c, Q, LL) { const k = c.k, w = hwOf(k); if (c.s < w + 1 || LL - c.s < w + 1) return false; for (let i = Math.max(0, k - 12); i <= Math.min(RX.length - 1, k + 12); i++) if (BR[i]) return false;
+    const [dx, dz] = segDir(k), lat = p => (p[0] - RX[k]) * -dz + (p[1] - RZ[k]) * dx, m = Math.round(c.s), A = [], B = []; for (let d = 1; d <= 70; d++) { if (Q[m - d]) A.push(lat(Q[m - d])); if (Q[m + d]) B.push(lat(Q[m + d])); } const pa = A[A.length - 1], pb = B[B.length - 1]; if (!A.length || !B.length || pa * pb >= 0 || Math.min(Math.abs(pa), Math.abs(pb)) < w + 0.8) return false;
+    const a = Q[Math.max(0, m - 3)], b = Q[Math.min(Q.length - 1, m + 3)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, off = i => (RX[i] - RX[k]) * -uz + (RZ[i] - RZ[k]) * ux; const i0 = Math.max(0, k - 14), i1 = Math.min(RX.length - 1, k + 14), o0 = off(i0), o1 = off(i1); return (i0 === 0 || i1 === RX.length - 1) ? Math.max(Math.abs(o0), Math.abs(o1)) > 7 : o0 * o1 < 0 && Math.min(Math.abs(o0), Math.abs(o1)) > 7; }
+  const ovNat = (x, z) => { const h = demS(LAT(z), LON(x)); return h == null ? null : Math.max(h - LB(x, z) - e0, seaY() + 0.3); };
+  function ovBuild() { if (!sc || !C3.ready || !LBD.size) { if (sc && C3.ready) ovSoon(); return; }
+    const D = []; for (const b of ovMerge()) { const Q = ovDens(b.P, 1), X0 = []; let s = 0, on = null;
+        Q.forEach((p, k) => { if (k) s += Math.hypot(p[0] - Q[k - 1][0], p[1] - Q[k - 1][1]); const nr = nearRoad(p[0], p[1], 6); if (!nr || nr.r > 1 || BR[nr.k] || TN[nr.k]) return; const a = Q[Math.max(0, k - 2)], c = Q[Math.min(Q.length - 1, k + 2)], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, [dx, dz] = segDir(nr.k); if (Math.abs(((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / L) > 0.96) return;
+          if (on && s - on.s < 25) { if (nr.r < on.r) Object.assign(on, { s, r: nr.r }); on.y = Math.max(on.y, nr.y); } else X0.push(on = { s, r: nr.r, y: nr.y, k: nr.k }); });
+        // ci passa sopra davvero solo se il ponte copre tutta la nostra strada e sbuca dalle due parti, e noi sbuchiamo dalle due parti del ponte (se no è il ponte su cui si pedala, o l'incrocio alla sua testa)
+        for (let j = X0.length - 1; j >= 0; j--) if (!ovSopra(X0[j], Q, s)) X0.splice(j, 1);
+        if (!X0.length) continue; const LL = s, n = Q.length, dir = (a, c) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[0] - a[0]) / L, (c[1] - a[1]) / L]; };
+        const RR = b.kind === 3 ? 240 : b.kind === 2 ? 45 : 170, A = ovWalk(Q[0], dir(Q[Math.min(n - 1, 3)], Q[0]), b.hw, b.kind, RR + 30), B = ovWalk(Q[n - 1], dir(Q[Math.max(0, n - 4)], Q[n - 1]), b.hw, b.kind, RR + 30);
+        const dep = b.kind === 2 ? 0.7 : 1.45, clr = 5.3, ya = ovNat(Q[0][0], Q[0][1]), yb = ovNat(Q[n - 1][0], Q[n - 1][1]); if (ya == null || yb == null) continue;
+        X0.forEach(c => { c.d = Math.max(0, c.y + clr + dep - (ya + (yb - ya) * c.s / LL)); }); const bump = v => X0.reduce((m, c) => Math.max(m, c.d * (1 - ovS((Math.abs(v - c.s) - 22) / RR))), 0);
+        const P = []; let t = 0; const la = ovDens(A.slice().reverse(), 3); let tot = 0; for (let k = 1; k < la.length; k++) tot += Math.hypot(la[k][0] - la[k - 1][0], la[k][1] - la[k - 1][1]);
+        la.forEach((p, k) => { if (k) t += Math.hypot(p[0] - la[k - 1][0], p[1] - la[k - 1][1]); P.push({ x: p[0], z: p[1], s: t - tot }); }); let pz = P[P.length - 1]; const add = p => { const q = Math.hypot(p[0] - pz.x, p[1] - pz.z); if (q < 0.3) return; pz = { x: p[0], z: p[1], s: pz.s + q }; P.push(pz); };
+        ovDens(b.P, 3).forEach(add); const sL = pz.s; ovDens(B, 3).forEach(add);
+        P.forEach(p => { const v = ovNat(p.x, p.z); p.y = (p.s <= 0 || p.s >= sL ? (v == null ? ya : v) : ya + (yb - ya) * p.s / sL) + bump(p.s); p.b = bump(p.s); });
+        const lib = p => { const nr = nearRoad(p.x, p.z, 20); return !nr || nr.r >= (b.kind === 2 ? 9 : nr.w + 12.8) || BR[nr.k]; }; let ia = P.findIndex(p => p.s >= 0), ib = P.length - 1; while (ib > 0 && P[ib].s > sL) ib--; const ia0 = ia, ib0 = ib; while (ia > 0 && !lib(P[ia]) && ia0 - ia < 15) ia--; while (ib < P.length - 1 && !lib(P[ib]) && ib - ib0 < 15) ib++;
+        P.forEach((p, k) => { const a = P[Math.max(0, k - 1)], c = P[Math.min(P.length - 1, k + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1; p.nx = -(c.z - a.z) / L; p.nz = (c.x - a.x) / L; });
+        // ultimo controllo: nessuna spalla può stare sulla nostra strada
+        if ([ia, ib].some(k => [-1, -0.5, 0, 0.5, 1].some(t => { const p = P[k], o = t * (b.hw + 0.5), nr = nearRoad(p.x + p.nx * o, p.z + p.nz * o, 14); return nr && nr.r < nr.w + 1.4; }))) { OV.why.scartati = (OV.why.scartati || 0) + 1; continue; }
+        D.push({ P, ia, ib, hw: b.hw, kind: b.kind, dep, X0 }); }
+    const sig = D.map(d => [d.kind, d.P.length, d.ia, d.ib, d.P[d.ia].x | 0, d.P[d.ia].y.toFixed(1), d.P[d.ib].y.toFixed(1)].join('/')).join(';') + '|' + OV.runs.map(r => [r.a, r.b, r.m].join('/')).join(';'); if (sig === OV.sig) return; OV.sig = sig;
+    const ck = OV.ck || new Set(); OV.ck = new Set(); const tocca = (x, z) => { for (const a of [-25, 25]) for (const c of [-25, 25]) { const k = Math.floor((x + a) / CH) + ',' + Math.floor((z + c) / CH); ck.add(k); OV.ck.add(k); } };
+    OV.D = D; OV.RIS.clear(); OV.BX.length = 0; OV.on.clear(); OV.fl.forEach(p => { p[8] = 0; }); OV.fl.length = 0;
+    D.forEach(d => { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let k = 0; k + 1 < d.P.length; k++) { const p = d.P[k], q = d.P[k + 1]; if (k >= d.ia && k < d.ib) { ovCell(OV.on, p.x, p.z, q.x, q.z, [p.x, p.z, q.x, q.z, d.hw + 0.6]); if (k % 4 === 0) tocca(p.x, p.z);
+            const cx = Math.floor(p.x / 20), cz = Math.floor(p.z / 20); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const l = SR.cell.get((cx + u) + ',' + (cz + v)); if (l) for (const w of l) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1; if (!w[8] && Math.hypot((w[0] + w[2]) / 2 - p.x, (w[1] + w[3]) / 2 - p.z) < 3 && Math.abs(((w[2] - w[0]) * -p.nz + (w[3] - w[1]) * p.nx) / L) > 0.9) { w[8] = 1; OV.fl.push(w); } } } }
+          else if (Math.max(p.b, q.b) > 0.2 && d.kind !== 2) { ovCell(OV.RIS, p.x, p.z, q.x, q.z, [p.x, p.z, q.x, q.z, d.hw, p.y - 0.2, q.y - 0.2]); a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.z); e = Math.max(e, p.z); if (k % 4 === 0) tocca(p.x, p.z); } } if (a < 1e9) OV.BX.push([a - 30, b + 30, c - 30, e + 30]); });
+    if (D.length && JX.c.length) { const n = JX.c.length; JX.c = JX.c.filter(c => !D.some(d => d.X0.some(q => Math.hypot(RX[q.k] - c.jx, RZ[q.k] - c.jz) < 30) && d.P.some((p, k) => k >= d.ia && k <= d.ib && Math.hypot(p.x - c.jx, p.z - c.jz) < 5 && Math.abs(c.sx * -p.nz + c.sz * p.nx) > 0.85))); if (JX.c.length !== n) jxSoon(); }
+    OV.runs.forEach(r => { for (let i = Math.max(0, r.a - 6); i <= Math.min(RX.length - 1, r.b + 6); i += 2) { tocca(RX[i], RZ[i]); if (r.m === 2 || i < r.a + 2 || i > r.b - 2) { const j = Math.min(RX.length - 1, i + 2); ovCell(OV.on, RX[i], RZ[i], RX[j], RZ[j], [RX[i], RZ[i], RX[j], RZ[j], hwOf(i) + (r.m === 2 ? 2 : 6.5)]); } } });
+    ck.forEach(k => pzS.add(k)); pzRun(); POLE_C.clear(); grassP.forEach(im => { if (im) { sc.remove(im); im.dispose && im.dispose(); } }); grassP.clear();
+    if (OV.grp) { sc.remove(OV.grp); OV.grp.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); } const G = new T.Group(); OV.grp = G; D.forEach(d => ovMesh(d, G)); OV.runs.forEach(r => tnMesh(r, G)); sc.add(G);
+    log('3D: ' + D.length + ' strade o ferrovie sopra il percorso, ' + OV.runs.length + ' gallerie'); }
+  // rilevato: la strada sale verso il ponte su un terrapieno
+  function risY(x, z, y) { if (!OV.BX.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3])) return y; const cx = Math.floor(x / 20), cz = Math.floor(z / 20); let v = y;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const l = OV.RIS.get((cx + i) + ',' + (cz + j)); if (l) for (const p of l) { const ex = p[2] - p[0], ez = p[3] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * ex + (z - p[1]) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(p[0] + ex * t - x, p[1] + ez * t - z); v = Math.max(v, p[5] + (p[6] - p[5]) * t - Math.max(0, d - p[4] - 1.2) * 0.62); } }
+    if (v === y) return y; const nr = nearRoad(x, z, 30); return nr && !BR[nr.k] ? Math.max(y, Math.min(v, nr.y - 0.35 + Math.max(0, nr.r - nr.w - 6) * 1.1)) : v; }
+  function ovOn(x, z, m) { if (!OV.on.size) return false; const cx = Math.floor(x / 20), cz = Math.floor(z / 20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = OV.on.get((cx + a) + ',' + (cz + b)); if (l) for (const p of l) if (segD(x, z, [p[0], p[1]], [p[2], p[3]]) < p[4] + m) return true; } return false; }
+  let _ovM = null;
+  function ovMats() { if (_ovM) return _ovM; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b4b0a7'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) { const v = 130 + Math.random() * 80 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v - 6) + ',.35)'; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+    for (let i = 0; i < 26; i++) { const x = Math.random() * 256, w = 3 + Math.random() * 9, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(60,56,48,.32)'); gr.addColorStop(1, 'rgba(60,56,48,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, 90 + Math.random() * 150); } g.fillStyle = 'rgba(70,66,58,.35)'; g.fillRect(0, 0, 2, 256); g.fillRect(0, 126, 256, 2);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    const s = document.createElement('canvas'); s.width = 256; s.height = 128; const h = s.getContext('2d'); h.fillStyle = '#6f685d'; h.fillRect(0, 0, 256, 128); for (let y = 0; y < 4; y++) for (let x = -1; x < 5; x++) { const v = 128 + Math.random() * 42; h.fillStyle = 'rgb(' + (v | 0) + ',' + (v * 0.95 | 0) + ',' + (v * 0.86 | 0) + ')'; h.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28); }
+    const q = new T.CanvasTexture(s); q.wrapS = q.wrapT = T.RepeatWrapping; q.encoding = T.sRGBEncoding; q.anisotropy = 4; const dd = { side: T.DoubleSide };
+    return _ovM = { con: new T.MeshLambertMaterial({ map: t, ...dd }), asf: srMats()[0], bia: new T.MeshLambertMaterial({ color: 0xdededa, ...dd, polygonOffset: true, polygonOffsetFactor: -2.6, polygonOffsetUnits: -2.6 }), fer: new T.MeshLambertMaterial({ color: 0x69757c, ...dd }), bal: srMats()[2], pie: new T.MeshLambertMaterial({ map: q, ...dd }),
+      gal: new T.MeshBasicMaterial({ vertexColors: true, ...dd }), luc: new T.MeshBasicMaterial({ color: 0xffe9bd }), omb: new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...dd }), pra: new T.MeshLambertMaterial({ color: 0x33421d, ...dd }), nev: new T.MeshLambertMaterial({ color: 0xe6ebf2, ...dd }) }; }
+  const ovQ = (A, a, b, c, d, u0, u1, v0, v1) => { A.P.push(...a, ...b, ...c, ...a, ...c, ...d); A.U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); };
+  function ovBox(A, x, y0, y1, z, ux, uz, a, b) { const V = (i, j, y) => [x + ux * i * a - uz * j * b, y, z + uz * i * a + ux * j * b]; [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].forEach(f => { const L = (f[0] !== f[2] ? a : b) / 2; ovQ(A, V(f[0], f[1], y0), V(f[2], f[3], y0), V(f[2], f[3], y1), V(f[0], f[1], y1), 0, L, y0 / 4, y1 / 4); }); ovQ(A, V(-1, -1, y1), V(1, -1, y1), V(1, 1, y1), V(-1, 1, y1), 0, 1, 0, 1); ovQ(A, V(-1, -1, y0), V(1, -1, y0), V(1, 1, y0), V(-1, 1, y0), 0, 1, 0, 1); }
+  function ovPut(G, A, m, omb) { if (!A.P.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(A.U, 2)); if (A.C) g.setAttribute('color', new T.Float32BufferAttribute(A.C, 3)); g.computeVertexNormals(); const o = new T.Mesh(g, m); o.castShadow = !!omb; o.receiveShadow = true; G.add(o); return o; }
+  function ovMesh(d, G) { const M = ovMats(), N = () => ({ P: [], U: [] }), C = N(), S = N(), W = N(), F = N(), B = N(), { P, ia, ib, hw, kind, dep } = d, mot = kind === 0 && hw >= 5, e = hw + 0.5, at = (p, o, y) => [p.x + p.nx * o, p.y + y, p.z + p.nz * o], top = mot ? 0.9 : 0.28;
+    for (let k = ia; k < ib; k++) { const p = P[k], q = P[k + 1], u0 = p.s / 4, u1 = q.s / 4, st = (A, o0, y0, o1, y1, v0, v1) => ovQ(A, at(p, o0, y0), at(q, o0, y0), at(q, o1, y1), at(p, o1, y1), u0, u1, v0 || 0, v1 === undefined ? 1 : v1);
+      st(kind === 3 ? B : S, -hw, 0, hw, 0, 0, hw / 2); st(C, -e, -dep, e, -dep, 0, hw / 2); [-1, 1].forEach(sd => { st(C, sd * e, -dep, sd * e, top, 0, 0.9); st(C, sd * hw, -0.02, sd * hw, top, 0, 0.2); st(C, sd * hw, top, sd * e, top, 0, 0.1); if (kind !== 3 && kind !== 2) st(W, sd * (hw - 0.42), 0.03, sd * (hw - 0.27), 0.03);
+        if (!mot) { const o = sd * (hw + 0.25); st(F, o, top + 0.42, o, top + 0.48); st(F, o, top + 0.82, o, top + 0.9); const a = at(p, o, 0); ovBox(F, a[0], p.y + top, p.y + top + 0.9, a[2], -p.nz, p.nx, 0.04, 0.04); } else st(F, sd * (hw + 0.25), top + 0.16, sd * (hw + 0.25), top + 0.3); });
+      if (kind === 0 && k % 3 === 0) st(W, -0.07, 0.03, 0.07, 0.03); }
+    if (kind === 3) for (let k = 0; k + 1 < P.length; k++) { const p = P[k], q = P[k + 1], im = k >= ia && k < ib, yy = v => im ? v.y : terrainY(v.x, v.z) + 0.25, a = { ...p, y: yy(p) }, b = { ...q, y: yy(q) }; if (!im) { const nr = nearRoad(p.x, p.z, 9); if (nr && nr.r < nr.w + 3) continue; ovQ(B, at(a, -2.3, 0), at(b, -2.3, 0), at(b, 2.3, 0), at(a, 2.3, 0), p.s / 4, q.s / 4, 0, 1); }
+        [-0.75, 0.75].forEach(o => { ovQ(F, at(a, o - 0.05, 0.16), at(b, o - 0.05, 0.16), at(b, o + 0.05, 0.16), at(a, o + 0.05, 0.16), 0, 1, 0, 1); [-0.05, 0.05].forEach(c => ovQ(F, at(a, o + c, 0), at(b, o + c, 0), at(b, o + c, 0.16), at(a, o + c, 0.16), 0, 1, 0, 1)); }); for (const t of [0.2, 0.5, 0.8]) ovBox(C, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.y + (b.y - a.y) * t + 0.08, a.z + (b.z - a.z) * t, -p.nz, p.nx, 0.13, 1.25); }
+    // l'asfalto prosegue due passi oltre le teste: niente giunto d'erba tra ponte e rampa
+    if (kind === 0) [[Math.max(0, ia - 2), ia], [ib, Math.min(P.length - 1, ib + 2)]].forEach(([u, v]) => { for (let k = u; k < v; k++) { const p = P[k], q = P[k + 1]; ovQ(S, at(p, -hw, 0.03), at(q, -hw, 0.03), at(q, hw, 0.03), at(p, hw, 0.03), p.s / 4, q.s / 4, 0, hw / 2); } });
+    // spalle alle due teste
+    [ia, ib].forEach(k => { const p = P[k], y = terrainY(p.x, p.z); ovBox(C, p.x, Math.min(y, p.y - dep) - 2.5, p.y - 0.05, p.z, -p.nz, p.nx, 0.6, e);
+      if (kind === 2 && p.y - y > 1) { const s = k === ia ? -1 : 1, n = Math.ceil((p.y - y) / 0.35); for (let j = 1; j <= n; j++) { const x = p.x + p.nz * s * j * 0.55, z = p.z - p.nx * s * j * 0.55; ovBox(C, x, Math.max(terrainY(x, z) - 0.3, p.y - j * 0.35 - 0.6), p.y - j * 0.35, z, -p.nz, p.nx, 0.3, hw); } } });
+    // piloni ogni 26 m circa, mai sulla strada né sulle vie laterali
+    const c = kind === 2 ? 0.3 : 0.62, col = hw >= 4 ? [-hw * 0.55, hw * 0.55] : [0], ok = p => col.every(o => { const x = p.x + p.nx * o, z = p.z + p.nz * o, nr = nearRoad(x, z, 14); return !(nr && nr.r < nr.w + c + 1.5) && !onSide(x, z, c + 0.6); }); let last = P[ia].s;
+    for (let k = ia; k <= ib; k++) { const p = P[k]; if (p.s - last < 26 || P[ib].s - p.s < 10 || !ok(p)) continue; const y = p.y - dep; let min = 1e9; col.forEach(o => { min = Math.min(min, terrainY(p.x + p.nx * o, p.z + p.nz * o)); }); if (y - min < 1.6) { last = p.s; continue; } last = p.s; d.np = (d.np || 0) + 1;
+      col.forEach(o => ovBox(C, p.x + p.nx * o, min - 1.5, y - 0.7, p.z + p.nz * o, -p.nz, p.nx, c, c)); ovBox(C, p.x, y - 0.8, y + 0.02, p.z, -p.nz, p.nx, c + 0.15, Math.max(c + 0.2, hw * 0.85)); }
+    ovPut(G, C, M.con, 1); ovPut(G, S, M.asf); ovPut(G, B, M.bal); ovPut(G, W, M.bia); ovPut(G, F, M.fer, 1); }
+  // ---------- GALLERIE ----------
+  function tnRuns() { const N = RX.length, A = new Uint8Array(N); let any = false; for (let i = 0; i < N; i++) if (TU[i] && !SF[i] && !BR[i]) { A[i] = 1; any = true; } if (!any && !OV.runs.length) return; if (!LBD.size) return;
+    for (let i = 1; i < N; i++) if (!A[i] && A[i - 1]) { let j = i; while (j < N && !A[j] && j - i < 7) j++; if (j < N && A[j]) for (let k = i; k < j; k++) A[k] = 1; }
+    const R = []; for (let i = 0; i < N; i++) { if (!A[i]) continue; let j = i; while (j + 1 < N && A[j + 1]) j++; if ((j - i) * 3 >= 12 && i > 8 && j < N - 9) { const c = []; for (let k = i + 1; k < j; k += Math.max(1, (j - i) >> 5)) { const h = demS(LAT(RZ[k]), LON(RX[k])); if (h != null) c.push(h - (bias || 0) - e0 - RY[k]); } c.sort((a, b) => a - b); R.push({ a: i, b: j, m: c.length && c[c.length >> 1] > 5 ? 1 : 2, cop: c.length ? c[c.length >> 1] : 0 }); } i = j; }
+    const sg = R.map(r => r.a + '-' + r.b + '-' + r.m).join(); if (sg === OV.tsig) return; OV.tsig = sg; OV.runs = R; TN.length = 0; R.forEach(r => { for (let i = r.a; i <= r.b; i++) TN[i] = r.m; }); OV.PT = []; R.forEach(r => { if (r.m === 1) OV.PT.push([RX[r.a], RZ[r.a]], [RX[r.b], RZ[r.b]]); });
+    LBD.clear(); lbBuild(); stripIdx(); }
+  const tnEst = i => { for (const r of OV.runs) if (i >= r.a - 5 && i <= r.b + 5) return true; return false; };   // galleria più gli imbocchi: niente arredo
+  function tnY(base, nr) { const up = nr.y + 8.6; return Math.max(base, up + (base - up) * ovS((nr.r - 15) / 24)); }
+  function tnHole(x, z) { if (!OV.PT || !OV.PT.length || !OV.PT.some(p => Math.abs(p[0] - x) < 30 && Math.abs(p[1] - z) < 30)) return false; const nr = nearRoad(x, z, 16); if (!nr || nr.r > nr.w + 5.8) return false; for (const r of OV.runs) if (r.m === 1 && (Math.abs(nr.k - r.a) <= 2 || Math.abs(nr.k - r.b) <= 2)) return true; return false; }
+  function tnProf(w) { const h = w + 0.9, o = [[-w + 0.05, -0.03], [-w + 0.05, 0.2], [-h, 0.2], [-h, 2.1], [-h, 3.4]]; for (let k = 1; k < 12; k++) { const a = Math.PI * (1 - k / 12); o.push([Math.cos(a) * h, 3.4 + Math.sin(a) * 2.6]); } o.push([h, 3.4], [h, 2.1], [h, 0.2], [w - 0.05, 0.2], [w - 0.05, -0.03]); return o; }
+  function tnMesh(r, G) { const M = ovMats(), a = Math.max(1, r.a - (r.m === 1 ? 4 : 1)), b = Math.min(RX.length - 2, r.b + (r.m === 1 ? 4 : 1)), A = { P: [], U: [], C: [] }, O = { P: [], U: [] }, L = { P: [], U: [] }, E = { P: [], U: [] }, V = { P: [], U: [] }, Lc = new T.Color(0xd9d6cb).convertSRGBToLinear(), Dc = new T.Color(0x77716a).convertSRGBToLinear(), Kc = new T.Color(0x8c8a84).convertSRGBToLinear();
+    const at = (i, o, y) => { const [nx, nz] = nor(i); return [RX[i] + nx * o, RY[i] + 0.04 + y, RZ[i] + nz * o]; };
+    const lum = i => { const q = ((RD[i] - RD[a]) % 15) - 7.5, g = Math.min(i - a, b - i) * 3; return 0.34 + 0.5 * Math.exp(-q * q / 16) + 0.55 * Math.exp(-g / 9); };
+    for (let i = a; i < b; i++) { const p = tnProf(hwOf(i)), q = tnProf(hwOf(i + 1)), l0 = lum(i), l1 = lum(i + 1); for (let k = 0; k + 1 < p.length; k++) { const y = (p[k][1] + p[k + 1][1]) / 2, c = y < 0.21 ? Kc : y < 2.1 ? Lc : Dc; ovQ(A, at(i, p[k][0], p[k][1]), at(i + 1, q[k][0], q[k][1]), at(i + 1, q[k + 1][0], q[k + 1][1]), at(i, p[k + 1][0], p[k + 1][1]), 0, 1, 0, 1); const f = y > 2.1 ? 1 : 0.8; [l0, l1, l1, l0, l1, l0].forEach(v => A.C.push(c.r * v * f, c.g * v * f, c.b * v * f * 0.94)); }
+      const w0 = hwOf(i), w1 = hwOf(i + 1); ovQ(O, at(i, -w0, 0.012), at(i + 1, -w1, 0.012), at(i + 1, w1, 0.012), at(i, w0, 0.012), 0, 1, 0, 1);
+      if ((i - a) % 5 === 2) [-1, 1].forEach(s => { const c = at(i, s * (w0 + 0.9) * 0.62, 5.28), [dx, dz] = segDir(i); ovBox(L, c[0], c[1], c[1] + 0.1, c[2], dx, dz, 0.75, 0.16); }); }
+    const H = r.m === 1 ? 8.7 : 6.7, lar = i => hwOf(i) + (r.m === 1 ? 6.6 : 1.6), Mu = r.m === 1 ? M.pie : M.con;
+    const guscio = (i0, i1) => { for (let i = i0; i < i1; i++) { const x0 = lar(i), x1 = lar(i + 1), u0 = RD[i] / 4, u1 = RD[i + 1] / 4; [-1, 1].forEach(s => ovQ(E, at(i, s * x0, -2), at(i + 1, s * x1, -2), at(i + 1, s * x1, H), at(i, s * x0, H), u0, u1, 0, 5)); ovQ(V, at(i, -x0, H), at(i + 1, -x1, H), at(i + 1, x1, H), at(i, x0, H), 0, 1, 0, 1); } };
+    if (r.m === 1) { guscio(a, Math.min(b, r.a + 5)); guscio(Math.max(a, r.b - 5), b); } else guscio(a, b);
+    // facciate con l'arco
+    [[a, -1], [b, 1]].forEach(([i, s]) => { const W = lar(i) + 0.4, hh = H + 0.7, sh = new T.Shape(); sh.moveTo(-W, -2); sh.lineTo(-W, hh); sh.lineTo(W, hh); sh.lineTo(W, -2); sh.lineTo(-W, -2); const pr = tnProf(hwOf(i)), ho = new T.Path(); pr.concat([[hwOf(i), -0.6], [-hwOf(i), -0.6]]).forEach((p, k) => k ? ho.lineTo(p[0], p[1]) : ho.moveTo(p[0], p[1])); sh.holes.push(ho);
+      const g = new T.ShapeGeometry(sh), P = g.attributes.position, U = g.attributes.uv, [dx, dz] = segDir(i); for (let k = 0; k < P.count; k++) { const o = P.getX(k), y = P.getY(k), c = at(i, o, y); U.setXY(k, o / 4, y / 2); P.setXYZ(k, c[0] + dx * s * 0.25, c[1], c[2] + dz * s * 0.25); } g.computeVertexNormals(); const f = new T.Mesh(g, Mu); f.receiveShadow = f.castShadow = true; G.add(f);
+      const K = { P: [], U: [] }; for (let k = 4; k < pr.length - 5; k++) { const p = pr[k], q = pr[k + 1], z = v => [v[0] * 1.09, 3.4 + (v[1] - 3.4) * 1.13]; const A1 = [at(i, ...p), at(i, ...q), at(i, ...z(q)), at(i, ...z(p))].map(c => [c[0] + dx * s * 0.34, c[1], c[2] + dz * s * 0.34]); ovQ(K, ...A1, 0, 0.3, 0, 0.3); } ovBox(K, RX[i] + dx * s * 0.2, RY[i] + hh - 0.05, RY[i] + hh + 0.35, RZ[i] + dz * s * 0.2, dx, dz, 0.45, W + 0.2); ovPut(G, K, M.con, 1);
+      const m = Math.round((r.b - r.a) * 3 / 10) * 10; if (m >= 60) { const tc = document.createElement('canvas'); tc.width = 512; tc.height = 96; const c = tc.getContext('2d'); c.fillStyle = '#1f4fa8'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#f4f4f0'; c.lineWidth = 6; c.strokeRect(7, 7, 498, 82); c.fillStyle = '#f7f7f4'; c.font = 'bold 50px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GALLERIA  ' + m + ' m', 256, 51); const tt = new T.CanvasTexture(tc); tt.encoding = T.sRGBEncoding; const pl = new T.Mesh(new T.PlaneGeometry(4.6, 0.86), new T.MeshLambertMaterial({ map: tt })); pl.position.set(RX[i] + dx * s * 0.42, RY[i] + (r.m === 1 ? 7.6 : 6.72), RZ[i] + dz * s * 0.42); pl.rotation.y = Math.atan2(dx * s, dz * s); G.add(pl); } });
+    ovPut(G, A, M.gal, 1); ovPut(G, O, M.omb); ovPut(G, L, M.luc); ovPut(G, E, Mu, 1); ovPut(G, V, r.m === 1 ? (RY[a] + e0 > 2250 ? M.nev : M.pra) : M.con, 1); }
+  // ---------- FONTANELLE e SUPERMERCATI ----------
+  const NV = { ft: [], sm: [] };
+  function ftAdd(x, z) { if (!C3.ready) return; const i = segNearIdx(x, z, 26); if (i < 0 || BR[i] || tnEst(i)) return; if (NV.ft.some(p => Math.hypot(p.x0 - x, p.z0 - z) < 12)) return; const [dx, dz] = segDir(i), nx = -dz, nz = dx, l = (x - RX[i]) * nx + (z - RZ[i]) * nz, sd = l >= 0 ? 1 : -1;
+    for (const off of [Math.max(Math.abs(l), hwOf(i) + 1.5), hwOf(i) + 1.5, hwOf(i) + 2.4]) { const px = RX[i] + nx * sd * off, pz = RZ[i] + nz * sd * off; if (!offRoad(px, pz, 1) || onSide(px, pz, 0.6) || nearBuilding(px, pz, 4) < 0.7) continue; NV.ft.push({ x0: x, z0: z, x: px, z: pz, i, a: Math.atan2(-nx * sd, -nz * sd), m: off < hwOf(i) + 1.9 }); segSoon(); return; } }
+  function smAdd(x, z) { if (!C3.ready || !nearRoute(x, z, 130) || monNear(x, z)) return; if (NV.sm.some(p => Math.hypot(p.x - x, p.z - z) < 60)) return; NV.sm.push({ x, z }); segSoon(); }
+  const nvN = () => ({ P: [], N: [], C: [], H: [], K: [] });
+  function nvP(G, g, hex, x, y, z, o) { o = o || {}; const q = g.index ? g.toNonIndexed() : g; const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0)), new T.Vector3(...(o.s || [1, 1, 1]))); q.applyMatrix4(m); const p = q.attributes.position, n = q.attributes.normal, c = new T.Color(), b = new T.Color(hex).convertSRGBToLinear();
+    for (let k = 0; k < p.count; k++) { G.P.push(p.getX(k), p.getY(k), p.getZ(k)); G.N.push(n.getX(k), n.getY(k), n.getZ(k)); if (o.f) c.set(o.f(p.getX(k), p.getY(k), p.getZ(k))).convertSRGBToLinear(); else c.copy(b); G.C.push(c.r, c.g, c.b); G.H.push(o.h || 0); G.K.push(o.k ? 1 : 0); } g.dispose(); q.dispose(); }
+  function nvGeo(G) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(G.N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); g.setAttribute('hd', new T.Float32BufferAttribute(G.H, 1)); g.setAttribute('ct', new T.Float32BufferAttribute(G.K, 1)); return g; }
+  let _ftG = null, _smM = {};
+  function ftGeo() { if (_ftG) return _ftG; const G = nvN(), B = (w, h, d) => new T.BoxGeometry(w, h, d), st = 0xa9a294, sc2 = 0x8b8578; nvP(G, B(1.0, 0.12, 1.15), sc2, 0, 0.06, 0.25); nvP(G, B(0.46, 1.25, 0.4), st, 0, 0.72, 0); nvP(G, B(0.6, 0.12, 0.54), sc2, 0, 1.38, 0); nvP(G, new T.SphereGeometry(0.2, 12, 6, 0, 6.283, 0, 1.571), st, 0, 1.43, 0);
+    nvP(G, B(0.84, 0.1, 0.62), st, 0, 0.2, 0.5); [[-0.38, 0.5, 0.09, 0.62], [0.38, 0.5, 0.09, 0.62], [0, 0.78, 0.84, 0.09]].forEach(q => nvP(G, B(q[2], 0.42, q[3]), st, q[0], 0.36, q[1])); nvP(G, B(0.7, 0.02, 0.52), 0x5fa3c4, 0, 0.47, 0.48);
+    nvP(G, new T.CylinderGeometry(0.03, 0.03, 0.24, 8), 0xb08a3c, 0, 0.98, 0.3, { rx: 1.571 }); nvP(G, new T.CylinderGeometry(0.03, 0.03, 0.08, 8), 0xb08a3c, 0, 0.95, 0.42); nvP(G, new T.CylinderGeometry(0.014, 0.022, 0.46, 6), 0xd6eef8, 0, 0.7, 0.42); return _ftG = nvGeo(G); }
+  function smTex(k) { if (_smM[k]) return _smM[k]; const [bg, fg] = [['#c4372c', '#ffffff'], ['#1f7a45', '#ffffff'], ['#1c4f94', '#ffd84d']][k]; const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); f(g); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshLambertMaterial({ map: t }); };
+    const car = (g, x, y, s) => { g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = s * 0.09; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - s * 0.55, y - s * 0.42); g.lineTo(x - s * 0.36, y - s * 0.42); g.lineTo(x - s * 0.18, y + s * 0.2); g.lineTo(x + s * 0.4, y + s * 0.2); g.lineTo(x + s * 0.52, y - s * 0.25); g.lineTo(x - s * 0.3, y - s * 0.25); g.stroke(); [-0.1, 0.32].forEach(o => { g.beginPath(); g.arc(x + s * o, y + s * 0.4, s * 0.08, 0, 7); g.fill(); }); };
+    return _smM[k] = { ins: mk(1024, 128, g => { g.fillStyle = fg; g.font = 'bold 84px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SUPERMERCATO', 555, 68); car(g, 130, 66, 92); }), tot: mk(256, 256, g => { car(g, 128, 104, 150); g.fillStyle = fg; g.font = 'bold 29px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('SUPERMERCATO', 128, 226); }), fas: new T.MeshLambertMaterial({ color: new T.Color(bg).convertSRGBToLinear() }) }; }
+  // palazzo che non si disegna perché tocca la strada: niente insegna appesa nel vuoto
+  function nvVia(o) { const co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2; return roadThrough(o, co, si, hl, hw) || (OV.on.size && ovOn(o.cx, o.cz, Math.min(hl, hw))) || [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].some(([u, w]) => { const nr = nearRoad(o.cx + u * co - w * si, o.cz + u * si + w * co, 8); return nr && nr.r < nr.w + 0.5; }); }
+  function nvBuild(G) { const box = new T.BoxGeometry(1, 1, 1), pl = new T.PlaneGeometry(1, 1), M = segMats(), mesh = (g, m, x, y, z, a, sx, sy, sz) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = a; o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; G.add(o); return o; };
+    if (NV.ft.length) { const im = new T.InstancedMesh(ftGeo(), detailMat(), NV.ft.length), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(); NV.ft.forEach((f, k) => { e.set(0, f.a, 0); q.setFromEuler(e); m.compose(new T.Vector3(f.x, f.m && townSide(f.i, 1) | townSide(f.i, -1) ? RY[f.i] + 0.19 : terrainY(f.x, f.z), f.z), q, new T.Vector3(1.12, 1.12, 1.12)); im.setMatrixAt(k, m); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; G.add(im); }
+    NV.sm.forEach(s => { let B = null, ba = 0; const ci = Math.floor(s.x / CH), cj = Math.floor(s.z / CH); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const D = decoBy.get((ci + a) + ',' + (cj + b)); if (D) for (const q of D.bld) { if (q.ty === 'church' || Math.hypot(q.cx - s.x, q.cz - s.z) > 70) continue; const dn = pip(s.x, s.z, q.P), o = q._ob || (q._ob = obb(q.P[0][0] === q.P[q.P.length - 1][0] ? q.P.slice(0, -1) : q.P)); if (o.ar < 160 || nvVia(o)) continue; const v = o.ar * (dn ? 50 : Math.hypot(q.cx - s.x, q.cz - s.z) < 35 ? 1 : 0); if (v > ba) { ba = v; B = q; } } }
+      const k = Math.floor(hsh(s.x * 0.31 + s.z * 0.17) * 3) % 3, m = smTex(k), i = segNearIdx(B ? B.cx : s.x, B ? B.cz : s.z, 39) >= 0 ? segNearIdx(B ? B.cx : s.x, B ? B.cz : s.z, 39) : (() => { const nr = nearRoad(s.x, s.z, 130); return nr ? nr.k : -1; })(); if (i < 0) return;
+      if (B) { if (!B.sm) { B.sm = 1; B.wc = '#ddd8cd'; const ch = chunks.get(Math.floor(B.cx / CH) + ',' + Math.floor(B.cz / CH)); if (ch && ch.near) decoQ.add(ch); }
+        const o = B._ob, co = Math.cos(o.ang), si = Math.sin(o.ang), hl = o.L / 2, hw = o.Wd / 2, A = (u, w) => [o.cx + u * co - w * si, o.cz + u * si + w * co], y0 = Math.min(...[A(-hl, -hw), A(hl, -hw), A(hl, hw), A(-hl, hw)].map(c => terrainY(c[0], c[1]))) - 0.3, H = y0 + 0.3 + Math.max(5, Math.min(B.h, 9)); let best = null, bv = -9;
+        [[0, 1, o.L, hw], [0, -1, o.L, hw], [1, 0, o.Wd, hl], [-1, 0, o.Wd, hl]].forEach(([u, w, len, ds]) => { const n = [u * co - w * si, u * si + w * co], c = [o.cx + n[0] * ds, o.cz + n[1] * ds], d = [RX[i] - c[0], RZ[i] - c[1]], v = (n[0] * d[0] + n[1] * d[1]) / (Math.hypot(...d) || 1) + len * 0.004; if (v > bv) { bv = v; best = { n, c, len }; } });
+        const { n, c, len } = best, a = Math.atan2(n[0], n[1]), W = Math.min(len * 0.92, 13), p = d => [c[0] + n[0] * d, c[1] + n[1] * d]; let q = p(0.16); mesh(box, m.fas, q[0], H - 1.0, q[1], a, len + 0.2, 1.7, 0.3); q = p(0.34); mesh(pl, m.ins, q[0], H - 1.0, q[1], a, W, W / 8, 1);
+        q = p(0.1); const D2 = Math.min(len * 0.6, 9); mesh(box, NV.vet || (NV.vet = new T.MeshPhongMaterial({ color: 0x1c2c36, specular: 0x99bbcc, shininess: 60 })), q[0], y0 + 1.75, q[1], a, D2, 2.7, 0.12); q = p(1.1); const lib = [-0.5, 0, 0.5].every(t => { const z = p(2.4); return offRoad(z[0] - n[1] * t * D2, z[1] + n[0] * t * D2, 0.4); }); if (lib) mesh(box, m.fas, q[0], y0 + 3.3, q[1], a, D2 + 1, 0.18, 2.2); }
+      const [dx, dz] = segDir(i), nx = -dz, nz = dx, sd = (s.x - RX[i]) * nx + (s.z - RZ[i]) * nz >= 0 ? 1 : -1; for (const [u, off] of [[0, 3.2], [15, 3.2], [-15, 3.2], [0, 5.5], [25, 4], [-25, 4]]) { const j = Math.max(0, Math.min(RX.length - 1, i + Math.round(u / 3))), w = hwOf(j) + off, [ex, ez] = segDir(j), x = RX[j] - ez * sd * w, z = RZ[j] + ex * sd * w; if (!offRoad(x, z, 1.6) || onSide(x, z, 1.4) || nearBuilding(x, z, 4) < 1.6) continue; const y = terrainY(x, z), a = Math.atan2(-ex, -ez); mesh(box, M.steel, x, y + 2, z, a, 0.24, 4, 0.24); mesh(box, m.tot, x, y + 4.7, z, a, 1.9, 1.9, 0.3); break; } }); }
+  // ---------- ANIMALI: cani e gatti in paese, mucche nei prati, pecore in quota (mai sulla strada, niente col 3D Leggero) ----------
+  const _an = {}, ANP = { muc: [1.2, 0.85], muf: [1.2, 0.85], pec: [0.62, 0.34], can: [0.5, 0.26], gat: [0.3, 0.04] };
+  function anGeo(k) { if (_an[k]) return _an[k]; const G = nvN(), S = (rx, ry, rz, c, x, y, z, o) => nvP(G, new T.SphereGeometry(1, 12, 9), c, x, y, z, Object.assign({ s: [rx, ry, rz] }, o)), Y = (a, b, h, c, x, y, z, o) => nvP(G, new T.CylinderGeometry(a, b, h, 7), c, x, y, z, o), K = { k: 1 }, H = { h: 1 }, HK = { h: 1, k: 1 };
+    if (k === 'muc' || k === 'muf') { const f = k === 'muf' ? (x, y, z) => (Math.sin(x * 3.1 + z * 2.6 + 0.6) + Math.sin(z * 4.3 - y * 3.7) + Math.sin(y * 5 + x * 4)) > 0.15 ? '#8a4a2a' : '#f3ede2' : null, o = f ? { f } : K, oh = f ? { f: (x, y, z) => z > 1.42 ? '#f3ede2' : '#8a4a2a', h: 1 } : HK, w = 0xffffff;
+      S(0.4, 0.44, 0.86, w, 0, 1.06, 0, o); S(0.38, 0.42, 0.42, w, 0, 1.12, -0.58, o); S(0.35, 0.46, 0.42, w, 0, 1.06, 0.6, o); S(0.36, 0.3, 0.6, w, 0, 0.86, -0.05, o); [[-0.23, 0.62], [0.23, 0.62], [-0.24, -0.72], [0.24, -0.72]].forEach(([x, z]) => { Y(0.12, 0.075, 0.5, w, x, 0.62, z, o); Y(0.065, 0.06, 0.36, w, x, 0.24, z, o); Y(0.075, 0.085, 0.09, 0x2a2420, x, 0.045, z); }); S(0.17, 0.12, 0.19, 0xe3b3a2, 0, 0.62, -0.42);
+      Y(0.025, 0.02, 0.75, w, 0, 0.92, -1.0, Object.assign({ rx: 0.1 }, o)); S(0.05, 0.12, 0.05, 0x3a2f28, 0, 0.5, -1.03); S(0.17, 0.26, 0.4, w, 0, 1.26, 0.98, Object.assign({ rx: -0.45 }, oh)); S(0.16, 0.18, 0.27, w, 0, 1.42, 1.36, oh); S(0.115, 0.11, 0.15, k === 'muf' ? 0xd9a596 : 0x4a4340, 0, 1.35, 1.6, H); [-1, 1].forEach(s => { S(0.13, 0.045, 0.07, w, s * 0.24, 1.47, 1.2, Object.assign({ rz: s * -0.25 }, oh)); Y(0.012, 0.032, 0.2, 0xcfc4a8, s * 0.13, 1.62, 1.2, { h: 1, rz: s * -0.6 }); S(0.022, 0.026, 0.022, 0x15110f, s * 0.145, 1.47, 1.45, H); }); }
+    if (k === 'pec') { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = 1 + 0.07 * Math.sin(x * 13) * Math.sin(y * 12 + 1) * Math.sin(z * 14); p.setXYZ(i, x * r, y * r, z * r); } g.computeVertexNormals(); nvP(G, g, 0xffffff, 0, 0.6, 0, { s: [0.25, 0.27, 0.45], k: 1 }); S(0.14, 0.15, 0.16, 0xffffff, 0, 0.74, 0.4, HK); [[-0.12, 0.25], [0.12, 0.25], [-0.12, -0.27], [0.12, -0.27]].forEach(([x, z]) => Y(0.035, 0.028, 0.42, 0x4a3f36, x, 0.21, z)); S(0.075, 0.09, 0.15, 0x5b4c40, 0, 0.78, 0.58, H); [-1, 1].forEach(s => S(0.08, 0.025, 0.04, 0x5b4c40, s * 0.11, 0.82, 0.5, H)); S(0.05, 0.09, 0.05, 0xffffff, 0, 0.6, -0.46, K); }
+    if (k === 'can') { S(0.12, 0.14, 0.3, 0xffffff, 0, 0.44, 0, K); S(0.125, 0.16, 0.16, 0xffffff, 0, 0.44, 0.18, K); [[-0.075, 0.2], [0.075, 0.2], [-0.075, -0.2], [0.075, -0.2]].forEach(([x, z]) => { Y(0.045, 0.028, 0.36, 0xffffff, x, 0.2, z, K); S(0.035, 0.025, 0.05, 0xffffff, x, 0.025, z + 0.02, K); }); S(0.075, 0.13, 0.09, 0xffffff, 0, 0.58, 0.3, { k: 1, rx: 0.5, h: 1 }); S(0.09, 0.09, 0.11, 0xffffff, 0, 0.7, 0.38, HK); S(0.05, 0.045, 0.09, 0xffffff, 0, 0.67, 0.5, HK); S(0.022, 0.02, 0.02, 0x141110, 0, 0.69, 0.585, H); [-1, 1].forEach(s => { S(0.03, 0.075, 0.045, 0x4a3826, s * 0.088, 0.7, 0.35, H); S(0.013, 0.015, 0.013, 0x141110, s * 0.045, 0.73, 0.47, H); }); Y(0.014, 0.028, 0.3, 0xffffff, 0, 0.6, -0.33, { k: 1, rx: -0.6, h: 2 }); Y(0.082, 0.085, 0.035, 0xc4372c, 0, 0.6, 0.32, { rx: 0.5, h: 1 }); }
+    if (k === 'gat') { S(0.085, 0.13, 0.11, 0xffffff, 0, 0.13, -0.03, K); S(0.068, 0.13, 0.07, 0xffffff, 0, 0.2, 0.03, K); [-1, 1].forEach(s => { Y(0.02, 0.018, 0.2, 0xffffff, s * 0.035, 0.1, 0.085, K); S(0.04, 0.06, 0.075, 0xffffff, s * 0.07, 0.06, -0.02, K); nvP(G, new T.ConeGeometry(0.026, 0.06, 5), 0xffffff, s * 0.04, 0.43, 0.05, HK); S(0.011, 0.013, 0.008, 0x9fbf3a, s * 0.027, 0.375, 0.118, H); }); S(0.068, 0.062, 0.064, 0xffffff, 0, 0.365, 0.06, HK); S(0.03, 0.022, 0.025, 0xf0e6da, 0, 0.345, 0.115, H); for (let q = 0; q < 6; q++) S(0.02, 0.02, 0.035, 0xffffff, 0.1 - q * 0.012, 0.025, -0.1 + q * 0.035, K); }
+    return _an[k] = nvGeo(G); }
+  const _anM = {};
+  function anMat(k) { if (_anM[k]) return _anM[k]; const m = new T.MeshLambertMaterial({ vertexColors: true }), [py, pz] = ANP[k]; m.onBeforeCompile = s => { s.uniforms.uT = FX.time; s.vertexShader = 'uniform float uT; attribute float hd, ct; attribute vec3 iCo; attribute vec2 iAn;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor = ct > .5 ? color * iCo : color;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if (hd > .5 && hd < 1.5) { float a = iAn.x + sin(uT * .9 + iAn.y * 6.28) * (iAn.x > .3 ? .08 : .05); vec2 q = transformed.yz - vec2(' + py.toFixed(2) + ',' + pz.toFixed(2) + '); transformed.yz = vec2(' + py.toFixed(2) + ',' + pz.toFixed(2) + ') + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); }\n if (hd > 1.5) transformed.x += sin(uT * 9. + iAn.y * 6.28) * max(0., transformed.y - .5) * .5;'); }; m.customProgramCacheKey = () => 'animale' + k; return _anM[k] = m; }
+  function animali(ch, idx, add) { if (LEG || !idx.length) return; const L = { muc: [], muf: [], pec: [], can: [], gat: [] }, done = new Set(), bk = decoBy.get(ch.ci + ',' + ch.cj), PELO = { muc: ['#f1ebe0', '#e9e2d4', '#ddd3c2'], muf: ['#ffffff'], pec: ['#efe9db', '#e6dfcf', '#d8cfbd'], can: ['#b98a55', '#3a2f28', '#d9cbb0', '#8a5a34', '#eee8dc'], gat: ['#d98a3d', '#3b3835', '#8d8a86', '#efe9e0'] };
+    const prato = (x, z) => { if (!offRoad(x, z, 7) || onSide(x, z, 4) || nearBuilding(x, z, 40) < 32 || urbanAt(x, z) || nearSea(x, z)) return null; const y = terrainY(x, z); if (Math.abs(terrainY(x + 4, z) - y) > 1.6 || Math.abs(terrainY(x, z + 4) - y) > 1.6) return null; const w = waH.get(Math.floor(x / 100) + ',' + Math.floor(z / 100)); if (w && w.some(Q => pip(x, z, Q.P))) return null; if (bk && (bk.trees.some(t => Math.abs(t.x - x) < 8 && Math.abs(t.z - z) < 8) || (bk.vines && bk.vines.some(t => Math.abs(t.x - x) < 3 && Math.abs(t.z - z) < 3)))) return null; return y; };
+    idx.forEach(i => { if (DUP[i] || BR[i] || tnEst(i)) return; const [dx, dz] = vDir(i), alt = RY[i] + e0; [-1, 1].forEach(sd => { const nx = -dz * sd, nz = dx * sd, w = hwOf(i), s = Math.floor(RD[i] / 70), kk = s + '/' + sd; if (done.has(kk)) return; done.add(kk); const h = hsh(s * 5.17 + sd * 3.1 + 0.7);
+        if (townSide(i, sd)) { [[h < 0.3, 'can', 1.3, 0], [h > 0.55 && h < 0.85, 'gat', 1.5, 4]].forEach(([si, k, off, u]) => { if (!si) return; const x = RX[i] + nx * (w + off) + dx * u, z = RZ[i] + nz * (w + off) + dz * u; if (!offRoad(x, z, 0.8) || onSide(x, z, 0.8) || nearBuilding(x, z, 3) < 0.4 || zpPark(i, sd)) return; L[k].push([x, vY(x, z, RY[i]) + 0.19, z, k === 'can' ? Math.atan2(dx, dz) + (hsh(s) - 0.5) * 2 : Math.atan2(-nx, -nz) + (hsh(s) - 0.5), k === 'can' ? 1.1 : 1.25, 0]); }); return; }
+        const gr = alt > 1000 ? (h < 0.1 ? 'pec' : h < 0.24 ? 'muf' : null) : alt > 400 ? (h < 0.04 ? 'pec' : h < 0.12 ? 'muf' : null) : h < 0.055 ? 'muc' : null; if (!gr || alt > 2500) return; const off = w + 13 + hsh(s * 2.9 + sd) * 16, cx = RX[i] + nx * off, cz = RZ[i] + nz * off, n = gr === 'pec' ? 9 + Math.floor(hsh(s * 7) * 8) : 4 + Math.floor(hsh(s * 7) * 4), R = gr === 'pec' ? 6 : 11;
+        for (let j = 0; j < n; j++) { const a = hsh(s * 11 + j * 3.7 + sd) * 6.283, r = Math.sqrt(hsh(s * 13 + j * 9.1)) * R, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (L[gr].some(q => Math.hypot(q[0] - x, q[2] - z) < (gr === 'pec' ? 0.95 : 2.5))) continue; const y = prato(x, z); if (y == null) continue; L[gr].push([x, y - 0.02, z, hsh(s * 17 + j * 5.3) * 6.283, 0.92 + hsh(j * 3.3 + s) * 0.18, hsh(j * 7.7 + s) < 0.6 ? (gr === 'pec' ? 0.95 : 0.98) : 0]); } }); });
+    const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color(); Object.keys(L).forEach(k => { const l = L[k]; if (!l.length) return; const g = anGeo(k).clone(), A = new T.InstancedBufferAttribute(new Float32Array(l.length * 3), 3), N = new T.InstancedBufferAttribute(new Float32Array(l.length * 2), 2), im = new T.InstancedMesh(g, anMat(k), l.length); l.forEach((p, j) => { e.set(0, p[3], 0); q.setFromEuler(e); m.compose(new T.Vector3(p[0], p[1], p[2]), q, new T.Vector3(p[4], p[4], p[4])); im.setMatrixAt(j, m); const P = PELO[k]; c.set(P[Math.floor(hsh(p[0] * 0.7 + p[2]) * P.length) % P.length]).convertSRGBToLinear(); A.setXYZ(j, c.r, c.g, c.b); N.setXY(j, p[5], hsh(p[0] + j)); });
+      g.setAttribute('iCo', A); g.setAttribute('iAn', N); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.own = true; im.userData.ani = k; add(im); }); }
+  // ---------- CARTELLI DI DIREZIONE (idea di Max, 26/12/2026): prima delle rotonde e dei bivi dove si svolta, verso il prossimo paese del giro ----------
+  // ogni cartello si vede solo quando si arriva a quel bivio: se il giro ripassa di lì e poi va altrove, non si legge quello sbagliato
+  const DV = { L: [], grp: null, why: {} };
+  function dvMeta(i) { const P = (JX.paesi || []).slice().sort((a, b) => a.a - b.a), qui = P.find(p => i >= p.a - 10 && i <= p.b + 10), nx = P.find(p => p.a > i + 10 && (!qui || p.n !== qui.n)), d = nx ? RD[nx.a] - RD[i] : RD[RD.length - 1] - RD[i]; return { n: nx ? nx.n : 'Arrivo', d: d < 950 ? Math.max(50, Math.round(d / 50) * 50) + ' m' : d < 9500 ? (Math.round(d / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' km' : Math.round(d / 1000) + ' km' }; }
+  function dvTex(s) { const rot = s.t === 'rot', W = 768, H = rot ? 640 : 384, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), R = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    g.fillStyle = '#f5f5f1'; g.fillRect(0, 0, W, H); g.fillStyle = '#17479e'; R(10, 10, W - 20, H - 20, 26); g.fill(); g.lineCap = 'butt'; g.lineJoin = 'round';
+    const freccia = (x, y, a, r) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * 0.55, -r * 0.85); g.lineTo(-r * 0.55, r * 0.85); g.closePath(); g.fill(); g.restore(); }, m = dvMeta(s.i1);
+    const testo = (x, y, w, fs) => { const n = m.n.toUpperCase(); g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'center'; let f = fs; g.font = 'bold ' + f + 'px Arial, sans-serif'; while (g.measureText(n).width > w && f > 34) { f -= 4; g.font = 'bold ' + f + 'px Arial, sans-serif'; } g.fillText(n, x, y); g.font = 'bold ' + Math.round(fs * 0.86) + 'px Arial, sans-serif'; g.fillText(m.d, x, y + fs * 1.08); };
+    if (rot) { const cx = W / 2, cy = 222, r = 84, dir = a => [cx + Math.cos(a), cy + Math.sin(a)], ex = s.ex; // angoli del disegno: 90° = da dove si arriva (in basso)
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 24; s.br.forEach(a => { g.beginPath(); g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a) * (r + 62), cy + Math.sin(a) * (r + 62)); g.stroke(); }); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+      g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 44; g.beginPath(); g.moveTo(cx, cy + r + 88); g.lineTo(cx, cy + r); g.arc(cx, cy, r, Math.PI / 2, ex, true); g.lineTo(cx + Math.cos(ex) * (r + 48), cy + Math.sin(ex) * (r + 48)); g.stroke(); freccia(cx + Math.cos(ex) * (r + 72), cy + Math.sin(ex) * (r + 72), ex, 52); testo(cx, 466, W - 70, 92); }
+    else { const dx = s.ang > 0, k = dx ? 1 : -1, x0 = dx ? W - 200 : 200, a = -Math.PI / 2 + Math.max(-2.3, Math.min(2.3, s.ang)); g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 40; const px = x0 - k * 40, py = 205; g.beginPath(); g.moveTo(px, 338); g.lineTo(px, py); g.lineTo(px + Math.cos(a) * 82, py + Math.sin(a) * 82); g.stroke(); freccia(px + Math.cos(a) * 104, py + Math.sin(a) * 104, a, 46); testo(dx ? 272 : W - 272, 142, 440, 84); }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; }
+  function dvBuild() { DV.L.forEach(dvVia); if (DV.grp) sc.remove(DV.grp); DV.L = []; DV.grp = new T.Group(); sc.add(DV.grp); const N = RX.length, E = [], w0 = DV.why = { rotonde: 0, bivi: 0, senza_posto: 0 };
+    const dv = (a, b) => { a = Math.max(0, a); b = Math.min(N - 1, b); const x = RX[b] - RX[a], z = RZ[b] - RZ[a], L = Math.hypot(x, z) || 1; return [x / L, z / L]; };
+    // rotonde: ogni passaggio del giro
+    for (const r of JX.rings) { const Ro = r.R + 3.5; for (let i = 1; i < N - 1; i++) { if (Math.hypot(RX[i] - r.cx, RZ[i] - r.cz) >= Ro) continue; let j = i, mn = 1e9; while (j < N - 1 && Math.hypot(RX[j] - r.cx, RZ[j] - r.cz) < Ro) { mn = Math.min(mn, Math.hypot(RX[j] - r.cx, RZ[j] - r.cz)); j++; } const a = i, b = j; i = j; if (b - a < 3 || a < 8 || b > N - 6 || mn > r.R + 2) continue;
+        let fx = r.cx - RX[Math.max(0, a - 3)], fz = r.cz - RZ[Math.max(0, a - 3)]; const L = Math.hypot(fx, fz) || 1; fx /= L; fz /= L; const an = (x, z) => Math.atan2(-(x * fx + z * fz), x * -fz + z * fx), o = Math.min(N - 1, b + 3), ex = an(RX[o] - r.cx, RZ[o] - r.cz), br = [], R9 = r.R + 9;
+        for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) { const l = SR.cell.get((Math.floor(r.cx / 20) + u) + ',' + (Math.floor(r.cz / 20) + v)); if (l) for (const p of l) { if (p[5] || p[4] < 2.4) continue; const d0 = Math.hypot(p[0] - r.cx, p[1] - r.cz), d1 = Math.hypot(p[2] - r.cx, p[3] - r.cz); if ((d0 - R9) * (d1 - R9) > 0) continue; const q = an((p[0] + p[2]) / 2 - r.cx, (p[1] + p[3]) / 2 - r.cz), df = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y))); if (df(q, Math.PI / 2) < 0.45 || df(q, ex) < 0.45 || br.some(k => df(k, q) < 0.45)) continue; br.push(q); } }
+        E.push({ t: 'rot', i0: a, i1: b, ex, br }); } }
+    // bivi: svolta secca con almeno un'altra strada vera da scegliere
+    let last = -99; for (let i = 9; i < N - 9; i++) { if (i - last < 14) continue; const f = k => { const A = dv(k - 7, k - 2), B = dv(k + 2, k + 7); return Math.atan2(A[0] * B[1] - A[1] * B[0], A[0] * B[0] + A[1] * B[1]); }; let an = f(i); if (Math.abs(an) < 0.85) continue; let k = i; for (let q = i + 1; q < Math.min(N - 9, i + 8); q++) if (Math.abs(f(q)) > Math.abs(an)) { an = f(q); k = q; } last = k; i = k; if (BR[k] || tnEst(k) || Math.abs(an) > 2.6) continue;
+      if (JX.rings.some(r => Math.hypot(RX[k] - r.cx, RZ[k] - r.cz) < r.R + 14)) continue; const A = dv(k - 7, k - 2), B = dv(k + 2, k + 7); if (!JX.c.some(c => !c.kind && c.hw >= 2.4 && Math.hypot(c.jx - RX[k], c.jz - RZ[k]) < 14 && c.sx * A[0] + c.sz * A[1] > -0.7 && c.sx * B[0] + c.sz * B[1] < 0.75)) continue; E.push({ t: 'biv', i0: k, i1: k + 2, ang: an }); }
+    E.sort((a, b) => a.i0 - b.i0);
+    E.forEach((s, q) => { const pr = q ? E[q - 1].i1 + 4 : 2, pref = s.t === 'rot' ? 27 : 20, HW2 = s.t === 'rot' ? 1.45 : 1.6; for (const st of [0, -2, 2, -4, 4, -6, 6, -8, 8, -11, 11, -14]) { const i = s.i0 - pref + st; if (i < pr || s.i0 - i < 7 || BR[i] || tnEst(i)) continue; const [dx, dz] = segDir(i);
+        for (const of of [HW2 + 0.75, HW2 + 1.9]) { const off = hwOf(i) + of, x = RX[i] - dz * off, z = RZ[i] + dx * off; if ([-1, 0, 1].some(u => { const X1 = x - dz * u * HW2, Z1 = z + dx * u * HW2; return !offRoad(X1, Z1, 0.5) || ovOn(X1, Z1, 0.5) || onSide(X1, Z1, 0.5) || nearBuilding(X1, Z1, 4) < 0.6; })) continue;
+          DV.L.push(Object.assign(s, { i, x, z, y: Math.max(terrainY(x, z), RY[i] - 0.4), yaw: Math.atan2(-dx, -dz), HW2 })); w0[s.t === 'rot' ? 'rotonde' : 'bivi']++; return; } } w0.senza_posto++; });
+    log('3D: cartelli di direzione ' + JSON.stringify(w0)); }
+  function dvVia(s) { if (!s.o) return; DV.grp && DV.grp.remove(s.o); s.o.traverse(o => { if (o.userData.own) { o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } } }); s.o = null; }
+  function dvMostra(s) { const S = shared(), G = new T.Group(), h = s.t === 'rot' ? s.HW2 * 2 * 640 / 768 : s.HW2, b = 2.15, f = new T.Mesh(new T.PlaneGeometry(s.HW2 * 2, h), new T.MeshLambertMaterial({ map: dvTex(s) })), r = new T.Mesh(new T.PlaneGeometry(s.HW2 * 2, h), S.grey); f.position.set(0, b + h / 2, 0.06); r.position.set(0, b + h / 2, 0.045); r.rotation.y = Math.PI; f.userData.own = r.userData.own = true; f.castShadow = true; G.add(f, r);
+    [-0.68, 0.68].forEach(u => { const p = new T.Mesh(S.spole, S.grey); p.scale.set(1.5, (b + h) / 2.4, 1.5); p.position.set(u * s.HW2, (b + h) / 2, 0); p.castShadow = true; G.add(p); }); G.position.set(s.x, s.y, s.z); G.rotation.y = s.yaw; DV.grp.add(G); s.o = G; }
+  // solo i cartelli dei prossimi 300 m: la targa si disegna quando serve e si butta dopo
+  function dvTick(dist) { const k = dist / 3; for (const s of DV.L) { const su = k > s.i - 100 && k < s.i + 6; if (su && !s.o) { dvMostra(s); return; } if (!su && s.o) dvVia(s); } }
   // ---------- avvio ----------
-  C3.dbg = () => ({ rd, sun, sc, sH, T, cam, ZP, JX, jxBuild, onSide, nearBuilding: (x, z) => nearBldPoly(x, z), RX, RZ }); C3.init = async function (o) {
+  C3.dbg = () => ({ DV, OV, NV, TN, TU, SF, SR, BR, RY, RD, nearRoad, terrainY, chunks, decoQ, ovBuild, rd, sun, sc, sH, T, cam, ZP, JX, jxBuild, onSide, nearBuilding: (x, z) => nearBldPoly(x, z), RX, RZ }); C3.init = async function (o) {
     if (!window.THREE) throw new Error('Three.js non caricato');
     T = THREE; cv = o.canvas; log = o.log || log; status = o.status || status; pfLog = log;
     const R = o.RAW; lat0 = R[0][1]; lon0 = R[0][2]; KX = 111320 * Math.cos(lat0 * Math.PI / 180); KZ = 110540; e0 = o.sm[0];
@@ -1753,7 +1966,7 @@ let gJob = null;
     if (!draw) return;
     sun.position.set(bx - 160, by + 140, bz + 90); if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; sun.target.position.set(bx, by, bz);
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
-    grassTick(dist); decoTick(); monTick(); figoRender();
+    grassTick(dist); dvTick(dist); decoTick(); monTick(); figoRender();
   };
   { const tk = C3.tick; C3.tick = function (d, h, dr) { const t0 = performance.now(); if (C3._lt && t0 - C3._lt > 50 && t0 - C3._lt < 2000) pf('scatto: tra due fotogrammi', t0 - C3._lt); C3._lt = t0;
       const r = tk.call(this, d, h, dr); pf('fotogramma 3D (calcolo + invio al disegno)', performance.now() - t0); return r; }; }
