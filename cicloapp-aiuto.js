@@ -10,7 +10,9 @@ if(!PED)document.addEventListener('click',e=>{const t=e.target;if(!t.closest)ret
 // DOVE ARRIVANO LE RICHIESTE DI INVITO: numero WhatsApp col prefisso (es. '39333...') oppure mail. Li decide Max; vuoti = niente pulsante
 const CONTATTO={wa:'',mail:'assistenza@malanomax.it'},CIAO='Ciao Max, vorrei provare la tua app per pedalare sui rulli. Mi mandi l’invito?\n\nIl mio nome e cognome su Strava: ';
 // 26/12/2026: su telefono e tablet non si dice «computer»
-const MIO=/iPad/.test(navigator.userAgent)||(/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent))?'tablet':/Android|iPhone/.test(navigator.userAgent)?'telefono':'computer';
+const IPAD=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1); // 26/12/2026: su iPad si prova con Bluefy, un browser gratuito che ha il Bluetooth
+const BLUEFY='https://apps.apple.com/it/app/bluefy-web-ble-browser/id1492822055';
+const MIO=IPAD||(/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent))?'tablet':/Android|iPhone/.test(navigator.userAgent)?'telefono':'computer';
 const TEMI={
  verifica:{t:'Il mio '+MIO+' va bene?',p:[]}, // la fa cicloapp-verifica.js, caricato solo quando serve
  inizio:{t:'Come si comincia',p:[
@@ -35,7 +37,14 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>No iPhone e no iPad:</b> il rullo non si collega. Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero.',v:['auto','tv']},
+  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero.',v:['ipad','auto','tv']},
+ ipad:{t:'Con l’iPad',p:[
+  ['Scarica <b>Bluefy</b> dall’App Store. È gratis.<br><a href="'+BLUEFY+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:11px 16px;border-radius:9px;background:#ffc400;color:#111;font-weight:800;text-decoration:none">Scarica Bluefy</a>'],
+  ['Copia questo indirizzo.',0,location.origin+'/'],
+  ['Apri <b>Bluefy</b> e incolla l’indirizzo in alto.'],
+  ['Premi <b>Accedi con Strava</b>.'],
+  ['Chiudi Zwift, Rouvy e l’app del rullo. Poi collega il rullo.']],
+  n:'<b>È una prova:</b> su iPad non è ancora sicuro che funzioni tutto. Scegli la vista <b>Satellite</b>. Non va? Scrivi ad assistenza@malanomax.it, oppure usa un computer.'},
  tv:{t:'Vedere l’app sulla TV',p:[
   ['Serve una TV con <b>Chromecast</b> (o Google TV).'],
   ['Computer e TV sullo <b>stesso Wi-Fi</b>.'],
@@ -51,7 +60,7 @@ const TEMI={
   ['Tocca <b>Trasmetti schermo</b>, poi <b>Avvia adesso</b>.'],
   ['Apri quest’app con <b>Chrome</b> e gira il telefono in orizzontale.'],
   ['Collega il rullo e pedala. Lascia il telefono <b>acceso e in carica</b>.']],
-  n:'<b>Con iPhone e iPad no:</b> il rullo non si collega, con o senza TV.'},
+  n:'<b>Con iPhone no:</b> il rullo non si collega, con o senza TV.'},
  att:{t:'Le tue uscite Strava',p:[
   ['Scegli il periodo.','#quick'],
   ['Clicca un’uscita.','#list .item'],
@@ -194,7 +203,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','d3','cic','voc','alt']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','d3','cic','voc','alt']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // quale schermata è aperta
@@ -248,7 +257,7 @@ function entra(){POI=false;chiudi();const b=q('#iSt');if(b)b.click();}
 if(!PED&&q('#intro'))q('#intro').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#iSt');if(!b)return;let gia=true;try{gia=['cicloapp.verifica','cicloapp.ammesso','cicloapp.verVista'].some(k=>localStorage.getItem(k));if(!gia)localStorage.setItem('cicloapp.verVista','1');}catch(x){}
  if(gia)return;e.preventDefault();e.stopImmediatePropagation();POI=true;apri('verifica');},true);
 function verifica(){const via=()=>CicloVerifica.monta(q('#aiuVer'),{entra:POI?entra:null,vai:k=>{fisso=k;disegna(k);P.querySelector('.c').scrollTop=0;},avanti:()=>{fisso=null;disegna(dove());P.querySelector('.c').scrollTop=0;}});if(window.CicloVerifica)return via();
- const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-26-1640';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
+ const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-26-1800';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
 function chiudi(){spegni();POI=false;P.hidden=true;fisso=null;ora='';clearInterval(tm);document.body.classList.remove('aiuP');if(PED)dispatchEvent(new Event('resize'));B.setAttribute('aria-expanded','false');}
@@ -282,6 +291,6 @@ if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#
  new MutationObserver(nota).observe(I,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});nota();}
 // browser o apparecchio sbagliato: lo dice subito, nella schermata iniziale
 const FUORI=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-if(I&&(FUORI||!navigator.bluetooth)){const w=document.createElement('div');w.id='aiuNo';w.style.cssText='position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;background:#ffc400;color:#111;font:700 17px/1.35 Muli,sans-serif;padding:12px 16px;border-radius:10px;max-width:min(560px,70vw)';w.innerHTML='Qui il rullo non si collega. Apri l’app con <b>Google Chrome</b> su un <b>computer</b>. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Verifica</button>';w.querySelector('button').onclick=e=>{e.stopPropagation();apri('verifica');};I.appendChild(w);}
+if(I&&!(IPAD&&navigator.bluetooth)&&(FUORI||!navigator.bluetooth)){const w=document.createElement('div');w.id='aiuNo';w.style.cssText='position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;background:#ffc400;color:#111;font:700 17px/1.35 Muli,sans-serif;padding:12px 16px;border-radius:10px;max-width:min(560px,70vw)';w.innerHTML=IPAD?'Hai un iPad? Per collegare il rullo serve <b>Bluefy</b>, un’app gratuita. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Come si fa</button>':'Qui il rullo non si collega. Apri l’app con <b>Google Chrome</b> su un <b>computer</b>. <button type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-weight:800">Verifica</button>';w.querySelector('button').onclick=e=>{e.stopPropagation();apri(IPAD?'ipad':'verifica');};I.appendChild(w);}
 window.CicloAiuto={apri,chiudi,dove,temi:TEMI};
 })();
