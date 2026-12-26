@@ -113,7 +113,7 @@
   const vir = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '');
   const metri = m => m < 1000 ? Math.round(m / 10) * 10 + ' metri' : vir(m / 1000) === '1' ? '1 chilometro' : vir(m / 1000) + ' chilometri';
   const orario = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, a = []; if (h) a.push(h === 1 ? '1 ora' : h + ' ore'); if (m) a.push(m === 1 ? '1 minuto' : m + ' minuti'); if (s) a.push(s === 1 ? '1 secondo' : s + ' secondi'); return a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1] : a[0] || ''; };
-  const pulito = n => String(n || '').replace(/CICLOAPP/g, '').replace(/[^\p{L}\p{N}\s'’.,()/-]/gu, ' ').replace(/[()/]| - |_/g, ' ').replace(/\s+/g, ' ').trim();
+  const pulito = n => String(n || '').replace(/CICLOAPP|RULLIN/g, '').replace(/[^\p{L}\p{N}\s'’.,()/-]/gu, ' ').replace(/[()/]| - |_/g, ' ').replace(/\s+/g, ' ').trim();
   // solo i segmenti (Max 23/12: sulle salite i telecronisti dicono già lunghezza e pendenza); se salita e segmento partono insieme e sono lunghi uguali (±20%) non le ripete
   function scheda(g) {
     const x = g.se.q, avg = +x.avg || 0, max = +x.max || 0, detto = !!g.sa && Math.abs(g.sa.len - g.se.len) <= 0.2 * g.sa.len; let t = 'Segmento: ' + (pulito(x.nome) || 'senza nome') + '. ' + (detto ? '' : metri(g.se.len) + '. ');

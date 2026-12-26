@@ -4,22 +4,22 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-1000-iscritti';
+var CICLOAPP_BUILD='2026-12-26-1400-rullin';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var ISC_LINK=/[?&]iscritti=1/.test(location.search);
-var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
+var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MALANOMAX CICLOAPP · Partenza</title>
+<title>RULLIN · Partenza</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Muli:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png?v=r1">
+<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png?v=r1">
+<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png?v=r1">
+<link rel="manifest" href="manifest.webmanifest?v=r1">
 <meta name="theme-color" content="#111414">
 <style>
 html{scrollbar-color:#4a5453 #141818}
@@ -400,7 +400,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   <button type="button" id="who" aria-expanded="false" aria-controls="athPop"></button>
 </header>
 
-<script>document.querySelectorAll('img.rl').forEach(function(i){i.src=MARCHIO.logo;i.alt=MARCHIO.logoNome;});document.querySelector('.mkNome').textContent=MARCHIO.logoNome;document.title=MARCHIO.casa+' '+MARCHIO.app+' · Partenza';</script>
+<script>document.querySelectorAll('img.rl').forEach(function(i){i.src=MARCHIO.logo;i.alt=MARCHIO.logoNome;});document.querySelector('.mkNome').textContent=MARCHIO.logoNome;document.title=MARCHIO.logoNome+' · Partenza';</script>
 <div id="athPop" class="carbon" data-tab="io" hidden>
   <button type="button" id="toHome" class="esci" title="Esci e torna alla schermata iniziale" aria-label="Esci e torna alla schermata iniziale"><span class="x" aria-hidden="true">✕</span><span class="t">Esci</span></button>
   <h2 class="d">Atleta <small id="atSrc" style="font-size:14px;color:var(--mut)"></small></h2>
@@ -840,7 +840,7 @@ function render(err){
   let gr=null;let h=L.map(x=>{let t='';if(tab==='sal'&&!cerca&&$('fOrd').value==='data'&&x.naz!==gr){gr=x.naz;t=`<h3 class="sec d naz">${esc(gr)}</h3>`;}return t+(tab==='arc'?cardArc(x):card(x));}).join('');
   if(tab==='sal'&&L.length)h+=`<div class="note arcNote" style="font-size:13px;padding:8px 2px">Strade: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> (ODbL), calcolate con BRouter. Quote: Terrain Tiles (Mapzen) e climb-routes (ODbL). Quote e pendenze possono scostarsi un po’ da quelle ufficiali.</div>`;
   if(!L.length)h=`<div class="empty">${all.length?'Nessun percorso con questi filtri.<button type="button" class="go" onclick="clearFilter(\'all\')" style="font-size:20px;min-height:52px">Togli i filtri</button>':tab==='arc'?'L’archivio è vuoto: i GPX importati e i percorsi Strava che pedali finiscono qui.':nasc?'In questo periodo ci sono solo uscite nei mondi inventati di Zwift.<button type="button" class="go" onclick="mostraFinte()" style="font-size:20px;min-height:52px">Mostrale</button>':'Nessun percorso trovato.'}</div>`;
-  if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con la ${MARCHIO.app} sono in <b>Le mie uscite</b>.</div>`;
+  if(tab==='arc'&&uscite().length)h+=`<div class="note arcNote" style="font-size:15px;padding:8px 2px">Le uscite che hai pedalato con ${MARCHIO.app} sono in <b>Le mie uscite</b>.</div>`;
   list.innerHTML=h;if(tab==='sal')salScorri();
   list.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delArchivio(b.dataset.del);}));
   list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
@@ -849,11 +849,11 @@ function render(err){
 function renderMie(){const list=$('list');drawActive();drawCal();
   const nm=$('fNome').value.trim().toLowerCase();let U=usciteNelPeriodo();if(nm)U=U.filter(u=>String(u.nome||'').toLowerCase().includes(nm));
   U=U.slice().sort((a,b)=>new Date(b.data)-new Date(a.data));
-  $('stTxt').textContent=CAL.v==='all'?'Tutte le uscite fatte con la '+MARCHIO.app+' su questo PC':'Uscite fatte con la '+MARCHIO.app+' · '+calLabel();
+  $('stTxt').textContent=CAL.v==='all'?'Tutte le uscite fatte con '+MARCHIO.app+' su questo PC':'Uscite fatte con '+MARCHIO.app+' · '+calLabel();
   $('stCnt').textContent=U.length+' '+(U.length===1?'uscita':'uscite');
   const km=U.reduce((t,u)=>t+(u.dist||0),0)/1000,sec=U.reduce((t,u)=>t+(u.dur||0),0),wm=sec?U.reduce((t,u)=>t+(u.wmed||0)*(u.dur||0),0)/sec:0;
   let h=U.length?`<div class="mtot"><b>${U.length}</b> ${U.length===1?'uscita':'uscite'} · <b>${it(km,1)}</b> km · <b>${fmtDur(sec)}</b> · <b>${Math.round(wm)}</b> W medi</div>`+U.map(u=>rideRow(u,true)).join('')
-    :`<div class="empty">${uscite().length?'Nessuna uscita in questo periodo.':'Qui trovi le uscite che pedali con la '+MARCHIO.app+' (da 30 secondi in su), con tempi e record sui percorsi.'}</div>`;
+    :`<div class="empty">${uscite().length?'Nessuna uscita in questo periodo.':'Qui trovi le uscite che pedali con '+MARCHIO.app+' (da 30 secondi in su), con tempi e record sui percorsi.'}</div>`;
   list.innerHTML=h;
   list.querySelectorAll('[data-delu]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delUscita(b.dataset.delu);}));
   list.querySelectorAll('[data-open]').forEach(b=>{b.addEventListener('click',()=>apriUscita(b.dataset.open));b.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apriUscita(b.dataset.open);}});});}

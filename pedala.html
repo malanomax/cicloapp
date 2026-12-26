@@ -4,22 +4,22 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-1000-iscritti';
+var CICLOAPP_BUILD='2026-12-26-1400-rullin';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
-var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
+var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
   if(m&&m[1]!==CICLOAPP_BUILD){if(sessionStorage.getItem('cicloapp.upd')===m[1])return;sessionStorage.setItem('cicloapp.upd',m[1]);location.reload();}}).catch(function(){});}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MALANOMAX CICLOAPP</title>
+<title>RULLIN</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Muli:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png?v=r1">
+<link rel="icon" type="image/png" sizes="16x16" href="immagini/icona-16.png?v=r1">
+<link rel="apple-touch-icon" sizes="180x180" href="immagini/icona-180.png?v=r1">
+<link rel="manifest" href="manifest.webmanifest?v=r1">
 <meta name="theme-color" content="#111414">
 <script>/* Pedala pulsa solo da fermo */(function(){function f(){var b=document.getElementById('play');if(!b)return;var s=function(){b.classList.toggle('corre',/pausa/i.test(b.textContent));};s();new MutationObserver(s).observe(b,{childList:true,characterData:true,subtree:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f();})();</script>
 <style>
@@ -496,7 +496,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
-<script src="cicloapp-voci.js?v=2026-12-25-1130" defer></script>
+<script src="cicloapp-voci.js?v=2026-12-26-1400" defer></script>
 <script type="text/plain" id="mainJS">
 // ==================== PEDALATA: INDICE ====================
 // (pulizia del 24/12/2026; da ora si modifica direttamente questo file, non più gli script in strumenti-prova)
@@ -1395,7 +1395,7 @@ function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,
   const n=out.length,b=new Uint8Array(14+n+2);b[0]=14;b[1]=0x20;b[2]=0x5C;b[3]=0x08;b[4]=n&255;b[5]=(n>>8)&255;b[6]=(n>>16)&255;b[7]=(n>>>24)&255;b[8]=46;b[9]=70;b[10]=73;b[11]=84;
   let c=fitCrc(b,0,12);b[12]=c&255;b[13]=c>>8;b.set(out,14);c=fitCrc(b,0,14+n);b[14+n]=c&255;b[15+n]=c>>8;return b;}
 window.cicloFIT=()=>buildFIT();
-// 19/12/2026: titolo dell'attività «gg/mm/aaaa PAESE : CICLOAPP - Nome percorso» (solo le nuove uscite)
+// 19/12/2026: titolo dell'attività «gg/mm/aaaa PAESE : RULLIN - Nome percorso» (solo le nuove uscite)
 function titoloAtt(){const d=recT0||new Date(),z=n=>String(n).padStart(2,'0'),data=z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear();
   const pa=String(leggiJ('cicloapp.profilo',{}).citta||'').trim().toUpperCase();
   return data+' '+(pa?pa+' : ':'')+MARCHIO.app+' - '+pulisciNome(PERC?(PERC.nome||PERC.info||''):NOME,pa);}
@@ -1403,7 +1403,7 @@ function pulisciNome(n,pa){n=String(n||'')
   .replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g,' ').replace(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g,' ')
   .replace(/\b\d{1,2}\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*\.?\s+\d{2,4}\b/gi,' ')
   .replace(/\bkm\s*\d+(?:[.,]\d+)?(?:\s*[–\-]\s*\d+(?:[.,]\d+)?)?/gi,' ').replace(/\b\d+(?:[.,]\d+)?\s*km\b/gi,' ')
-  .replace(/\b(rouvy|zwift|strava|cicloapp)\b/gi,' ');
+  .replace(/\b(rouvy|zwift|strava|cicloapp|rullin)\b/gi,' ');
   if(pa)n=n.replace(new RegExp('(^|[^\\p{L}])'+pa.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','giu'),'$1 ');
   n=n.split(/\s+[–\-|·:]+\s+|\s*[|·:]\s*/).map(t=>t.replace(/^[\s\-–,.]+|[\s\-–,.]+$/g,'').replace(/\s+/g,' ')).filter(Boolean).join(' - ');
   return n||'Percorso';}
@@ -2424,7 +2424,7 @@ setInterval(()=>document.body.classList.toggle('run',!canSeek()),300);
 $('scBtn').addEventListener('click',()=>{scaricaPercorso();});
 try{if(sessionStorage.getItem('cicloapp.scarica')==='1'){sessionStorage.removeItem('cicloapp.scarica');setTimeout(scaricaPercorso,500);}}catch(e){}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowUp')adj(1);if(e.key==='ArrowDown')adj(-1);if(e.key===' '){e.preventDefault();$('play').click();}if(e.key==='Escape'&&$('fin').hidden)endRide();});
-$('rideInfo').textContent=NOME;document.title=MARCHIO.casa+' '+MARCHIO.app+' · '+NOME;
+$('rideInfo').textContent=NOME;document.title=MARCHIO.logoNome+' · '+NOME;
 log('Traccia caricata: '+fmtD(LEN)+', '+it(amax(sm)-amin(sm))+' m di dislivello');
 
 FTP=+leggi('rulli.ftp')||250;M=+leggi('rulli.kg')||80;MB=+leggi('rulli.bici')||8; // si scrivono nel menu Atleta della partenza
