@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-0830-coach';
+var CICLOAPP_BUILD='2026-12-26-0900-coach-nascosto';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
@@ -52,7 +52,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.item:focus-visibl
 #who img{width:38px;height:38px;border-radius:50%;border:2px solid var(--strava);object-fit:cover}
 #who .wn{font:italic 800 22px/1 var(--display);text-transform:uppercase}#who .wv{font-size:14px;color:var(--mut)}#who .wv b{color:#fff}
 #athPop{position:fixed;top:66px;right:18px;z-index:1000;width:min(380px,calc(100vw - 36px));border-radius:12px;border-top:4px solid var(--primario);padding:16px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-#athPop[hidden]{display:none}
+#athPop[hidden]{display:none}#coachBtn[hidden]{display:none!important}
   /* 25/12: menu a schede */
   .mTab{display:flex;gap:6px}.mTab button{flex:1 1 0;min-width:0;min-height:46px;padding:4px;font-size:16px;white-space:nowrap;background-color:#1c2222;color:#cfd6d6}
   .mTab button[aria-selected=true]{background-color:#f43316;border-color:#f43316;color:#fff}
