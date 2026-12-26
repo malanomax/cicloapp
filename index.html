@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-25-1900-3d-leggero';
+var CICLOAPP_BUILD='2026-12-26-0830-coach';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 (function(){if(location.protocol==='file:')return;try{fetch(location.pathname+location.search,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/CICLOAPP_BUILD='([^']+)'/);
@@ -394,6 +394,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <header id="top">
   <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
   <div class="sp"></div>
+  <button type="button" id="coachBtn" hidden title="Vedi chi pedala adesso e scrivigli">📡 Coach</button>
   <button type="button" id="who" aria-expanded="false" aria-controls="athPop"></button>
 </header>
 
@@ -568,7 +569,9 @@ function drawZones(){const fs=applyFtp();const ftp=+$('ftp').value||250,kg=+$('k
   if(pf&&pf.hrMax)sub=`FC max <b style="color:#fff">${pf.hrMax}</b> bpm (la più alta nelle ultime ${pf.hrN} uscite con fascia)`;else if(pf&&pf.hrErr&&on)sub=esc(pf.hrErr);
   $('zHr').innerHTML=`<h3 class="d" style="color:#ff6b6b">♥ Cuore <span class="big d">${pf&&pf.hrMax?pf.hrMax+' <small style="font-size:12px">max</small>':''}</span></h3><div class="src">${src}</div><table>${rows}</table>${sub?`<div class="sub">${sub}</div>`:''}`;}
 ['ftp','kg'].forEach(id=>$(id).addEventListener('input',drawZones));
-function drawChip(){drawZones();const a=CicloStrava.atleta(),pf=ls.get('cicloapp.profilo',null);const foto=(pf&&pf.foto)||(a&&a.profile)||'';
+// 26/12/2026: pulsante «Coach» solo con lo Strava di Max; i dati li protegge comunque l'accesso Google della pagina coach
+$('coachBtn').onclick=()=>window.open('coach.html','_blank');
+function drawChip(){{const c=CicloStrava.stato()&&CicloStrava.atleta();$('coachBtn').hidden=!(c&&+c.id===692379);}drawZones();const a=CicloStrava.atleta(),pf=ls.get('cicloapp.profilo',null);const foto=(pf&&pf.foto)||(a&&a.profile)||'';
   $('who').innerHTML=(foto?`<img src="${esc(foto)}" alt="">`:'')+`<span style="text-align:left"><span class="wn">${esc($('rname').value||'Atleta')}</span><br><span class="wv"><b>${esc(it(+$('kg').value||0,(+$('kg').value)%1?1:0))}</b> kg · FTP <b>${esc($('ftp').value)}</b> W</span></span>`;}
 function drawStrava(busy){
   const a=CicloStrava.atleta(),on=!!CicloStrava.stato();

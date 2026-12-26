@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RULLIN · Coach</title>
+<link rel="icon" type="image/png" sizes="32x32" href="immagini/icona-32.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Muli:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--ro:#f43316;--bg:#111414;--ca:#1a1f1f;--bo:#323838;--ink:#fff;--mut:#b9c2c0;--ve:#1fae5b;--gi:#ffc400;--di:'Barlow Condensed','Arial Narrow',Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Muli,-apple-system,"Segoe UI",Arial,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;border-bottom:3px solid var(--ro);flex-wrap:wrap}
+header img{height:34px}header .c{font:800 italic 24px/1 var(--di);text-transform:uppercase}header .sp{flex:1}
+button{font:800 italic 17px/1 var(--di);text-transform:uppercase;letter-spacing:.4px;color:#fff;background:#2a2f2f;border:1px solid #465050;border-radius:9px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ro)}button[aria-pressed=true],button.go{background:var(--ro);border-color:var(--ro)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:1500px;margin:0 auto;padding:18px 20px 40px}
+h2{font:800 italic 26px/1 var(--di);text-transform:uppercase;margin:0 0 12px}
+.box{background:var(--ca);border:1px solid var(--bo);border-radius:12px;padding:16px}
+#entra{max-width:460px;margin:12vh auto;text-align:center}#entra p{color:var(--mut)}#err{color:#ff9c8c;font-weight:700}
+#gri{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.at{display:block;width:100%;text-align:left;font:16px/1.4 Muli,Arial,sans-serif;font-style:normal;text-transform:none;letter-spacing:0;background:var(--ca);border:2px solid var(--bo);border-radius:12px;padding:14px 16px}
+.at[aria-pressed=true]{background:var(--ca);border-color:var(--ro)}
+.at .n{font:800 italic 26px/1 var(--di);text-transform:uppercase;display:flex;justify-content:space-between;gap:10px;align-items:center}.at .n span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at .p{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0 8px}
+.st{flex:none;font:700 14px/1 var(--di);font-style:normal;padding:5px 9px;border-radius:99px;background:#444c4c}.st.s1{background:var(--ve)}.st.s2{background:#3f6fd8}.st.no{background:#8a6400}
+.at .q{display:flex;gap:18px}.at .q div{font-size:13px;color:var(--mut)}.at .q b{display:block;color:#fff;font:800 italic 32px/1 var(--di);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:9px;background:#333a3a;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ro)}
+#det{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+#det>.lar{grid-column:1/-1}
+#map{height:380px;border-radius:12px;border:1px solid var(--bo);background:#222}
+.num{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}.num div{font-size:14px;color:var(--mut)}.num b{display:block;color:#fff;font:800 italic 46px/1 var(--di);font-variant-numeric:tabular-nums;white-space:nowrap}.num b small{font-size:20px}
+canvas{display:block;width:100%}
+.leg{display:flex;gap:18px;font-size:14px;color:var(--mut);margin-bottom:6px;flex-wrap:wrap}.leg i{display:inline-block;width:14px;height:4px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.msgs{display:flex;gap:8px;flex-wrap:wrap}.msgs button{font-size:16px}
+#scr{display:flex;gap:8px;margin-top:10px}#scr input{flex:1;min-height:46px;border-radius:9px;border:1px solid #465050;background:#0d1010;color:#fff;font:16px Muli,Arial,sans-serif;padding:0 14px}
+#esito{min-height:24px;margin-top:8px;color:var(--mut)}
+.nu{color:var(--mut);padding:26px;text-align:center;border:1px dashed #465050;border-radius:12px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.tot .box b{display:block;color:#fff;font:800 italic 40px/1 var(--di)}.tot .box{color:var(--mut);font-size:14px}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ri{display:grid;grid-template-columns:150px 1fr 54px;gap:10px;align-items:center;margin:8px 0;font-size:15px}.ri .bar{margin:0;height:12px}.ri b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:900px){#det,.due{grid-template-columns:1fr}#map{height:280px}main{padding:14px}.num b{font-size:36px}.ri{grid-template-columns:110px 1fr 46px}}
+@media(max-width:480px){#scr{flex-wrap:wrap}#scr input{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header><img src="immagini/rullin-logo.svg" alt="RULLIN"><span class="c">Coach</span><span class="sp"></span>
+  <nav id="nav" hidden><button id="tL" aria-pressed="true">Adesso in sella</button> <button id="tS" aria-pressed="false">Statistiche</button> <button id="esci">Esci</button></nav></header>
+<main>
+  <section id="entra" class="box"><h2>Entra come coach</h2><p>Usa il tuo account Google. Solo il coach può vedere i dati.</p><button class="go" id="gg">Accedi con Google</button><p id="err" role="alert"></p></section>
+  <section id="live" hidden>
+    <h2 id="quanti">Adesso in sella</h2><div id="gri"></div>
+    <div id="det" hidden>
+      <div id="map" aria-label="Mappa del percorso"></div>
+      <div class="box"><h2 id="dN"></h2><div class="num">
+        <div><b id="nW">–</b>watt</div><div><b id="nH">–</b>battiti</div><div><b id="nC">–</b>pedalate/min</div>
+        <div><b id="nV">–</b>km/h</div><div><b id="nG">–</b>pendenza</div><div><b id="nT">–</b>tempo</div>
+        <div><b id="nA">–</b>watt medi</div><div><b id="nE">–</b>obiettivo ERG</div><div><b id="nK">–</b>km fatti</div></div></div>
+      <div class="box lar"><div class="leg"><span><i style="background:#ffc400"></i>watt</span><span><i style="background:#ff5a4a"></i>battiti</span><span><i style="background:#fff;opacity:.5"></i>obiettivo</span><span>ultimi 10 minuti, da quando hai aperto la pagina</span></div><canvas id="gra" height="190"></canvas><canvas id="alt" height="90"></canvas></div>
+      <div class="box lar"><h2>Scrivi all’atleta</h2><div class="msgs" id="pronti"></div><form id="scr"><input id="txt" maxlength="160" placeholder="Il tuo messaggio (compare grande sul suo schermo)" aria-label="Messaggio per l’atleta"><button class="go">Invia</button></form><div id="esito" role="status"></div></div>
+    </div>
+  </section>
+  <section id="stat" hidden><h2>Come si usa l’app</h2><div class="msgs" id="per"><button data-g="7" aria-pressed="true">7 giorni</button><button data-g="30" aria-pressed="false">30 giorni</button><button data-g="90" aria-pressed="false">90 giorni</button></div><div id="stC"></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = function(i){ return document.getElementById(i); }, CFG = { apiKey: 'AIzaSyC2YR-Jiu8s1hLPVVc9-xVaJC8Uyy9dhVM', authDomain: 'rullin-1ec0d.firebaseapp.com', databaseURL: 'https://rullin-1ec0d-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'rullin-1ec0d', appId: '1:716972816200:web:919505de210c6e04e5657d' };
+  var SDK = window.RULLIN_SDK || 'https://cdn.jsdelivr.net/npm/firebase@13.5.1/', db, au, off = 0, A = {}, H = {}, sel = null, TR = null, map = null, lin = null, pun = null, inviato = {}, staccati = [];
+  var js = function(u){ return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function(){ ko(new Error('Internet non risponde: ricarica la pagina')); }; document.head.appendChild(s); }); };
+  var it = function(x, d){ return (+x || 0).toLocaleString('it-IT', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }, z = function(n){ return String(n).padStart(2, '0'); };
+  var tem = function(s){ s = Math.round(s || 0); var h = Math.floor(s / 3600); return (h ? h + ':' + z(Math.floor(s % 3600 / 60)) : Math.floor(s / 60)) + ':' + z(s % 60); };
+  var err = function(m){ $('err').textContent = m || ''; };
+
+  js(SDK + 'firebase-app-compat.js').then(function(){ return js(SDK + 'firebase-auth-compat.js'); }).then(function(){ return js(SDK + 'firebase-database-compat.js'); }).then(function(){
+    var app = firebase.initializeApp(CFG, 'coach'); au = app.auth(); db = app.database(); au.onAuthStateChanged(chi); }).catch(function(e){ err(e.message); });
+  $('gg').onclick = function(){ if (!au) return; err(''); au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){ if (!/popup-closed|cancelled/.test(e.code)) err(e.code === 'auth/popup-blocked' ? 'Chrome ha bloccato la finestra: permetti i popup e riprova.' : 'Accesso non riuscito: ' + (e.code || e.message)); }); };
+  $('esci').onclick = function(){ au.signOut(); };
+  function chi(u){ staccati.forEach(function(f){ f(); }); staccati = []; A = {}; $('entra').hidden = !!u; $('nav').hidden = !u; $('live').hidden = !u; $('stat').hidden = true; if (!u) { sel = null; return; } scheda('L');
+    var io = db.ref('.info/serverTimeOffset'), f0 = io.on('value', function(s){ off = s.val() || 0; }); staccati.push(function(){ io.off('value', f0); });
+    var r = db.ref('live'), no = function(e){ staccati.forEach(function(f){ f(); }); staccati = []; au.signOut(); setTimeout(function(){ err('Questo account non è quello del coach.'); }, 400); };
+    var su = function(s){ var o = s.val(); A[s.key] = o; var h = H[s.key] || (H[s.key] = []); if (!h.length || o.t >= h[h.length - 1].t) { if (!h.length || o.t > h[h.length - 1].t) h.push({ t: o.t, w: o.w, h: o.h, e: o.e }); } else H[s.key] = [{ t: o.t, w: o.w, h: o.h, e: o.e }]; while (h.length > 400) h.shift(); if (o.x && inviato[o.x]) { esito('✓ Arrivato sul suo schermo: «' + inviato[o.x] + '»'); delete inviato[o.x]; } griglia(); if (s.key === sel) dett(); };
+    r.on('child_added', su, no); r.on('child_changed', su); r.on('child_removed', function(s){ delete A[s.key]; delete H[s.key]; if (sel === s.key) { sel = null; $('det').hidden = true; } griglia(); }); staccati.push(function(){ r.off(); }); griglia(); }
+  function scheda(k){ $('tL').setAttribute('aria-pressed', k === 'L'); $('tS').setAttribute('aria-pressed', k === 'S'); $('live').hidden = k !== 'L'; $('stat').hidden = k !== 'S'; if (k === 'S') stat(7); else if (map) map.invalidateSize(); }
+  $('tL').onclick = function(){ scheda('L'); }; $('tS').onclick = function(){ scheda('S'); };
+
+  // ---------- adesso in sella ----------
+  var eta = function(o){ return (Date.now() + off - o.u) / 1000; };
+  function stato(o){ var e = eta(o); if (e > 25) return ['no', 'segnale perso']; return o.s === 2 ? ['s2', 'arrivato'] : o.s === 1 ? (o.r ? ['s1', 'pedala'] : ['', 'simulata']) : ['', 'in pausa']; }
+  function griglia(){ var L = Object.keys(A).filter(function(k){ return eta(A[k]) < 300; }).sort(function(a, b){ return A[a].n.localeCompare(A[b].n); }), G = $('gri'); $('quanti').textContent = 'Adesso in sella: ' + L.length;
+    if (!L.length) { G.innerHTML = '<div class="nu" style="grid-column:1/-1">Nessuno sta pedalando adesso. Quando qualcuno parte, compare qui da solo.</div>'; return; }
+    var v = G.querySelector('.nu'); if (v) v.remove(); [].slice.call(G.children).forEach(function(c){ if (L.indexOf(c.dataset.k) < 0) c.remove(); });
+    L.forEach(function(k, i){ var o = A[k], c = G.querySelector('[data-k="' + k + '"]'), s = stato(o); if (!c) { c = document.createElement('button'); c.type = 'button'; c.className = 'at'; c.dataset.k = k; c.innerHTML = '<div class="n"><span></span><span class="st"></span></div><div class="p"></div><div class="q"><div><b></b>watt</div><div><b></b>battiti</div><div><b></b>km/h</div><div><b></b>tempo</div></div><div class="bar"><i></i></div>'; c.onclick = function(){ apri(k); }; }
+      if (G.children[i] !== c) G.insertBefore(c, G.children[i] || null);
+      c.setAttribute('aria-pressed', String(k === sel)); c.querySelector('.n span').textContent = o.n; var e = c.querySelector('.st'); e.className = 'st ' + s[0]; e.textContent = s[1]; c.querySelector('.p').textContent = o.p; var b = c.querySelectorAll('.q b'); b[0].textContent = o.w; b[1].textContent = o.h || '–'; b[2].textContent = it(o.v, 1); b[3].textContent = tem(o.t); c.querySelector('.bar i').style.width = Math.min(100, o.d / (o.l || 1) * 100) + '%'; }); }
+  setInterval(function(){ if (!$('live').hidden) griglia(); }, 5000);
+  function dec(s){ var i = 0, a = 0, o = 0, P = []; while (i < s.length) for (var k = 0; k < 2; k++) { var b, h = 0, r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5; } while (b >= 32); var v = r & 1 ? ~(r >> 1) : r >> 1; if (k) { o += v; P.push([a / 1e5, o / 1e5]); } else a += v; } return P; }
+  function apri(k){ sel = k; TR = null; $('det').hidden = false; esito(''); if (!map) { map = L.map('map'); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map); map.setView([45, 7.7], 9); } if (lin) { lin.remove(); lin = null; } if (pun) { pun.remove(); pun = null; }
+    var r = db.ref('track/' + k); if (apri.f) apri.f(); var f = r.on('value', function(s){ var o = s.val(); if (!o || sel !== k) return; TR = { P: dec(o.q), z: o.z.split(',').map(Number), l: o.l }; if (lin) lin.remove(); lin = L.polyline(TR.P, { color: '#f43316', weight: 5 }).addTo(map); map.invalidateSize(); map.fitBounds(lin.getBounds(), { padding: [20, 20] }); dett(); }); apri.f = function(){ r.off('value', f); }; griglia(); dett(); }
+  function dett(){ var o = A[sel]; if (!o) return; $('dN').textContent = o.n; $('nW').textContent = o.w; $('nH').textContent = o.h || '–'; $('nC').textContent = o.c || '–'; $('nV').textContent = it(o.v, 1); $('nG').innerHTML = it(o.g, 1) + '<small>%</small>'; $('nT').textContent = tem(o.t); $('nA').textContent = o.a; $('nE').textContent = o.e || '–'; $('nK').textContent = it(o.k / 1000, 1);
+    if (TR) { var q = Math.max(0, Math.min(1, o.d / (TR.l || 1))) * (TR.P.length - 1), i = Math.min(TR.P.length - 2, Math.floor(q)), t = q - i, p = [TR.P[i][0] + (TR.P[i + 1][0] - TR.P[i][0]) * t, TR.P[i][1] + (TR.P[i + 1][1] - TR.P[i][1]) * t]; if (!pun) pun = L.circleMarker(p, { radius: 9, color: '#fff', weight: 3, fillColor: '#f43316', fillOpacity: 1 }).addTo(map); else pun.setLatLng(p); if (map.getZoom() > 11 && !map.getBounds().pad(-.15).contains(p)) map.panTo(p); }
+    grafico(o); profilo(o); }
+  function tela(c, h){ var r = devicePixelRatio || 1, w = c.clientWidth; if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = h * r; c.style.height = h + 'px'; } var g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.font = '13px Muli,Arial'; return [g, w]; }
+  function grafico(o){ var a = tela($('gra'), 190), g = a[0], w = a[1], h = 190, D = (H[sel] || []).filter(function(p){ return p.t > o.t - 600; }), mw = 200, X = function(t){ return 40 + (w - 50) * (1 - (o.t - t) / 600); }; D.forEach(function(p){ mw = Math.max(mw, p.w, p.e || 0); }); mw = Math.ceil(mw / 50) * 50; var Y = function(v){ return h - 22 - (h - 34) * v / mw; };
+    g.strokeStyle = '#323838'; g.fillStyle = '#b9c2c0'; for (var i = 0; i <= 4; i++) { var y = Y(mw * i / 4); g.beginPath(); g.moveTo(40, y); g.lineTo(w - 10, y); g.stroke(); g.fillText(Math.round(mw * i / 4), 6, y + 4); }
+    for (i = 0; i <= 10; i += 2) { g.textAlign = i === 0 ? 'right' : 'center'; g.fillText(i ? '−' + i + ' min' : 'adesso', X(o.t - i * 60), h - 4); } g.textAlign = 'left';
+    [['e', 'rgba(255,255,255,.5)', 2], ['h', '#ff5a4a', 2], ['w', '#ffc400', 2.5]].forEach(function(s){ g.strokeStyle = s[1]; g.lineWidth = s[2]; g.beginPath(); var su = false, pt = 0; D.forEach(function(p){ var v = p[s[0]]; if (v == null || p.t - pt > 15) su = false; pt = p.t; if (v == null) return; if (su) g.lineTo(X(p.t), Y(v)); else g.moveTo(X(p.t), Y(v)); su = true; }); g.stroke(); }); g.lineWidth = 1; }
+  function profilo(o){ var a = tela($('alt'), 90), g = a[0], w = a[1]; if (!TR) return; var mn = Math.min.apply(0, TR.z), mx = Math.max.apply(0, TR.z), dz = Math.max(60, mx - mn), X = function(i){ return 40 + (w - 50) * i / (TR.z.length - 1); }, Y = function(v){ return 84 - 66 * (v - mn) / dz; }, k = Math.min(1, o.d / (TR.l || 1)) * (TR.z.length - 1);
+    var fa = function(n){ g.beginPath(); g.moveTo(X(0), 88); for (var i = 0; i <= n; i++) g.lineTo(X(i), Y(TR.z[i])); g.lineTo(X(n), 88); g.fill(); }; g.fillStyle = '#3a4242'; fa(TR.z.length - 1); g.fillStyle = 'rgba(244,51,22,.75)'; fa(Math.floor(k)); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(k), Y(TR.z[Math.round(k)]), 6, 0, 7); g.fill(); g.fillText(it(o.d / 1000, 1) + ' di ' + it((TR.l || 0) / 1000, 1) + ' km', 44, 13); }
+  addEventListener('resize', function(){ if (sel) dett(); });
+
+  // ---------- messaggi ----------
+  var esito = function(m){ $('esito').textContent = m; };
+  ['Vai così!', 'Tieni questo ritmo', 'Cala un po’', 'Alza la cadenza', 'Bevi', 'Ultimo sforzo!'].forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = function(){ invia(t); }; $('pronti').appendChild(b); });
+  $('scr').onsubmit = function(e){ e.preventDefault(); var t = $('txt').value.trim(); if (t) invia(t); };
+  function invia(t){ if (!sel || !A[sel]) return; var r = db.ref('msg/' + sel).push(); inviato[r.key] = t; esito('Invio…'); r.set({ t: t }).then(function(){ if (inviato[r.key]) esito('Inviato: «' + t + '». Aspetto la conferma…'); $('txt').value = ''; }).catch(function(e){ delete inviato[r.key]; esito('Non inviato: ' + e.message); }); }
+
+  // ---------- statistiche ----------
+  $('per').onclick = function(e){ var b = e.target.closest('button'); if (b) stat(+b.dataset.g); };
+  var gio = function(d){ return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+  function stat(n){ [].forEach.call($('per').children, function(b){ b.setAttribute('aria-pressed', String(+b.dataset.g === n)); }); var C = $('stC'); C.textContent = 'Carico…'; var oggi = new Date(), da = new Date(); da.setDate(da.getDate() - n + 1); var mese = gio(oggi).slice(0, 7) + '-01', ini = gio(da) < mese ? gio(da) : mese;
+    db.ref('stat').orderByChild('g').startAt(ini).once('value').then(function(s){ var T = Object.values(s.val() || {}), g = T.filter(function(r){ return r.g.slice(0, 7) === mese.slice(0, 7); }).reduce(function(a, r){ return a + (+r.gg || 0); }, 0), R = T.filter(function(r){ return r.g >= gio(da); }), V = R.filter(function(r){ return r.ti === 4; });
+      if (!R.length) { C.innerHTML = '<div class="nu" style="margin-top:14px">Ancora nessun dato in questo periodo.</div>'; return; }
+      var som = function(L, k){ return L.reduce(function(a, r){ return a + (+r[k] || 0); }, 0); }, per = {}; R.forEach(function(r){ per[r.x] = 1; }); var con = function(L, f){ var m = {}; L.forEach(function(r){ var k = f(r); m[k] = (m[k] || 0) + 1; }); return Object.keys(m).map(function(k){ return [k, m[k]]; }).sort(function(a, b){ return b[1] - a[1]; }); };
+      var bar = function(ti, L, tot){ var e = document.createElement('div'); e.className = 'box'; e.innerHTML = '<h2></h2>'; e.firstChild.textContent = ti; L.forEach(function(l){ var d = document.createElement('div'); d.className = 'ri'; d.innerHTML = '<span></span><div class="bar"><i></i></div><b></b>'; d.firstChild.textContent = l[0]; d.querySelector('i').style.width = Math.min(100, l[1] / (tot || 1) * 100) + '%'; d.lastChild.textContent = l[1]; e.appendChild(d); }); return e; };
+      C.innerHTML = '<div class="tot">' + [[Object.keys(per).length, 'browser diversi (circa le persone)'], [V.length, 'pedalate vere'], [it(som(V, 'mn') / 60, 1), 'ore pedalate'], [it(som(V, 'km')), 'km pedalati'], [it(g) + ' / 5.000', 'foto Google aperte questo mese (stima)']].map(function(q){ return '<div class="box"><b>' + q[0] + '</b>' + q[1] + '</div>'; }).join('') + '</div><div class="due"></div>';
+      var D = C.lastChild, NV = { foto: 'Foto', sat: 'Satellite', '3d': '3D' }, NT = { 1: 'Solo aperta', 2: 'Provata, meno di 1 km', 3: 'Simulata, senza rullo', 4: 'Pedalata vera' }, si = function(k){ return V.filter(function(r){ return r[k] > 0; }).length; };
+      D.appendChild(bar('Com’è andata', con(R, function(r){ return NT[r.ti] || r.ti; }), R.length)); D.appendChild(bar('Vista usata', con(V, function(r){ return NV[r.vi] || r.vi; }), V.length));
+      D.appendChild(bar('Funzioni, sulle pedalate vere', [['ERG', si('erg')], ['Boost', si('bo')], ['E-bike', si('eb')], ['Marce', si('ma')], ['Voci', si('vo')]], V.length)); D.appendChild(bar('Problemi', [['3D passato a mappa', som(R, 'f3')], ['Con errori', R.filter(function(r){ return r.er > 0; }).length]], R.length));
+    }).catch(function(e){ C.textContent = 'Statistiche non lette: ' + e.message; }); }
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-0700-gradino';
+var CICLOAPP_BUILD='2026-12-26-0800-diretta';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'CICLOAPP',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2597,6 +2597,9 @@ async function avviaVista(cambio){const my=++vSeq;strati();
 strati();setTimeout(avviaVista,400);
 // 23/12/2026: stato della pedalata per gli avvisi vocali (cicloapp-voci.js), sola lettura
 const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1;for(let i=10;i<=n;i+=10){const x=sm[i]-sm[i-10];if(x>0)g+=x;}for(const e of sm)if(e>top)top=e;return{nome:PERC.nome,len:LEN,avg:(sm[n]-sm[0])/LEN*100,max:max100(0,n),gain:g,top};})():null; // Grandi salite: dati detti alla partenza
+// 26/12/2026: stato della pedalata per la diretta col coach e le statistiche d'uso (cicloapp-diretta.js), sola lettura
+window.cicloLive=()=>({nome:NOME,LEN,at,dist,time,rideDist,v:v*3.6,w:watt,wmed:time>0?wsum/time:0,h:hrNow,hmed:hrT>0?hrSum/hrT:0,c:noCad()?null:cadNow(),gr:gradeAt(dist),ftp:FTP,tgt:RL.mode==='erg'?(wkOn()?(wkTgt()||{}).w:RL.target):0,
+  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,ebike:AS.eb,marce:MRC.on,av:avWho(),voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
 window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
@@ -2606,5 +2609,6 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
 <script src="cicloapp-aiuto.js?v=2026-12-25-1900"></script>
+<script src="cicloapp-diretta.js?v=2026-12-26-0800"></script>
 </body>
 </html>
