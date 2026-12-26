@@ -52,7 +52,7 @@ async function rullo(out,b){b.disabled=true;let d=null;try{d=await navigator.blu
  try{d&&d.gatt.disconnect();}catch(e){}b.disabled=false;b.textContent='Cerca di nuovo';}
 let gira=0;
 async function monta(box,azioni){const mio=++gira,vivo=()=>mio===gira&&box.isConnected;const R={};
- const D=apparecchio();R.app=D.n;let H='';const scrivi=(x,poi)=>{if(vivo())box.innerHTML=(azioni.entra?'<p style="margin:0 0 6px">Prima controllo se il tuo computer va bene. Pochi secondi, <b>una volta sola</b>.</p>':'')+x+(poi?riga(1,poi,'Aspetta qualche secondo.').replace('>!<','>…<').replace('s1','sx'):'');};
+ const D=apparecchio();R.app=D.n;let H='';const scrivi=(x,poi)=>{if(vivo())box.innerHTML=(azioni.entra?'<p style="margin:0 0 6px">Prima controllo se il tuo '+(D.and||D.s===0?D.n:'computer')+' va bene. Pochi secondi, <b>una volta sola</b>.</p>':'')+x+(poi?riga(1,poi,'Aspetta qualche secondo.').replace('>!<','>…<').replace('s1','sx'):'');};
  const telef=D.s===0&&D.n!=='Windows vecchio';
  H+=riga(D.s,D.and?'Questo è un '+D.n:D.s?'Computer':D.n==='Windows vecchio'?'Windows è troppo vecchio':'Questo è un '+D.n,D.and?'Si può provare. Si legge piccolo: tienilo in orizzontale e guarda sulla TV.':D.s?'Va bene.':D.n==='Windows vecchio'?'Hai Windows '+({'6.1':'7','6.2':'8','6.3':'8.1'}[(ua.match(/NT ([\d.]+)/)||[])[1]]||'vecchio')+'. Serve Windows 10 o più nuovo.':/^iP/.test(D.n)?'Qui il rullo non si collega, neanche con Chrome. La TV non risolve: serve un computer o un telefono Android.':'Qui non si pedala. Serve un computer.');
  const B=browser();R.br=B.n+' '+B.v;

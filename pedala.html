@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-1530-sterrato';
+var CICLOAPP_BUILD='2026-12-26-1640-telefono';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -350,6 +350,20 @@ button.go:hover,.strava-btn:hover{animation:none}
     #elevBox{left:var(--gx);right:var(--gx);bottom:10px}
     #pw,#gr{bottom:128px}
   }
+  /* 26/12/2026, telefono girato (e trasmesso alla TV): barra alta su una riga sola; nella colonna di destra la minimappa prende lo spazio che resta e il riquadro Boost non finisce più sulla pendenza */
+  @media(max-height:520px) and (min-width:560px){
+    #top{flex-wrap:nowrap;gap:8px}#top .r,#ctl .b2 small{display:none}#top img.rl{width:auto;height:20px}#top .sp{display:block}
+    #ctl{width:auto;flex-wrap:nowrap;gap:5px;justify-content:flex-end}#ctl button{font-size:13px;min-height:30px;padding:3px 7px;white-space:nowrap}#ctl .w{flex:0 0 auto;gap:4px}#ctl input[type=range]{flex:none;width:60px}#wv{font-size:15px;min-width:44px}#play{min-width:64px}#aiuB i{margin-right:4px;width:18px;height:18px;font-size:12px}
+    #mapBox{top:calc(var(--topH,50px) + 8px);bottom:102px;display:flex;flex-direction:column}#mapClip{flex:0 1 130px;height:auto;min-height:0}#cred{flex:none;margin-top:4px;flex-wrap:nowrap}#cred .chip{font-size:10px;padding:1px 6px;white-space:nowrap}
+    #assist{flex:none;margin-top:5px;padding:5px;gap:4px}#ebInfo .br{display:none}
+    #gline{white-space:nowrap}#gv,#alt{font-size:24px}#alt small{font-size:14px}
+  }
+  @media(max-height:520px) and (min-width:560px) and (max-width:760px){#ctl input[type=range]{display:none}}
+  @media(max-height:520px),(max-width:700px){#assist .ab{white-space:nowrap;font-size:13px;padding:2px 7px;min-height:30px}#assist .pm{width:28px;min-height:30px}#assist .lv button{font-size:11px;padding:2px 5px;min-height:30px}}
+  @media(max-width:700px){#gline{white-space:nowrap}#gv,#alt{font-size:23px}#alt small,#gline small{font-size:13px}}
+  /* finestre basse (tablet 1024x600): stessa idea */
+  @media(min-width:701px) and (min-height:521px) and (max-height:700px){#mapBox{bottom:155px;display:flex;flex-direction:column}#mapClip{flex:0 1 230px;height:auto;min-height:0}#cred,#assist{flex:none}}
+  @media(min-width:701px) and (max-width:1100px) and (min-height:521px) and (max-height:700px){#mapBox{bottom:242px}}
   #wv{white-space:nowrap}#pw .p{cursor:pointer}
   /* 17/12/2026: conto alla rovescia della partenza automatica */
   #cd{z-index:30;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;text-shadow:0 4px 20px rgba(0,0,0,.65)}
@@ -2560,7 +2574,7 @@ document.querySelectorAll('#mD3 button').forEach(b=>b.addEventListener('click',(
 // chi non ha mai fatto il test: la prima volta che si apre il 3D, da fermo, misuro la grafica (pochi secondi)
 let d3Mis=null;function d3Misura(){if(d3Auto()||d3Scelta()!=='auto'||running)return Promise.resolve();
   return d3Mis||(d3Mis=(async()=>{$('msg').hidden=false;$('msg').textContent='Provo la grafica del computer: pochi secondi…';
-    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-25-1900';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
+    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-26-1640';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
       const g=await CicloVerifica.grafica();if(g.ms>0&&g.ms<9999){salva('rulli.d3auto',g.ms<=D3PIENO&&!g.sw?'pieno':'leggero');log('3D: per disegnare ci mette '+g.ms+' ms → '+d3Livello());REG('3D','misura '+g.ms+' ms · '+g.n+' → '+d3Livello());}
     }catch(e){log('3D: misura non riuscita ('+(e&&e.message||e)+')');}
     $('msg').hidden=true;d3Mis=null;d3Ui();})());}
@@ -2608,7 +2622,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-26-1000"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-26-1640"></script>
 <script src="cicloapp-diretta.js?v=2026-12-26-0800"></script>
 </body>
 </html>
