@@ -26,6 +26,7 @@
       let j;
       try { j = await (await fetch(PONTE + '?action=get&state=' + state)).json(); } catch (e) { continue; }
       if (j.pending) continue;
+      if (j.chiave) try { localStorage.setItem('cicloapp.richiestaK', j.chiave); } catch (e) {}
       if (!j.access_token) throw new Error(j.error || 'collegamento non riuscito');
       scrivi({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, athlete: j.athlete || null });
       try { w && w.close(); } catch (e) {}
@@ -90,6 +91,19 @@
     let b64 = '';
     if (bytes) { let s = ''; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); b64 = btoa(s); }
     const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'intervals', access_token: tk, fit: b64 }, info || {})) });
+    return r.json();
+  }
+
+  // Iscritti (26/12/2026): elenco, attiva, disattiva, rifiuta. Il ponte risponde solo allo Strava di Max.
+  async function iscritti(fai, id) {
+    const tk = await token();
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'iscritti', access_token: tk, fai: fai || '', id: id || '' }) });
+    return r.json();
+  }
+
+  // Chi aspetta l'ok di Max: chiede a che punto è, o lascia la mail per essere avvisato
+  async function attesa(mail) {
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'attesa', chiave: localStorage.getItem('cicloapp.richiestaK') || '', mail: mail || '' }) });
     return r.json();
   }
 
@@ -164,7 +178,7 @@
       const st = document.createElement('style');
       st.textContent = 'html.cc-chiuso #intro{opacity:1!important;visibility:visible!important}' +
         'html.cc-chiuso #iGo,html.cc-chiuso #iNo{display:none!important}' +
-        '#ccNota{font-size:15px;color:#e9eeec;min-height:0}#ccNota:empty{display:none}' +
+        '#iSt.attesa{background:#2a2f2f!important;border:1px solid #6b7676!important;box-shadow:none!important;animation:none!important}#ccNota{flex:none;font-size:15px;color:#e9eeec;min-height:0}#ccNota:empty{display:none}' +
         '#ccNota.inv{align-self:flex-start;max-width:560px;display:inline-block;padding:10px 14px;border-radius:10px;background:rgba(10,12,12,.72);border-left:3px solid var(--primario,#f43316);font-weight:700}';
       document.head.appendChild(st);
       const nota = document.createElement('div'); nota.id = 'ccNota'; nota.setAttribute('aria-live', 'polite');
@@ -199,7 +213,9 @@
     // «Accedi con Strava» della partenza: dopo il consenso controllo subito se l'atleta è ammesso
     const collegaVero = window.CicloStrava.collega;
     window.CicloStrava.collega = async function (onStato) {
-      const r = await collegaVero(onStato);
+      let r;
+      try { r = await collegaVero(onStato); }
+      catch (e) { const m = String((e && e.message) || ''); if (/invito/i.test(m)) fuori(m, true); throw e; } // 26/12: richiesta mandata a Max, o invito sospeso
       scriviNota('Controllo l’accesso…');
       if (!(await verifica(false))) throw new Error(INVITO);
       return r;
@@ -213,7 +229,7 @@
   }
 
   window.CicloStrava = {
-    profilo, chiavi, intervals, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
+    profilo, chiavi, intervals, iscritti, attesa, stellati, nelPercorso, segCache: () => (segCache() || {}).list || null,
     collega, token, api,
     stato: () => leggi(),
     scollega: () => scrivi(null),

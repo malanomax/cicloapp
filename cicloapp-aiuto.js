@@ -13,18 +13,20 @@ const TEMI={
  verifica:{t:'Il mio computer va bene?',p:[]}, // la fa cicloapp-verifica.js, caricato solo quando serve
  inizio:{t:'Come si comincia',p:[
   ['Controlla se il tuo computer va bene.<button type="button" class="mo" data-k="verifica">Verifica il mio computer</button>'],
-  ['Serve l’<b>invito di Max</b>. Se non ce l’hai, chiedilo prima.'],
   ['Premi <b>Accedi con Strava</b>.','#iSt,#emptySt,#stOn'],
+  ['La prima volta serve l’<b>ok di Max</b>: la richiesta gli arriva da sola.'],
   ['Scegli una strada.'],
   ['Premi <b>Pedala questo percorso</b>.','#goBtn'],
   ['Collega il rullo e pedala.']],
   n:'Zwift e Rouvy devono essere chiusi, anche sul telefono.',v:['invito','serve','auto']},
  invito:{t:'Come chiedo l’invito',p:[
-  ['Premi <b>Scrivi la mail</b>. È già pronta: aggiungi il tuo nome su Strava e premi Invia.',0,0,1],
-  ['Non si apre niente? Copia questo indirizzo e scrivi dalla tua posta.',0,CONTATTO.mail],
-  ['Aspetta la sua risposta.'],
-  ['Torna qui e premi <b>Accedi con Strava</b>.','#iSt']],
-  n:'Vedi «Accesso solo su invito»? Non hai sbagliato niente: manca solo l’invito. Se ce l’hai già, controlla di essere entrato con il tuo Strava.'},
+  ['Premi <b>Accedi con Strava</b> e poi «Autorizza».','#iSt'],
+  ['La richiesta arriva a Max da sola, con il tuo nome, la foto e il profilo Strava.'],
+  ['<b>Scrivi la tua mail</b>: ti avvisiamo noi quando puoi entrare.'],
+  ['<b>Aspetta la mail</b>. Prima non puoi entrare. Può volerci qualche ora.'],
+  ['Arrivata la mail, torna qui e premi <b>Accedi con Strava</b>.','#iSt'],
+  ['Hai bisogno di aiuto? Scrivi a Max.',0,CONTATTO.mail,1]],
+  n:'Ti salviamo nome, foto, profilo Strava, mail e ultimo accesso, solo per gestire gli inviti.'},
  serve:{t:'Cosa mi serve',p:[
   ['<b>Un computer</b>, Windows 10 (o più nuovo) o Mac.'],
   ['<b>Il Bluetooth</b> acceso. Se il computer non ce l’ha, basta una chiavetta USB Bluetooth.'],
@@ -251,8 +253,23 @@ const I=q('#intro');if(I){const G=B.cloneNode(true);G.id='aiuG';G.className='gho
 // solo la prima volta su questo PC
 if(!PED)setTimeout(()=>{let v=1;try{v=localStorage.getItem('cicloapp.aiuto')||(JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]').length?'1':'');}catch(e){}if(v||!P.hidden)return;const u=document.createElement('div');u.id='aiu1';u.innerHTML='Prima volta? <button type="button">Verifica il mio computer</button><button type="button" aria-label="Chiudi" style="color:#aab3b1">✕</button>';const[a,c]=u.querySelectorAll('button');a.onclick=()=>apri('verifica');c.onclick=()=>{u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}};document.body.appendChild(u);},1500);
 // chi non ha l'invito: glielo dico prima del login, e se ci prova lo stesso non resta bloccato
-if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? <button type="button">Chiedi l’invito a Max</button>';d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};box.after(d);};
- const nota=()=>{const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">Ci sei quasi!</div>Non hai sbagliato niente. Manca solo l’invito di Max.'+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come lo chiedo?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
+if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? Premi qui sopra: la richiesta parte da sola. <button type="button">Come funziona</button>';d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};box.after(d);};
+ // 26/12/2026: chi aspetta l'ok di Max. L'app chiede da sola al ponte se è stato attivato: finché no, il bottone dice «Richiesta in corso»
+ const RK='cicloapp.richiesta',RM='cicloapp.richiestaM',lg=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},sc=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}};
+ let ricE='',ricT=0,ricN=0;const ente=()=>!!lg(RK)&&!lg('cicloapp.ammesso')&&!!lg('cicloapp.richiestaK');
+ const ricBott=()=>{const b=q('#iSt');if(!b)return;const w=document.createTreeWalker(b,4);let t,n=null;while(t=w.nextNode())if(/Accedi|Richiesta/i.test(t.data)){n=t;break;}if(!n)return;const s=ente()?'Richiesta in corso…':'Accedi con Strava';if(n.data!==s)n.data=s;b.classList.toggle('attesa',ente());};
+ const ricBox=(tit,html)=>{const n=q('#ccNota');if(!n)return null;n.classList.add('inv');n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">'+tit+'</div>'+html;return n;};
+ const ricUi=m=>{if(!ente())return;const f=lg(RM),n=ricBox('⏳ Stiamo elaborando la tua richiesta','<div id="ricS">'+(m||'Non devi fare niente.')+'</div>'+(f?'<b style="color:#ffc400">Quando puoi entrare ti arriva una mail</b> a <span id="ricF"></span>.<br>Adesso puoi chiudere.':'<b style="color:#ffc400">Scrivi la tua mail: ti avvisiamo noi quando puoi entrare.</b><form id="ricM" style="display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap"><input type="email" required maxlength="100" autocomplete="email" placeholder="La tua mail" aria-label="La tua mail" style="flex:1 1 220px;min-height:46px;font-size:17px"><button style="min-height:46px;background:#f43316;border-color:#f43316">Avvisami</button></form><div id="ricO" role="status" style="color:#ffb3a5"></div>'));if(!n)return;
+  if(f)q('#ricF').textContent=f;else{const fo=q('#ricM'),st=q('#ricO');fo.onclick=fo.onkeydown=e=>e.stopPropagation();fo.onsubmit=async e=>{e.preventDefault();const x=fo.querySelector('input').value.trim(),b=fo.querySelector('button');b.disabled=true;st.textContent='Un attimo…';let j;try{j=await CicloStrava.attesa(x);}catch(e){j={error:'rete'};}b.disabled=false;if(j.ok){sc(RM,x);ricUi();return;}st.textContent=j.error==='mail'?'Questa mail non va bene: controlla e riprova.':'Non riuscito: riprova tra un minuto.';};}
+  ricBott();};
+ const ricVia=()=>{[RK,RM,'cicloapp.richiestaK'].forEach(k=>sc(k));ricBott();};
+ const ricVedi=async clic=>{if(!ente()||ricT)return;ricT=1;const s=q('#ricS');if(clic&&s)s.textContent='Controllo…';let j;try{j=await CicloStrava.attesa();}catch(e){j={error:'rete'};}ricT=0;ricE=j.stato||'';
+  if(j.stato==='attivata'||j.error==='scaduta'){ricVia();const n=q('#ccNota');if(n){n.textContent='';n.classList.remove('inv');}return;}
+  if(j.stato==='rifiutata'){ricVia();ricBox('Per ora non puoi entrare','Se pensi che sia un errore scrivi ad assistenza@malanomax.it.');return;}
+  if(clic){ricN++;const t=q('#ricS');if(t)t.textContent=j.error?'Internet non risponde. Riprova tra un minuto.':ricN>2?'Stiamo ancora elaborando la richiesta. Non serve premere di nuovo: controlla l’app da sola.':'Stiamo ancora elaborando la richiesta. Non devi fare niente.';}};
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#iSt')&&ente()){e.preventDefault();e.stopImmediatePropagation();ricVedi(true);}},true);
+ setInterval(()=>{if(!document.hidden)ricVedi();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ricVedi();});
+ const nota=()=>{const cc=q('#ccNota');if(cc&&/^Richiesta/.test(cc.textContent)){sc(RK,Date.now());ricUi();}else if(cc&&!cc.textContent&&ente()&&q('#iSt')){ricUi();ricVedi();}ricBott();const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){const sos=/sospeso/i.test(n.textContent);n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">'+(sos?'Accesso sospeso':'Ci sei quasi!')+'</div>'+(sos?'Per riattivarlo scrivi ad assistenza@malanomax.it.':'Non hai sbagliato niente. Manca solo l’invito di Max.')+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come funziona?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
  new MutationObserver(nota).observe(I,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});nota();}
 // browser o apparecchio sbagliato: lo dice subito, nella schermata iniziale
 const FUORI=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
