@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-27-1400-play';
+var CICLOAPP_BUILD='2026-12-27-1600-valentino';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -501,7 +501,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-27-1320"></script>
+<script src="cicloapp-3d.js?v=2026-12-27-1600"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-24-0930-avatar13-poteri"></script>
@@ -1405,6 +1405,8 @@ function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,
     if(L==null){L=defs[key]=nextLocal++%16;u8(0x40|L);u8(0);u8(0);u16(g);u8(F.length);F.forEach(([n,t])=>{u8(n);u8(W[t][1]);u8(W[t][0]);});}
     u8(L);F.forEach(([n,t,v])=>W[t][2](v));}
   const sc=d=>Math.round(d*2147483648/180),NA8=0xFF,NA16=0xFFFF,HASCT=rec.some(r=>r.ct!=null); // temperatura CORE nel FIT solo se c'è
+  // 27/12/2026: dislivello totale scritto nel file senza contare i salti fatti spostandosi sull'altimetria (prima 100 m veri diventavano 389)
+  let su=0,giu=0;for(let i=1;i<rec.length;i++){const a=rec[i-1],b=rec[i],m=Math.hypot((b.lat-a.lat)*111200,(b.lon-a.lon)*111320*Math.cos(b.lat*Math.PI/180));if(m>40+(b.d-a.d)*3)continue;const q=b.ele-a.ele;if(q>0)su+=q;else giu-=q;}
   const T=Math.max(1,rec.length?rec[rec.length-1].t+1:Math.round(time)),D=rideDist,aw=time>0?wsum/time:0;
   let mw=0,hs=0,hn=0,cs=0,cn=0;rec.forEach(r=>{mw=Math.max(mw,r.w);if(r.h){hs+=r.h;hn++;}if(r.c!=null){cs+=r.c;cn++;}});
   msg(0,[[0,'enum',4],[1,'u16',255],[2,'u16',1],[3,'u32z',20261217],[4,'u32',ts(0)]]);           // file_id: attività, «sviluppo»
@@ -1413,8 +1415,8 @@ function buildFIT(){const t0=recT0||new Date(Date.now()-time*1000),FE=631065600,
     [3,'u8',r.h?Math.min(254,r.h):NA8],[4,'u8',r.c!=null?Math.min(254,r.c):NA8],[5,'u32',Math.round(r.d*100)],[6,'u16',Math.min(65534,Math.round(r.v*1000))],[7,'u16',Math.min(65534,Math.max(0,r.w))],...(HASCT?[[139,'u16',r.ct!=null?Math.round(r.ct*100):NA16]]:[])]));
   msg(21,[[253,'u32',ts(T)],[0,'enum',0],[1,'enum',4]]);                                          // evento: timer stop
   const tot=[[7,'u32',Math.round(T*1000)],[8,'u32',Math.round(time*1000)],[9,'u32',Math.round(D*100)]];
-  msg(19,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',9],[1,'enum',1],[25,'enum',2],[39,'enum',58],[19,'u16',Math.round(aw)],[20,'u16',mw]]);   // giro
-  msg(18,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',8],[1,'enum',1],[5,'enum',2],[6,'enum',58],[20,'u16',Math.round(aw)],[21,'u16',mw],
+  msg(19,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',9],[1,'enum',1],[25,'enum',2],[39,'enum',58],[19,'u16',Math.round(aw)],[20,'u16',mw],[21,'u16',Math.round(su)],[22,'u16',Math.round(giu)]]);   // giro
+  msg(18,[[253,'u32',ts(T)],[2,'u32',ts(0)],...tot,[0,'enum',8],[1,'enum',1],[5,'enum',2],[6,'enum',58],[20,'u16',Math.round(aw)],[21,'u16',mw],[22,'u16',Math.round(su)],[23,'u16',Math.round(giu)],
     [16,'u8',hn?Math.round(hs/hn):NA8],[18,'u8',cn?Math.round(cs/cn):NA8],[11,'u16',Math.round(wsum/1000)],[25,'u16',0],[26,'u16',1]]);                 // sessione: ciclismo, virtuale
   msg(34,[[253,'u32',ts(T)],[0,'u32',Math.round(time*1000)],[1,'u16',1],[2,'enum',0],[3,'enum',26],[4,'enum',1],[5,'u32',ts(T)-t0.getTimezoneOffset()*60]]); // attività
   const n=out.length,b=new Uint8Array(14+n+2);b[0]=14;b[1]=0x20;b[2]=0x5C;b[3]=0x08;b[4]=n&255;b[5]=(n>>8)&255;b[6]=(n>>16)&255;b[7]=(n>>>24)&255;b[8]=46;b[9]=70;b[10]=73;b[11]=84;

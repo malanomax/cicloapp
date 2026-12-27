@@ -102,8 +102,32 @@
     G.muovi = time => { const w = time * 7.6, sw = Math.sin(w), hip = V(-0.02 + 0.015 * sw, 1.13 + 0.02 * Math.cos(2 * w), 0.03 * sw), sh = V(0.33, 1.43 + 0.012 * Math.cos(2 * w), 0.02 * sw); G.rotation.z = 0; G.oscilla = 0.06 * sw; mi(tr, hip, sh); mi(co, sh, V(0.44, 1.54, sh.z)); te.position.set(0.5, 1.61, sh.z);
       ar.forEach(a => { const s = a.s, u = -w + (s > 0 ? 0 : PI), f = V(bb.x + Math.cos(u) * 0.17, bb.y + Math.sin(u) * 0.17, s * 0.1), an = V(f.x - 0.07, f.y + 0.1, s * 0.1), h = V(hip.x, hip.y, s * 0.08 + hip.z); const D = an.clone().sub(h), L = D.length(), l1 = 0.46, l2 = 0.45, c = Math.max(-1, Math.min(1, (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L))), k = Math.acos(c), dir = Math.atan2(D.y, D.x) + k, kn = V(h.x + Math.cos(dir) * l1, h.y + Math.sin(dir) * l1, s * 0.09);
         mi(a.c, h, kn); mi(a.g, kn, an); mi(a.p, an, V(f.x + 0.11, f.y - 0.01, s * 0.1)); mi(a.k, bb, f); const S = V(sh.x, sh.y, s * 0.16 + sh.z), H = V(0.56, 0.88, s * 0.19), E = V(0.42, 1.13, s * 0.21); mi(a.b1, S, E); mi(a.b2, E, H); }); im.instanceMatrix.needsUpdate = true; }; G.muovi(0); return G; };
+  // ---------- Torino, Parco del Valentino (27/12/2026) ----------
+  // castello: pianta vera (OpenStreetMap), corpo di mattoni verso il Po (+z) con le due torri, ali basse e padiglioni verso la città, tetti ripidi d'ardesia
+  M.valentino = () => { const B = Bozza(), co = '#b26a4c', ch = '#e2d3b4', in_ = '#cdb48c', ar = '#59636b', sc = '#3f3b38', PI4 = PI / 4;
+    const tetto = (w, d, h, x, y, z) => { const g = new T.CylinderGeometry(0.34, 0.7071, 1, 4); g.rotateY(PI4); g.scale(w, h, d); B.add(g, ar, x, y + h / 2, z); };
+    B.box(70, 6, 130, '#9c958a', 0, -2.9, 0); B.box(66, 0.3, 100, '#cbbf9f', 0, 0.2, -10);
+    B.box(44, 17, 18, co, 0, 8.5, 51); tetto(46, 20, 10, 0, 17, 51); B.box(45, 0.6, 19, ch, 0, 17, 51); B.box(44.3, 0.5, 18.3, ch, 0, 6, 51); B.box(44.3, 0.5, 18.3, ch, 0, 11.6, 51);
+    for (const s of [-1, 1]) { B.box(13, 22, 21, co, s * 27.5, 11, 51); B.box(14, 0.7, 22, ch, s * 27.5, 22, 51); for (const y of [6, 11.6, 17]) B.box(13.3, 0.45, 21.3, ch, s * 27.5, y, 51); tetto(14, 22, 16, s * 27.5, 22, 51); B.cono(0.5, 3, '#8a8f93', s * 27.5, 39.4, 51, 6, 0);
+      B.box(11.5, 6.5, 97, in_, s * 28, 3.25, -8.5); B.box(12.3, 0.6, 98, ch, s * 28, 6.6, -8.5); B.falde(11.5, 3, 97, ar, s * 28, 6.9, -8.5);
+      B.box(14, 12.5, 14, ch, s * 27.5, 6.2, -58); B.box(15, 0.6, 15, in_, s * 27.5, 12.6, -58); tetto(15, 15, 9, s * 27.5, 12.8, -58);
+      for (let i = 0; i < 12; i++) { const z = -48 + i * 7.4; B.box(0.2, 2.8, 1.5, sc, s * 22.2, 3, z); B.box(0.2, 2.8, 1.5, sc, s * 33.8, 3, z); }
+      for (const y of [3.4, 8.9, 14.4, 19.4]) for (const x of [-3.6, 0, 3.6]) { B.box(1.5, y > 19 ? 1.9 : 3.1, 0.2, ch, s * 27.5 + x, y, 61.52); B.box(1.1, y > 19 ? 1.5 : 2.7, 0.24, sc, s * 27.5 + x, y, 61.55); B.box(1.1, 2.4, 0.24, sc, s * 27.5 + x, y, 40.45); }
+      for (const y of [3.4, 8.9, 14.4]) for (const z of [45, 51, 57]) B.box(0.24, 2.7, 1.1, sc, s * 34.05, y, z);
+      B.box(1.7, 2.6, 1.6, ch, s * 27.5, 27, 58.6); B.box(1.0, 1.6, 0.2, sc, s * 27.5, 27, 59.45);
+      for (const y of [4, 9]) for (const x of [-3, 0, 3]) B.box(1.2, 2.4, 0.2, sc, s * 27.5 + x, y, -65.05);
+      B.box(1.4, 5, 1.4, co, s * 13, 27, 48); const an = Math.atan2(5.6, 17); B.box(18, 0.5, 3.2, ch, s * 11, 2.9, 64.4, 0, 0, -s * an); B.box(18, 1.0, 0.3, ch, s * 11, 3.7, 66, 0, 0, -s * an); }
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 6.1; for (const y of [3.2, 8.9, 14.2]) { const g = y > 14 ? 2.4 : 3.8; B.box(2.8, g + 0.5, 0.2, ch, x, y, 60.06); B.box(2.2, g, 0.24, sc, x, y, 60.12); B.box(1.5, 2.6, 0.24, sc, x, y, 41.9); } }
+    B.box(9, 5.7, 5, ch, 0, 2.85, 63); B.box(3, 4, 0.3, sc, 0, 2, 65.6); B.box(9.4, 0.9, 0.3, ch, 0, 6.2, 65.4); for (const x of [-12, -4, 4, 12]) { B.box(1.9, 2.6, 1.6, ch, x, 21, 58.4); B.box(1.1, 1.6, 0.2, sc, x, 21, 59.25); }
+    B.box(44, 5.5, 1.2, in_, 0, 2.75, -62); B.box(7, 9, 2.4, ch, 0, 4.5, -62); B.box(3.4, 6, 2.6, sc, 0, 3, -62); B.box(8, 0.7, 3, in_, 0, 9.2, -62); return B.fondi(); };
+  // arco di Artiglieria: misure e posizione vere, forma semplificata; statue e rilievi d'autore non sono riprodotti
+  M.arcoValentino = () => { const B = Bozza(), m = '#ddd6c6', li = '#efe9dc', om = '#b5ac98', W = 10.6, L = 9.4; for (let i = 0; i < 6; i++) B.box(W + 5.5 - i * 0.8, 0.18, L + 5.5 - i * 0.8, li, 0, 0.09 + i * 0.18, 0); B.box(W + 6, 5, L + 6, '#9c958a', 0, -2.5, 0);
+    const s = new T.Shape(); s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, 10.4); s.lineTo(-W / 2, 10.4); s.closePath(); const h = new T.Path(); h.moveTo(-2.5, 0.02); h.lineTo(2.5, 0.02); h.lineTo(2.5, 5.6); h.absarc(0, 5.6, 2.5, 0, PI, false); h.lineTo(-2.5, 0.02); s.holes.push(h); const g = new T.ExtrudeGeometry(s, { depth: L, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 1.08, -L / 2); B.add(g, m, 0, 0, 0);
+    for (const z of [-1, 1]) { const a = new T.TorusGeometry(2.75, 0.28, 6, 18, PI); B.add(a, li, 0, 6.68, z * (L / 2 + 0.05)); for (const x of [-1, 1]) { for (const o of [2.95, 4.95]) B.cil(0.3, 0.36, 7.4, li, x * o, 4.95, z * (L / 2 + 0.45), 10); B.box(1.3, 3, 0.15, om, x * 3.95, 4.6, z * (L / 2 + 0.04)); B.box(3, 1, 1.3, li, x * 3.95, 1.4, z * (L / 2 + 0.4)); B.box(3, 0.5, 1.2, li, x * 3.95, 8.9, z * (L / 2 + 0.4)); } B.box(W - 2, 1.1, 0.12, om, 0, 12.4, z * (L / 2 - 0.35)); }
+    B.box(W + 1.5, 0.6, L + 1.7, li, 0, 9.5, 0); B.box(W - 0.6, 2.6, L - 0.8, m, 0, 12.2, 0); B.box(W + 0.4, 0.5, L + 0.2, li, 0, 13.6, 0); return B.fondi(); };
   // ---------- LISTA ----------
   const S = (la, lo, t, x) => Object.assign({ k: 'stele', la, lo, r: 3, far: 700, picc: 1.6, o: { t } }, x), LISTA = [
+    { n: 'Castello del Valentino', k: 'valentino', la: 45.054209, lo: 7.686242, a: 23.7, verso: [0.916, 0.402], r: 58, lib: 72, far: 3000 }, { n: 'Arco del Valentino', k: 'arcoValentino', la: 45.058296, lo: 7.690554, a: -64.4, verso: [0.43, -0.9], r: 11, lib: 22, far: 1800 },
     { n: 'Torre del Mont Ventoux', k: 'ventoux', la: 44.17374, lo: 5.27784, a: 1, r: 64, far: 14000, vista: 170 },
     { n: 'Cappella di Sainte-Croix', k: 'cappella', la: 44.17311, lo: 5.27554, r: 6, far: 1500, o: { W: 5, L: 7, muro: '#d9d0bd', tetto: '#b08a66' } },
     { n: 'Sacrario del Monte Grappa', k: 'grappa', la: 45.87349, lo: 11.79915, r: 27, lib: 230, far: 9000, vista: 260 },
