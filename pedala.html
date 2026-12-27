@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-27-1730-aiuto';
+var CICLOAPP_BUILD='2026-12-27-1930-click';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -430,7 +430,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     </div>
     <div class="mbox" data-s="sen" id="cmBox"><b class="d">🎮 Comandini</b>
       <button id="cmBtn" class="sb" aria-pressed="false">🎮 Collega comandini Zwift</button>
-      <div style="font-size:14px;color:#cfd6d6">Scegline <b>uno solo</b> dall’elenco: funzionano tutti e due. Hai i <b>Zwift Play</b> e cambia solo da un lato? Premi <b>Marce</b> in alto e collega anche l’altro. Sulla bici lascia la catena ferma. Parti dalla <b>marcia 12</b>, poi usa i tasti.</div>
+      <div style="font-size:14px;color:#cfd6d6">Scegline uno dall’elenco, <b>non importa quale</b>. Se in alto compare <b>Collega l’altro</b>, premi lì e scegli l’altro. Sulla bici lascia la catena ferma. Parti dalla <b>marcia 12</b>, poi usa i tasti.</div>
       <dl class="cmL"><dt data-k="+">+</dt><dd>Marcia più dura</dd><dt data-k="-">−</dt><dd>Marcia più leggera</dd><dt data-k="Y">Y</dt><dd>Boost: salite più facili, sì o no</dd><dt data-k="A">A</dt><dd>ERG: il rullo tiene i watt, sì o no</dd><dt data-k="B">B</dt><dd>Pausa, e poi riparti</dd><dt data-k="Z">Z</dt><dd>Cambia vista: 3D, satellite, foto (solo in pausa)</dd></dl>
       <div style="font-size:13px;color:var(--mut)">Premi un tasto: qui si accende. Le frecce per ora non fanno niente. Con l’ERG acceso le marce non servono. Marcia <span style="color:#ffc400;font-weight:800">gialla</span>: il rullo è già al suo limite.</div>
     </div>
@@ -1891,19 +1891,24 @@ function mrcUi(){$('mrcR').hidden=!MRC.on;const e=RL.mode==='erg';$('mrcR').clas
 // Bici Zwift Ride (26/12/2026, NON ancora provata su una vera): si chiama «Zwift SF2» o «Zwift Ride», stessi codici dei Click più un secondo cambio per lato:
 // sinistra 256 e 512 = −, destra 4096 e 8192 = +. La metà sinistra porta anche i tasti della destra. Il saluto si ripete ogni 3 s.
 const CMZ='-19ca-4651-86e5-fa29dcdd09d1',CMS=['0000fc82-0000-1000-8000-00805f9b34fb','00000001'+CMZ];
-var CM={dev:null,man:false,rc:0,giu:{},ult:0,play:null,alt:null,pal:{},v1:false};
+var CM={dev:null,man:false,rc:0,giu:{},ult:0,play:null,alt:null,pal:{},v1:false,ultK:{}};
 // 27/12/2026, Zwift Play veri: 1) versione 2.x vuole il saluto «RideOn 2 3»; 2) versione 1.x: ogni comandino manda solo i suoi tasti, si collegano tutti e due (CM.alt);
 // 3) cambiano marcia sia il pulsante laterale sia la leva (paletta): destra più dura, sinistra più leggera. Click e Ride restano come prima.
 const cmSegno=v=>{const n=v%4294967296;return n%2?-(n+1)/2:n/2;},cmPlay=d=>/play/i.test(d&&d.name||'');
 function cmPal(d,lato,v){const k=d.id+'pal'+lato,a=Math.abs(v);return CM.pal[k]=a>=60||(!!CM.pal[k]&&a>25);} // scatta oltre 60, si riarma sotto 25
 function cmCampi(u){const o={};let i=0;const vi=()=>{let x=0,m=1,b;do{if(i>=u.length)throw new Error('corto');b=u[i++];x+=(b&127)*m;m*=128;}while(b&128);return x;};
   while(i<u.length){const t=vi(),n=Math.floor(t/8),w=t%8;if(w===0){const q=vi();if(!(n in o))o[n]=q;}else if(w===2){const l=vi();if(n===3){const a=cmCampi(u.subarray(i,i+l));(o.pal=o.pal||[]).push([a[1]||0,cmSegno(a[2]||0)]);}i+=l;}else throw new Error('tipo '+w);}return o;}
-function cmTasti(id,T){for(const k in T){const key=id+k,g=T[k];if(g&&!CM.giu[key]){const l=document.querySelector('.cmL dt[data-k="'+k+'"]');if(l){l.classList.add('on');setTimeout(()=>l.classList.remove('on'),600);}cmPremi(k);}CM.giu[key]=g;}}
+// 27/12/2026, Click V2: il sinistro manda anche i tasti del destro, il destro solo i suoi, e nell'elenco hanno lo stesso nome. Si collegano tutti e due, in qualsiasi ordine:
+// se lo stesso tasto arriva da entrambi conta una volta (cmDoppio); chi ha mandato almeno un − è il sinistro e basta da solo (rulli.clickSx)
+const cmClick=d=>/click/i.test(d&&d.name||'');
+function cmDoppio(id,k){const n=performance.now(),p=CM.ultK[k];if(p&&p.id!==id&&n-p.t<600)return true;CM.ultK[k]={id,t:n};return false;}
+function cmTasti(id,T,click){for(const k in T){const key=id+k,g=T[k];if(g&&!CM.giu[key]&&!(click&&cmDoppio(id,k))){const l=document.querySelector('.cmL dt[data-k="'+k+'"]');if(l){l.classList.add('on');setTimeout(()=>l.classList.remove('on'),600);}cmPremi(k);}CM.giu[key]=g;}}
 function cmDati(d,e){const v=e.target.value,u=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);CM.ult=performance.now();d.__cmN=(d.__cmN||0)+(u[0]===82?0:1);
   if(cmPlay(d)){const V=d.__cmV=d.__cmV||{};if(!V[u[0]]&&Object.keys(V).length<8){V[u[0]]=1;log('🎮 Zwift Play, messaggio '+u[0]+': '+[...u.subarray(0,24)].map(x=>x.toString(16).padStart(2,'0')).join(' '));}}
   try{if(u[0]===35){const c=cmCampi(u.subarray(1));if(c[1]==null)return;const click=/click/i.test(d.name||''),b=x=>Math.floor(c[1]/x)%2===0;
       let pd=false,ps=false;if(cmPlay(d)){const A=d.__cmA=d.__cmA||[0,0];for(const[l,x]of c.pal||[])if(l<2)A[l]=x;ps=cmPal(d,0,A[0]);pd=cmPal(d,1,A[1]);}
-      cmTasti(d.id,{'+':b(4096)||(!click&&b(8192))||pd,'-':b(256)||(!click&&b(512))||ps,Y:b(64),Z:b(128),A:b(16),B:b(32)});}
+      cmTasti(d.id,{'+':b(4096)||(!click&&b(8192))||pd,'-':b(256)||(!click&&b(512))||ps,Y:b(64),Z:b(128),A:b(16),B:b(32)},click);
+      if(click&&b(256)&&leggi('rulli.clickSx')!==d.id){salva('rulli.clickSx',d.id);log('🎮 Zwift Click: questo è il sinistro, manda i tasti di tutti e due');sensUi();}}
     else if(u[0]===7){const c=cmCampi(u.subarray(1)),b=n=>c[n]===0,l=b(1)?1:0,q=cmPal(d,l,cmSegno(c[8]||0));CM.v1=true;if(l)cmTasti(d.id,{'+':b(6)||q,Y:b(2),Z:b(3),A:b(4),B:b(5)});else cmTasti(d.id,{'-':b(6)||q});}
     else if(u[0]===255&&u[1]===5)log('🎮 Comandini: hanno smesso di mandare i tasti (blocco di Zwift)');
   }catch(x){}}
@@ -1931,10 +1936,10 @@ async function connectCm(pre){const auto=!!(pre&&pre.gatt);if(!navigator.bluetoo
       while(!CM.dev&&!CM.man&&CM.rc<5){CM.rc++;await new Promise(r=>setTimeout(r,1500*CM.rc));if(CM.dev||CM.man)return;try{await connectCm(d);if(CM.dev)return;}catch(e){}}
       if(!CM.dev)SM.auto('cm');});}
   }catch(e){if(e.name!=='NotFoundError')log('🎮 Comandini: '+e.message);if(auto)throw e;}}
-// secondo Zwift Play (solo versione 1.x)
+// secondo comandino (Zwift Play 1.x e Zwift Click)
 function cmAltro(d){if(d.__cma)return;d.__cma=1;d.addEventListener('gattserverdisconnected',async()=>{if(CM.alt!==d)return;CM.alt=null;CM.giu={};log('🎮 Secondo comandino: collegamento perso, riprovo…');
   for(let i=1;i<=5&&!CM.alt&&!CM.man;i++){await new Promise(r=>setTimeout(r,1500*i));if(CM.alt||CM.man)return;if(!CM.dev)continue;try{await connectCm(d);if(CM.alt)return;}catch(e){}}if(!CM.alt&&!CM.man)SM.auto('cm2');});}
-const cmManca=()=>!!CM.dev&&CM.v1&&!CM.alt&&cmPlay(CM.dev);
+const cmManca=()=>!!CM.dev&&!CM.alt&&(cmClick(CM.dev)?leggi('rulli.clickSx')!==CM.dev.id:CM.v1&&cmPlay(CM.dev));
 window.cicloMarce=()=>({attive:MRC.on,marcia:MRC.n,k:+mrcK().toFixed(3),base:+rlGradeBase().toFixed(2),mandata:RL.sent,limite:MRC.lim,ruota:+(MRC.v*3.6).toFixed(1),comandini:CM.dev&&CM.dev.name,secondo:CM.alt&&CM.alt.name});
 // 24/12/2026, aria sul rullo: alcuni rulli non usano il coefficiente d'aria che mandiamo e in piano restano troppo leggeri.
 // Confronto la forza vera ai pedali (watt / velocità della ruota) con quella giusta a quella velocità; la parte d'aria che manca (K, mai più
@@ -2146,7 +2151,7 @@ function sensUi(){const set=(id,dev,live,nm)=>{const [lb,k]=SNLBL[id],bp=dev?BAT
   $('hrBtn').textContent=hrDev?'♥ Scollega fascia cardio'+(hrDev.name?' «'+hrDev.name+'»':'')+(BAT.hr!=null?' · '+BAT.hr+'%':''):'♥ Collega fascia cardio';$('hrBtn').setAttribute('aria-pressed',!!hrDev);
   set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev,fresh(PM),'Misuratore di potenza');
   $('snCs').hidden=!CS.dev&&!SM.has('cs');set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
-  set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');set('snCm',CM.dev,!!CM.dev,'Comandini');if(cmManca()){const c=$('snCm');c.innerHTML='🎮 Collega l’altro';c.title='I Zwift Play si collegano tutti e due: clic, poi scegli l’altro';}$('cmBtn').textContent=CM.dev?'🎮 Scollega comandini «'+(CM.dev.name||'')+'»'+(BAT.cm!=null?' · '+BAT.cm+'%':''):'🎮 Collega comandini Zwift';$('cmBtn').setAttribute('aria-pressed',!!CM.dev);mrcUi();}
+  set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');set('snCm',CM.dev,!!CM.dev,'Comandini');if(cmManca()){const c=$('snCm');c.innerHTML='🎮 Collega l’altro';c.title='Si collegano tutti e due: clic, poi scegli l’altro';}$('cmBtn').textContent=CM.dev?'🎮 Scollega comandini «'+(CM.dev.name||'')+'»'+(BAT.cm!=null?' · '+BAT.cm+'%':''):'🎮 Collega comandini Zwift';$('cmBtn').setAttribute('aria-pressed',!!CM.dev);mrcUi();}
 setInterval(sensUi,1000);
 function gFit(){const g=$('gline');if(!g)return;const el=[$('gv'),$('alt'),...g.querySelectorAll('small')];el.forEach(e=>e.style.fontSize='');
   const need=g.scrollWidth,have=g.clientWidth;if(need>have+1){const k=Math.max(0.55,have/need);el.forEach(e=>{e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*k)+'px';});}}
@@ -2647,7 +2652,7 @@ const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1
 // 26/12/2026: stato della pedalata per la diretta col coach e le statistiche d'uso (cicloapp-diretta.js), sola lettura
 const nomeS=d=>d?d.name||'senza nome':'';
 window.cicloLive=()=>({nome:NOME,LEN,at,dist,time,rideDist,v:v*3.6,w:watt,wmed:time>0?wsum/time:0,h:hrNow,hmed:hrT>0?hrSum/hrT:0,c:noCad()?null:cadNow(),gr:gradeAt(dist),ftp:FTP,tgt:RL.mode==='erg'?(wkOn()?(wkTgt()||{}).w:RL.target):0,
-  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
+  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev||CM.alt),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
 window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
@@ -2656,7 +2661,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-27-1730"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-27-1930"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>

@@ -153,11 +153,12 @@ const TEMI={
  marce:{t:'Marce con i comandini',p:[
   ['Servono i comandini <b>Zwift Click</b>, i <b>Zwift Play</b> (in prova) o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Sulla bici metti un rapporto comodo. Poi <b>lascia lì la catena</b>.'],
-  ['Premi un tasto del comandino: si sveglia.'],
+  ['Premi un tasto su <b>tutti e due</b> i comandini: si svegliano.'],
   ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
-  ['Si apre una finestrella: clicca <b>un solo</b> Zwift Click e premi <b>Abbina</b>. Funzionano tutti e due.'],
+  ['Si apre una finestrella: clicca un Zwift Click, <b>non importa quale</b>, e premi <b>Abbina</b>.'],
+  ['Compare <b>Collega l’altro</b>? Premi lì e scegli l’altro. Così funzionano tutti e due.','#snCm'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
-  n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti','play','ride']},
+  n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['tasti','play','ride']},
  segn:{t:'📍 A cosa serve «Segnala»',p:[
   ['Serve a dire a Max <b>cosa manca o cosa è sbagliato</b> lungo la strada: un monumento, un ponte, un canale, la strada storta.'],
   ['Mentre pedali premi il pulsante giallo <b>Segnala</b>. <b>Il punto è già salvato</b>, non serve fermarsi.','#segB'],
