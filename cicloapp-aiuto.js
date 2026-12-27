@@ -157,6 +157,12 @@ const TEMI={
   ['Si apre una finestrella: clicca <b>un solo</b> Zwift Click e premi <b>Abbina</b>. Funzionano tutti e due.'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
   n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti','play','ride']},
+ segn:{t:'Segnala cosa manca',p:[
+  ['Pedali e nel 3D manca un monumento, un ponte, un canale?'],
+  ['Premi <b>Segnala</b>. Il punto è già salvato.','#segB'],
+  ['Scegli cosa manca. Se non scegli, va bene lo stesso.'],
+  ['A fine giro puoi scrivere il nome del monumento.']],
+  n:'Lo vede solo Max. Quando può, lo aggiunge.'},
  play:{t:'Marce con i Zwift Play',p:[
   ['Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Premi il tasto con la <b>Z di Zwift</b> su <b>tutti e due</b>: si accendono.'],
