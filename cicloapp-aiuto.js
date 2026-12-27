@@ -150,13 +150,21 @@ const TEMI={
   ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]']],
   n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.'},
  marce:{t:'Marce con i comandini',p:[
-  ['Servono i comandini <b>Zwift Click</b> o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],
+  ['Servono i comandini <b>Zwift Click</b>, i <b>Zwift Play</b> (in prova) o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Sulla bici metti un rapporto comodo. Poi <b>lascia lì la catena</b>.'],
   ['Premi un tasto del comandino: si sveglia.'],
   ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
   ['Si apre una finestrella: clicca <b>un solo</b> Zwift Click e premi <b>Abbina</b>. Funzionano tutti e due.'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
-  n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti','ride']},
+  n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti','play','ride']},
+ play:{t:'Marce con i Zwift Play',p:[
+  ['Chiudi Zwift e Rouvy, anche sul telefono.'],
+  ['Premi il tasto con la <b>Z di Zwift</b> su <b>tutti e due</b>: si accendono.'],
+  ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
+  ['Clicca <b>Zwift Play</b> e premi <b>Abbina</b>.'],
+  ['C’è scritto <b>Collega l’altro</b>? Premi lì e scegli l’altro Zwift Play.','#snCm'],
+  ['Pulsante di lato o leva: a <b>destra</b> marcia più dura, a <b>sinistra</b> più leggera.']],
+  n:'È una novità in prova: se qualcosa non va, dillo a Max.',v:['tasti']},
  ride:{t:'Marce con la bici Zwift Ride',p:[
   ['Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Premi un tasto su <b>tutte e due</b> le leve: si svegliano.'],
