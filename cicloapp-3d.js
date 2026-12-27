@@ -1596,7 +1596,12 @@ let gJob = null;
       const qL = side(L, 1, aw, false), qR = side(R, -1, -aw, true);
       const ins = c.kind ? -0.06 : 0.5; if (c.kind) [qL, qR].forEach(q => q.forEach(p => { p[0] += nx * 0.05; p[1] += nz * 0.05; })); pts.push([qL[0][0] - nx * ins, qL[0][1] - nz * ins]); pts.push(...qL); pts.push(...qR); pts.push([qR[qR.length - 1][0] - nx * ins, qR[qR.length - 1][1] - nz * ins]);
       const v2 = pts.map(p => new T.Vector2(p[0], p[1])); let tri; try { tri = T.ShapeUtils.triangulateShape(v2, []); } catch (e) { why.saltati++; continue; }
-      const yIn = RY[i] + 0.035, kk = c.kind ? 1 : 0, Y = (p, k) => (k === 0 || k === pts.length - 1) ? yIn : srY(p[0], p[1]) + 0.03;
+      // 27/12/2026: ogni punto alla quota della strada che ha accanto, non a quella del centro dell'incrocio (in un tornante ripido a 10 m di distanza c'è più di un metro: usciva un cuneo grigio).
+      // Se il raccordo passa lo stesso sopra l'asfalto del giro (curva stretta, o la stessa strada disegnata due volte) non si fa: resta la strada normale.
+      const kk = c.kind ? 1 : 0, vicY = (x, z) => { let b = 1e9, y = null, q = 0; for (let k = Math.max(0, i - 9); k <= Math.min(RX.length - 1, i + 9); k++) { const e = (RX[k] - x) ** 2 + (RZ[k] - z) ** 2; if (e < b) { b = e; y = RY[k]; q = k; } } return { d: Math.sqrt(b), y, w: hwOf(q) }; };
+      const YP = pts.map((p, k) => { const v = vicY(p[0], p[1]); return k === 0 || k === pts.length - 1 || v.d < v.w + 0.6 ? v.y + 0.035 : srY(p[0], p[1]) + 0.03; }), Y = (p, k) => YP[k];
+      const sopra = (x, y, z) => { const q = nearRoad(x, z, 6.6); return q && !BR[q.k] && q.r < q.w - 0.75 && y - q.y > 0.16; };
+      if (tri.some(([a, b, d]) => { for (let u = 0; u <= 6; u++) for (let v = 0; v <= 6 - u; v++) { const f = u / 6, g = v / 6, h = 1 - f - g; if (sopra(pts[a][0] * f + pts[b][0] * g + pts[d][0] * h, YP[a] * f + YP[b] * g + YP[d] * h, pts[a][1] * f + pts[b][1] * g + pts[d][1] * h)) return true; } return false; })) { why.saltati++; why.curva = (why.curva || 0) + 1; continue; }
       tri.forEach(t => t.forEach(k => { const p = pts[k]; P[kk].push(p[0], Y(p, k), p[1]); })); why.incroci++;
       if (c.kind === 0 && hw >= 2.4 && !ST[c.i]) { const bE = Math.max(L.b, R.b) + 0.7; for (let u = -hw + 0.4; u <= hw - 0.4; u += 0.8) { const x = c.jx + sx * bE + px * u, z = c.jz + sz * bE + pz * u; dash.push([x, srY(x, z) + 0.06, z, Math.atan2(sx, sz)]); }
         const rx = sz, rz = -sx, sp = [c.jx + sx * (bE + 1.2) + rx * (hw + 0.7), c.jz + sz * (bE + 1.2) + rz * (hw + 0.7)];

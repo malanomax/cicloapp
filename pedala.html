@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-26-1800-ipad';
+var CICLOAPP_BUILD='2026-12-27-1140-tornanti';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -501,7 +501,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-26-1530"></script>
+<script src="cicloapp-3d.js?v=2026-12-27-1140"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-24-0930-avatar13-poteri"></script>
@@ -802,7 +802,7 @@ async function searchLong(){
     else{try{await startGoogle(key,[[0,LEN]],false,{step:15,cap:900,par:6});}catch(e){log('Google: '+e.message);}
       if(my!==longRun)return;gFill();
       // 19/12/2026: solo Google, percorso lungo: oltre i primi ~13 km i panorami si cercano man mano (4 km davanti), anche dopo uno spostamento sull'altimetria
-      if(mode==='google'){gDone=new Uint8Array(Math.ceil(LEN/100)+1);const fin=gList.length?gList[gList.length-1].s:0;for(let b=0;b*100+100<fin;b++)gDone[b]=1;stima=true;}}
+      if(mode==='google'){gDone=new Uint8Array(Math.ceil(LEN/100)+1);const fin=gList.length?gList[gList.length-1].s:0;gRip={};for(let b=0;b*100+100<fin;b++)gDone[b]=1;gRiprova();stima=true;}}
   }else if(!key&&gaps.length)log('Metti una chiave Google per riempire i buchi con Street View');
   if(!photos.length&&mode!=='google')source='Mappa';
   await covSummary();if(stima)gStima(my).catch(e=>log('Copertura: '+e.message));
@@ -861,13 +861,17 @@ window.cicloNeri=()=>leggiJ('cicloapp.neri',[]);
 function neriSalva(){try{const a=window.cicloNeri().filter(x=>x.data!==NERI.data);a.push(Object.assign({km:Math.round(rideDist/100)/10},NERI));localStorage.setItem('cicloapp.neri',JSON.stringify(a.slice(-20)));}catch(e){}}
 function gPix(ix){if(!gPX||!gDivs[ix])return null;let c=null;gDivs[ix].querySelectorAll('canvas').forEach(x=>{if(!c||x.width>c.width)c=x;});if(!c||c.width<200)return null;
   try{gPX.clearRect(0,0,32,16);gPX.drawImage(c,0,0,32,16);const d=gPX.getImageData(0,0,32,16).data;let dark=0,n=0;for(let k=0;k<d.length;k+=4){if(d[k+3]>200){n++;if(d[k]+d[k+1]+d[k+2]<36)dark++;}}return n<100?null:dark/n;}catch(e){return null;}}
-function gOK(ix){if(!gReady[ix])return false;if(gVer[ix])return true;if(performance.now()-gSetT[ix]>2500){gVer[ix]=true;NERI.paracadute++;return true;}return false;}
+// 27/12/2026: GT = secondi veri che questo PC impiega per avere pronta una foto (media mobile). Serve a gNext per saltare le foto in mezzo quando non ci sta dietro
+let GT=1;function gTempo(ix){const t=(performance.now()-gSetT[ix])/1000;if(t<0.2)return;GT+=(Math.min(5,t)-GT)*0.35;NERI.fotoS=+GT.toFixed(2);if(t>(NERI.fotoMax||0))NERI.fotoMax=+t.toFixed(1);}
+function gOK(ix){if(!gReady[ix])return false;if(gVer[ix])return true;if(performance.now()-gSetT[ix]>2500){gVer[ix]=true;NERI.paracadute++;gTempo(ix);return true;}return false;}
 // 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
 function gSet(ix,id){gReady[ix]=false;gVer[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
 // panorama Google «fermo»: la bici è andata oltre di 30 m (o ~2,5 s di strada) e il prossimo non arriva → si mostra la mappa/3D
 function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>(v>11?Math.max(30,v*2.5):Math.max(80,v*6))&&!(gBk>gIdx&&gOK(1-gFront));} // 18/12 sera: stretto solo sopra ~40 km/h (discese), in pianura/salita si aspetta di più
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
 let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
+// 27/12/2026: ricerche senza risposta (rete o Google): i metri da ricontrollare e quante volte ho già riprovato ogni blocco da 100 m
+let gErrD=[],gRip={};const gScad=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(Object.assign(new Error('nessuna risposta'),{code:'SCADUTO'})),ms))]);
 var covSrc=null,gEst=null;
 // Stima della copertura Google nei buchi: un controllo ogni 500 m (poche richieste), per il riepilogo prima di partire
 async function gSample(){gEst=new Uint8Array(LEN+1);const pts=[];
@@ -930,6 +934,8 @@ async function gStima(my){
 function gapIn(A,B){for(let d=Math.max(0,Math.floor(A));d<=Math.min(LEN,B);d+=5)if(gapW[d]>0.5)return true;return false;}
 // Percorsi lunghi: cerco i panorami Google solo nei buchi dei prossimi 4 km, a blocchi di 100 m, e vado avanti mentre si pedala
 let gWaitMsg=false;
+function gRiprova(blocchi){if(!gDone||!gErrD.length)return;let n=0;for(const b of new Set(gErrD.map(d=>Math.floor(d/100))))if(gDone[b]&&(!blocchi||blocchi.includes(b))&&(gRip[b]=(gRip[b]||0)+1)<=8){gDone[b]=0;n++;}
+  gErrD=[];if(n){gT=performance.now()+3000;log('Google non ha risposto su '+n*100+' m: riprovo tra poco');}}
 async function gMore(force){
   if(!gDone||gBusy)return;const now=performance.now();if(!force&&now-gT<1000)return;gT=now;
   const b0=Math.max(0,Math.floor((dist-100)/100)),b1=Math.min(gDone.length-1,Math.floor((dist+4000)/100)),take=[];
@@ -940,7 +946,7 @@ async function gMore(force){
   try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of (mode==='google'?[[0,LEN]]:gaps)){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
     // 19/12/2026 sera: dopo uno spostamento sull'altimetria (bici ferma, nessun panorama qui) stesso avviso «Carico le foto · %» dell'apertura
     const wait=!running&&gOk&&!gOk[Math.max(0,Math.min(LEN,Math.round(dist)))],gp=wait?(pc=>{if(running||my!==longRun){if(gWaitMsg){fMsg().hidden=true;gWaitMsg=false;}return;}gWaitMsg=true;fMsg().hidden=false;fMsg().innerHTML=scBar(Math.min(99,pc),'Carico le foto');}):null;if(gp)gp(0);
-    const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];if(rng.length)await gQuery(rng,{step:15,par:6,near:true,prog:gp});
+    const n0=gList.length,fr0=gList[gIdx],bk0=gList[gBk];gErrD=[];if(rng.length)await gQuery(rng,{step:15,par:6,near:true,prog:gp});gRiprova(take);
     if(gWaitMsg){fMsg().hidden=true;gWaitMsg=false;}
     if(my!==longRun)return;
     if(gList.length>n0){gFill();if(!gPano)gShow(mode!=='google');
@@ -963,7 +969,7 @@ async function gQuery(ranges,o){
   if(o.cap&&dq.length>o.cap){dq.length=o.cap;log(`Google: per non esagerare con le richieste cerco i panorami fino a ${fmtD(dq[dq.length-1])}`);}
   gReq+=dq.length;
   const one=async d=>{const p=at(d);
-    try{const r=await sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR});const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;const ch=r.data.tiles&&r.data.tiles.centerHeading;gList.push({id,la:ll.lat(),lo:ll.lng(),ch:(typeof ch==='number'&&/google/i.test(r.data.copyright||'Google')?ch:null),s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){}};
+    try{const r=await gScad(sv.getPanorama({location:{lat:p.lat,lng:p.lon},radius:20,source:google.maps.StreetViewSource.OUTDOOR}),8000);const id=r.data.location.pano;if(!gList.some(g=>g.id===id)){const ll=r.data.location.latLng;const ch=r.data.tiles&&r.data.tiles.centerHeading;gList.push({id,la:ll.lat(),lo:ll.lng(),ch:(typeof ch==='number'&&/google/i.test(r.data.copyright||'Google')?ch:null),s:(o.par?nearestOnTrack(ll.lat(),ll.lng(),d-100,d+100):nearestOnTrack(ll.lat(),ll.lng())).d});}}catch(e){if(!e||e.code!=='ZERO_RESULTS'){gErrD.push(d);NERI.senzaRisposta=(NERI.senzaRisposta||0)+1;}}};
   for(let k=0;k<dq.length;k+=par){await Promise.all(dq.slice(k,k+par).map(one));if(o.prog)o.prog(Math.min(100,Math.round((k+par)/dq.length*100)));}
   gList.sort((a,b)=>a.s-b.s);
 }
@@ -1248,12 +1254,13 @@ function render(){gateSat();
     let i=lastLE(gList,dist);
     // 18/12/2026 (discese veloci): passo al panorama dietro solo quando è PRONTO (prima diventava nero mentre si caricava);
     // in velocità salto i panorami in mezzo: carico quello che sarà sotto le ruote tra ~1,2 secondi.
-    const gNext=()=>{let n=v>10?lastLE(gList,dist+v*1.2):gIdx+1;if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);}; // sotto i 36 km/h come prima (il successivo)
+    const gNext=()=>{let n=lastLE(gList,dist+v*Math.min(4,Math.max(v>10?1.2:0,GT*1.15))); // 27/12: prima sotto i 36 km/h caricava sempre la successiva e un PC lento restava indietro
+      if(n<=gIdx)n=gIdx+1;return Math.min(n,gList.length-1);};
     if(i<gIdx||(gList[i].s-gList[gIdx].s>250&&!(gBk>gIdx&&gBk<=i&&gList[i].s-gList[gBk].s<=250&&gOK(1-gFront)))){ // salto (Da capo o spostamento sull'altimetria): ricarico entrambi i pannelli
       gIdx=i;RIS.ok=false;RIS.nero=false;const bk=1-gFront;gReady[gFront]=false;gReady[bk]=false;gPovH=[null,null];
       gSet(gFront,gList[i].id);gDivs[gFront].style.opacity=1;gDivs[bk].style.opacity=0;
       gBk=Math.min(i+1,gList.length-1);if(gBk>i)gSet(bk,gList[gBk].id);
-    }else if(i>gIdx&&gBk>gIdx&&gOK(1-gFront)){ // scambio: il pannello dietro (già caricato) diventa quello davanti
+    }else if(i>gIdx&&gBk>gIdx&&(v>10||i>=gBk)&&gOK(1-gFront)){ // scambio: il pannello dietro (già caricato) diventa quello davanti
       gFront=1-gFront;gIdx=gBk;RIS.sw=performance.now();const back=1-gFront;
       gDivs[gFront].style.opacity=1;gDivs[back].style.opacity=0;
       gDivs[gFront].style.zIndex=1;gDivs[back].style.zIndex=2;
@@ -1270,7 +1277,7 @@ function render(){gateSat();
     if((++gSmpN%3)===0||performance.now()-RIS.sw<700){const t0=performance.now();const dfr=gPix(fi);if(dfr!==null)RIS.nero=dfr>0.2;
       if(dfr!==null&&dfr<0.03&&gw>0.5&&gVer[fi]!==false&&t0-RIS.t>500)risCopia(fi,1+p*k,k,gap); // ogni 3 fotogrammi: guardo il pannello dietro finché non è verificato, e conto i neri davanti (nascosto)
       if(b&&gReady[bi]&&!gVer[bi]){const dk=gPix(bi);if(dk===null)NERI.senzaLettura++;
-        if(dk!==null&&dk<0.03&&t0-gSetT[bi]>300){gVer[bi]=true;NERI.verificati++;}
+        if(dk!==null&&dk<0.03&&t0-gSetT[bi]>300){gVer[bi]=true;NERI.verificati++;gTempo(bi);}
         else if(t0-gNudge[bi]>150){gNudge[bi]=t0;try{gPano[bi].setPov({heading:head+(Math.random()<0.5?0.15:-0.15),pitch:gPovP[bi]||0});}catch(e){}gPovH[bi]=null;}} // lo faccio ridisegnare per guardarlo
       if(running&&gw>0.5&&!RIS.on&&t0-gNeroT>400){const df=dfr;const cop=RIS.ok&&t0-RIS.t<8000;if(df!==null&&df>0.2&&cop){NERI.coperti++;gNeroT=t0;}if(df!==null&&df>0.2&&!cop){NERI.neri++;gNeroT=t0;neriSalva();}}
       if(running&&gSmpN%300===0)neriSalva();}
