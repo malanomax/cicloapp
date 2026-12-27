@@ -104,7 +104,7 @@ const TEMI={
   ['Pedala. <b>Parte da solo:</b> 3, 2, 1, VIA!'],
   ['Ti fermi? Va in pausa. Pedali? Riparte.'],
   ['Per finire premi <b>Termina</b>.','#endBtn']],
-  n:'Troppo dura? Accendi <b>Boost</b>: le salite diventano più facili.',v:['comandi']},
+  n:'Troppo dura? Accendi <b>Boost</b>: le salite diventano più facili.',v:['comandi','segn']},
  rulloMano:{t:'Rullo collegato ✔',p:[
   ['Premi <b>Pedala</b>.','#play'],
   ['Per fermarti premi <b>Pausa</b>.','#play'],
@@ -121,7 +121,8 @@ const TEMI={
   ['<b>Boost</b>: salite più facili.','#bstBtn'],
   ['<b>E-bike</b>: ti aiuta un motore.','#ebBtn'],
   ['<b>ERG</b>: il rullo tiene i watt da solo.','#ergBtn'],
-  ['<b>Pausa</b>: smetti di pedalare e si ferma.']],v:['marce']},
+  ['<b>Segnala</b>: dici a Max cosa manca sulla strada.','#segB'],
+  ['<b>Pausa</b>: smetti di pedalare e si ferma.']],v:['segn','salto','marce']},
  erg:{t:'Allenamento in ERG',p:[
   ['Tu pedala. Ai watt ci pensa il rullo.'],
   ['Troppo duro? Premi <b>−</b>.','#wm'],
@@ -157,12 +158,31 @@ const TEMI={
   ['Si apre una finestrella: clicca <b>un solo</b> Zwift Click e premi <b>Abbina</b>. Funzionano tutti e due.'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
   n:'Il numero della marcia è accanto alla mappa piccola. Diventa giallo? Il rullo è già al suo limite.',v:['tasti','play','ride']},
- segn:{t:'Segnala cosa manca',p:[
-  ['Pedali e nel 3D manca un monumento, un ponte, un canale?'],
-  ['Premi <b>Segnala</b>. Il punto è già salvato.','#segB'],
-  ['Scegli cosa manca. Se non scegli, va bene lo stesso.'],
-  ['A fine giro puoi scrivere il nome del monumento.']],
-  n:'Lo vede solo Max. Quando può, lo aggiunge.'},
+ segn:{t:'📍 A cosa serve «Segnala»',p:[
+  ['Serve a dire a Max <b>cosa manca o cosa è sbagliato</b> lungo la strada: un monumento, un ponte, un canale, la strada storta.'],
+  ['Mentre pedali premi il pulsante giallo <b>Segnala</b>. <b>Il punto è già salvato</b>, non serve fermarsi.','#segB'],
+  ['Scegli cosa manca. Se non scegli, il riquadro si chiude da solo e va bene lo stesso.'],
+  ['Hai sbagliato? Premi <b>Annulla</b>.'],
+  ['A fine giro puoi scrivere come si chiama.']],
+  n:'Lo vede solo Max. Quando può, lo aggiunge per tutti.'},
+ salto:{t:'Saltare avanti o indietro',p:[
+  ['Premi <b>Pausa</b>.','#play'],
+  ['Trascina sul <b>disegno delle salite</b>, in basso, fino al punto che vuoi.','#elevBox'],
+  ['Riparti a pedalare da lì.']],
+  n:'I chilometri saltati non contano.'},
+ cade:{t:'La pedalata si è interrotta',p:[
+  ['Niente paura: l’app la mette al sicuro da sola <b>ogni 10 secondi</b>.'],
+  ['Riapri RULLIN sullo <b>stesso computer</b>, con lo <b>stesso browser</b>.'],
+  ['Compare «La tua ultima pedalata non è salvata». Premi <b>Riprendila</b>.','#recSi'],
+  ['Ricollega il rullo e continua. Hai finito? Premi <b>Termina</b> e poi <b>Salva su Strava</b>.','#endBtn'],
+  ['Non compare? Apri lo stesso percorso di prima.']],
+  n:'Resta per 7 giorni, solo su quel computer. Non premere «Buttala»: quella non torna più.'},
+ dire:{t:'Cosa vede Max',p:[
+  ['Mentre pedali Max vede <b>dove sei, watt, battiti e velocità</b>. Può scriverti: il messaggio appare grande sullo schermo.'],
+  ['A fine giro watt e battiti si cancellano.'],
+  ['Resta <b>chi ha pedalato</b>, su quale percorso, minuti, km e <b>cosa non ha funzionato</b>. Così Max può aiutarti.'],
+  ['Non vuoi? Durante la pedalata apri <b>Menu</b>, poi <b>Altro</b>, e metti <b>Condividi col mio coach: no</b>.','#dirBtn']],
+  n:'Con «no» Max conta solo minuti, km, funzioni e problemi, senza il tuo nome.'},
  play:{t:'Marce con i Zwift Play',p:[
   ['Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Premi il tasto con la <b>Z di Zwift</b> su <b>tutti e due</b>: si accendono.'],
@@ -195,18 +215,19 @@ const TEMI={
   ['Vuoi silenzio? Scegli <b>Muto</b>.']]},
  alt:{t:'Altre cose',p:[
   ['<b>Frenata in curva</b>: rallenta da sola nelle curve.','#frBtn'],
-  ['<b>Partenza automatica</b>: parte quando pedali.','#autoBtn']]},
+  ['<b>Partenza automatica</b>: parte quando pedali.','#autoBtn'],
+  ['<b>Condividi col mio coach</b>: Max ti vede mentre pedali.','#dirBtn']],v:['dire']},
  fine:{t:'Salvare la pedalata',p:[
   ['Premi <b>Salva su Strava</b>.','#toStrava'],
   ['Aspetta che dica che è fatto.']],
-  n:'Non avevi finito? Premi <b>Riprendi</b>.'},
+  n:'Non avevi finito? Premi <b>Riprendi</b>.',v:['cade']},
  problemi:{t:'Il rullo non si collega',p:[
   ['Chiudi Zwift e Rouvy. <b>Anche sul telefono.</b>'],
   ['Stacca la spina del rullo. Aspetta 10 secondi. Riattaccala.'],
   ['Fai due pedalate.'],
   ['Guarda se il Bluetooth del computer è acceso.'],
   ['Chiudi Chrome, riaprilo e riprova.']],
-  n:'<b>Hai un Mac?</b> Apri Impostazioni di Sistema, Privacy e sicurezza, Bluetooth: Google Chrome deve essere acceso.'},
+  n:'<b>Hai un Mac?</b> Apri Impostazioni di Sistema, Privacy e sicurezza, Bluetooth: Google Chrome deve essere acceso.',v:['cade']},
  auto:{t:'Il rullo si collega da solo',p:[
   ['Si fa <b>una volta sola</b>. Dopo, il rullo si collega da solo.'],
   ['Copia questo indirizzo.',0,'chrome://flags/#enable-web-bluetooth-new-permissions-backend'],
@@ -217,12 +238,14 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','erg','vis','d3','cic','voc','alt']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
+// REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console
+{const r=new Set(['inizio']);const va=k=>{if(!TEMI[k]||r.has(k)&&k!=='inizio')return;r.add(k);(TEMI[k].v||[]).forEach(va);};INDICE.forEach(x=>x[1].forEach(va));['rullo','rulloMano','verifica'].forEach(va);const no=Object.keys(TEMI).filter(k=>!r.has(k));if(no.length)console.warn('Aiuto: voci non raggiungibili',no.join(', '));}
 // quale schermata è aperta
 function dove(){
- if(PED){if(vis(q('#fin')))return 'fine';const d=q('#drawer');
+ if(PED){if(vis(q('#segP')))return 'segn';if(vis(q('#fin')))return 'fine';const d=q('#drawer');
   if(d&&!d.hidden){const k=d.dataset.tab||'sen';if(k==='sen'){const a=q('#rlBox details.adv');return a&&a.open?'tara':'sen';}return TEMI[k]?k:'sen';}
   if(q('#ergBtn')&&q('#ergBtn').getAttribute('aria-pressed')==='true')return 'erg';
   // col rullo (o i pedali) collegato si parte pedalando: «Premi Pedala» si dice solo se la partenza automatica è spenta
