@@ -61,9 +61,9 @@
     if (!riga) riga = db.ref('stat').push(); var t = new Date(), z = function(n){ return String(n).padStart(2, '0'); };
     if (!stat.g) { stat.g = t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); stat.o = t.getHours(); }
     var ti = D.recW >= 30 ? 4 : D.time < 5 ? 1 : D.rideDist < 1000 ? 2 : 3, vi = Object.keys(viste).sort(function(a, b){ return viste[b] - viste[a]; })[0] || D.vista;
-    var o = { x: cod, g: stat.g, o: stat.o, ti: ti, mn: num(D.time / 60, 1), km: num(D.rideDist / 1000, 2), fo: String(D.fonte || 'demo').slice(0, 10), vi: vi, gg: S.gg, erg: S.erg, bo: S.bo, eb: S.eb, ma: S.ma, f3: S.f3, av: String(D.av || '').slice(0, 20), vo: D.voci ? 1 : 0, li: String(D.liv || '').slice(0, 10), er: num(D.errori), b: String(window.CICLOAPP_BUILD || '').slice(0, 60) };
+    var o = { x: cod, g: stat.g, o: stat.o, ti: ti, mn: num(D.time / 60, 1), km: num(D.rideDist / 1000, 2), fo: String(D.fonte || 'demo').slice(0, 10), vi: vi, gg: S.gg, erg: S.erg, bo: S.bo, eb: S.eb, ma: S.ma, f3: S.f3, av: String(D.av || '').slice(0, 20), vo: D.voci ? 1 : 0, li: String(D.liv || '').slice(0, 10), er: num(D.errori), bp: S.bp || 0, ek: num(D.ebKm, 1), ed: num(D.ebDa, 1), fs: num(D.fotoS, 1), fn: num(D.fotoNo), fr: num(D.fotoErr), b: String(window.CICLOAPP_BUILD || '').slice(0, 60) };
     var j = JSON.stringify(o); if (j === ultS) return; ultS = j; zitto(riga.set(o)); }
-  function conta(){ var D = dati(); if (!D) return; if (D.google) S.gg = 2; if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) S.bo = 1; if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
+  function conta(){ var D = dati(); if (!D) return; if (D.google) S.gg = 2; if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) { S.bo = 1; S.bp = num(D.boostP); } if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
     if (conta.v === '3d' && D.vista === 'sat' && D.corre) S.f3 = 1; conta.v = D.vista; }
 
   // ---------- pulsanti ----------

@@ -342,7 +342,7 @@
     idx.forEach(i => { w = hwOf(i); const [dx, dz] = dirAt(i), nx = -dz, nz = dx;
       [-1, 1].forEach(sd => { const ox = RX[i] + nx * sd * (w + 9), oz = RZ[i] + nz * sd * (w + 9), h = demH(LAT(oz), LON(ox));
         const drop = h != null && (h - LB(ox, oz) - e0) < RY[i] - 2.5;
-        if (drop && !onSide(RX[i] + nx * sd * (w + 0.5), RZ[i] + nz * sd * (w + 0.5), 0.5)) rails.push([i, sd]);
+        if (drop && !mcFilo(i, sd) && !onSide(RX[i] + nx * sd * (w + 0.5), RZ[i] + nz * sd * (w + 0.5), 0.5)) rails.push([i, sd]);
         else if (Math.round(RD[i]) % 50 < 3 && offRoad(RX[i] + nx * sd * (w + 0.7), RZ[i] + nz * sd * (w + 0.7), 0.4) && !JX.rings.some(r => Math.hypot(RX[i] + nx * sd * (w + 0.7) - r.cx, RZ[i] + nz * sd * (w + 0.7) - r.cz) < r.R + 3.5)) posts.push([RX[i] + nx * sd * (w + 0.7), RY[i], RZ[i] + nz * sd * (w + 0.7), i, sd]); }); });
     const m = new T.Matrix4(), q = new T.Quaternion();
     if (posts.length) { const pw = new T.InstancedMesh(new T.BoxGeometry(0.11, 1.0, 0.11), new T.MeshLambertMaterial({ color: 0xf2f2ee }), posts.length), pb = new T.InstancedMesh(new T.BoxGeometry(0.115, 0.22, 0.115), new T.MeshLambertMaterial({ color: 0x1a1a1a }), posts.length);
@@ -1226,7 +1226,7 @@ let gJob = null;
     idx.forEach(i => { w = hwOf(i); const [dx, dz] = dirAt(i), nx = -dz, nz = dx, zn = vitaZone(i);
       if (zn && i === zn.k) arcs.push({ i, t: zn.t });
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)], face = Math.atan2(-nx * sd, -nz * sd);
-        const town = townSide(i, sd), free = (x, z, m) => offRoad(x, z, m) && !onSide(x, z, m) && nearBuilding(x, z, 4) > 0.6;
+        const town = townSide(i, sd), free = (x, z, m) => !mcVarco(x, z) && offRoad(x, z, m) && !onSide(x, z, m) && nearBuilding(x, z, 4) > 0.6;
         if (zn) { // tifo: transenna e due-tre file di persone
           if (i % 1 === 0) { const p = P(w + 0.55, 0); if (free(p[0], p[1], 0.4)) bars.push([p[0], town ? vY(p[0], p[1], RY[i]) + 0.19 : stripY(i, w + 0.55, p[0], p[1]), p[1], Math.atan2(-dz, dx)]); }
           for (let r = 0; r < 3; r++) for (let u = 0; u < 3; u++) { if (hsh(i * 7.1 + sd * 3 + r * 11 + u * 5) < 0.18) continue; const off = w + 1.05 + r * 0.62 + hsh(i + r + u) * 0.2, p = P(off, u * 1.0 - 1 + hsh(i * 3 + u) * 0.4);
@@ -1265,11 +1265,44 @@ let gJob = null;
     { nome: 'Mole Antonelliana', lat: 45.06903, lon: 7.69326, q: 240, r: 45, fn: () => buildMole() },
     { nome: 'Sacra di San Michele', lat: 45.09770, lon: 7.34315, q: 955, r: 70, fn: () => buildSacra() }];
   function monInit() { MON.forEach(M => { M.x = X(M.lon); M.z = Z(M.lat); }); }
-  function monNear(x, z) { for (const M of MON) if (M.x != null && Math.hypot(x - M.x, z - M.z) < M.r) return true; return false; }
+  function monNear(x, z) { for (const M of MON) if (M.x != null && Math.hypot(x - M.x, z - M.z) < M.r) return true; for (const m of MC.L) if (Math.hypot(x - m.x, z - m.z) < m.r) return true; return false; }
   // 23/12/2026: niente alberi attorno a Superga (la coprivano dalla strada) e inquadratura che si allarga quando il monumento e' davanti e vicino
-  function monLib(x, z) { for (const M of MON) if (M.lib && M.x != null && Math.hypot(x - M.x, z - M.z) < M.lib) return true; return false; }
+  function monLib(x, z) { for (const M of MON) if (M.lib && M.x != null && Math.hypot(x - M.x, z - M.z) < M.lib) return true; for (const m of MC.L) if (Math.hypot(x - m.x, z - m.z) < (m.lib || m.r + 5)) return true; return false; }
+  // ---------- monumenti, chiese e omaggi delle Grandi salite (27/12/2026): modelli in cicloapp-monumenti.js, un solo pezzo ciascuno.
+  // Qui: quali servono al giro, quando costruirli (uno alla volta, solo da vicino), quota, lato della strada, compagni di strada. Se il file non arriva il 3D va avanti senza.
+  const MC = { L: [], V: [], C: [], t: 0, ms: 0, n: 0 }; C3.monumenti = MC;
+  async function mcInit() { try {
+      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2026-12-27'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
+      const K = window.MonumentiCime; if (!K) return; K.avvia(T); const N = RX.length, vic = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i++) { const q = (RX[i] - x) ** 2 + (RZ[i] - z) ** 2; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
+      for (const o of K.LISTA) { let x = X(o.lo), z = Z(o.la); if (Math.abs(x - RX[0]) > 80000 || Math.abs(z - RZ[0]) > 80000) continue; const [d, i] = vic(x, z); if (d > Math.min(o.far * 0.6, 1800)) continue;
+        const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if (o.filo && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
+      for (const c of K.COMPAGNI) { const [d, i] = vic(X(c.lo), Z(c.la)), a = Math.max(0, i - Math.round(c.da / 3)); if (d > 60 || i - a < 100 || RY[i] - RY[a] < 25) continue; MC.C.push({ k: c.k, a, b: i, g: null, p: 0 }); }
+      if (MC.L.length) log('3D: monumenti del giro: ' + MC.L.map(m => m.n || m.o.t[0]).join(', ')); } catch (e) { log('3D: monumenti saltati (' + e.message + ')'); } }
+  // steli e croci: sempre fuori dalla strada, dalla parte giusta
+  function mcLato(m, piu) { const i = m.i, [dx, dz] = segDir(i), vx = X(m.lo) - RX[i], vz = Z(m.la) - RZ[i], al = Math.max(-25, Math.min(25, vx * dx + vz * dz)), la = -vx * dz + vz * dx, s = la < 0 ? -1 : 1, L = m.filo ? hwOf(i) + m.filo : Math.max(Math.min(14, Math.abs(la)), hwOf(i) + m.picc + 1.3) + piu; m.s = s; m.dx = dx; m.dz = dz; m.x = RX[i] + dx * al - dz * s * L; m.z = RZ[i] + dz * al + dx * s * L; }
+  // niente pubblico, transenne e fiori davanti ai monumenti: varco di una ventina di metri dalla loro parte
+  function mcFilo(i, sd) { return MC.L.some(m => m.filo && m.s === sd && i > m.i - 16 && i < m.i + 6); }   // niente guardrail davanti al cippo
+  function mcVarco(x, z) { for (const m of MC.L) { const vx = x - m.x, vz = z - m.z; if (!m.picc) { if (Math.hypot(vx, vz) < m.r + 1) return true; continue; } const a = vx * m.dx + vz * m.dz; if (a > -21 && a < 6 && Math.abs(-vx * m.dz + vz * m.dx) < 4 + m.picc) return true; } return false; }
+  function mcQuota(m) { const q = Math.min(10, m.r * 0.5), c = [[0, 0], [q, q], [-q, q], [q, -q], [-q, -q]].map(([a, b]) => terrainY(m.x + a, m.z + b)); return m.picc ? c[0] + (m.su || 0) : c.reduce((a, b) => a + b, 0) / 5; }
+  function mcGira(m) { const j = Math.max(0, m.i - 9), gx = RX[j] - m.x, gz = RZ[j] - m.z; if (m.filo) { const c = Math.cos(0.95), q = Math.sin(0.95); return Math.atan2(m.dz * m.s * c - m.dx * q, -m.dx * m.s * c - m.dz * q); }   // a filo strada, girato verso chi sale
+    if (m.a === undefined) return Math.atan2(gx, gz); const a = m.a * Math.PI / 180, v = m.verso || [gx, gz], s = Math.cos(a) * v[0] + Math.sin(a) * v[1] < 0 ? -1 : 1; return Math.atan2(Math.cos(a) * s, Math.sin(a) * s); }
+  function mcTick(dist) { const now = performance.now(), t0 = now; if (!MC.L.length && !MC.C.length) return;
+    if (now - MC.t > 400) { MC.t = now; let fatto = false; for (const m of MC.L) { const d = Math.hypot(m.x - C3.pos.x, m.z - C3.pos.z);
+        if (!m.grp && !fatto && d < m.far && (bias != null || d > 300)) { fatto = true; if (m.picc && !m.filo) for (let p = 0; p < 12 && onSide(m.x, m.z, m.picc); p += 2) mcLato(m, p); m.grp = window.MonumentiCime.crea(m); m.grp.rotation.y = mcGira(m); m.grp.position.set(m.x, m.y = mcQuota(m), m.z); sc.add(m.grp); MC.n++; }
+        if (m.grp) { m.grp.visible = d < m.far * 1.1; if (d < 2500 && m.fermo < 12) { const y = mcQuota(m); m.fermo = Math.abs(y - m.y) < 0.05 ? m.fermo + 1 : 0; m.y = y; m.grp.position.y = y; } } } }
+    for (const c of MC.C) mcCompagno(c, dist, now / 1000);
+    MC.ms = MC.ms * 0.95 + (performance.now() - t0) * 0.05; }
+  function mcCompagno(c, dist, t) { const k = dist / 3, su = k > c.a && k < c.b + 40; if (!su) { if (c.g) c.g.visible = false; c.p = 0; return; }
+    if (!c.g) { c.g = window.MonumentiCime.compagno(c.k); sc.add(c.g); } const g = c.g, dt = Math.min(0.1, t - (c.t || t)); c.t = t; const mancano = (c.b - k) * 3;
+    if (c.k === 'luce') { const via = mancano < 90, q = k <= c.a + 5 || via ? 0 : 1; c.p += (q - c.p) * Math.min(1, dt * (via ? 0.45 : 0.6)); g.visible = c.p > 0.02; if (!g.visible) return; c.v = via ? (c.v || 0) + dt * 5 : 0;
+      const d = Math.min(RD[RD.length - 1] - 0.5, dist + 11 + 2.5 * Math.sin(t * 0.13) + c.v), p = roadAt(d), i = Math.max(0, Math.min(RX.length - 2, Math.round(d / 3))), [dx, dz] = segDir(i), off = -(p.w * 0.32); g.position.set(p.x - dz * off, p.y + 0.05, p.z + dx * off); g.muovi(t); const pe = Math.atan2(roadAt(d + 1.5).y - roadAt(d - 1.5).y, 3); g.rotation.set(g.oscilla, Math.atan2(-dz, dx), pe, 'YZX'); g.mt.opacity = 0.72 * c.p; return; }
+    // pappagallo: 35 secondi accanto, 25 lontano; alla fine si posa sulla stele
+    const st = MC.L.find(m => m.posatoio && m.grp), cic = t % 60, vic = cic < 35, [dx, dz] = segDir(Math.max(0, Math.min(RX.length - 1, Math.round(k)))), p = roadAt(dist); let x, y, z, plana = false; if (c.s === undefined) c.s = t;
+    if (st && mancano < 45) { x = st.x; y = st.y + 2.62; z = st.z; } else { const av = vic ? 5 + 1.2 * Math.sin(t * 0.5) : 34, la = vic ? -1.7 + 0.5 * Math.sin(t * 0.8) : -16, al = vic ? 2.15 + 0.22 * Math.sin(t * 1.7) : 13; x = p.x + dx * av - dz * la; z = p.z + dz * av + dx * la; y = p.y + al; plana = !vic && Math.sin(t) > 0; }
+    if (!c.x || Math.hypot(c.x.x - x, c.x.z - z) > 90) c.x = { x: p.x + dx * 40 + dz * 20, y: p.y + 14, z: p.z + dz * 40 - dx * 20 }; const e = Math.min(1, dt * 1.6), ox = c.x.x, oz = c.x.z; c.x.x += (x - ox) * e; c.x.y += (y - c.x.y) * e; c.x.z += (z - oz) * e; const posa = st && mancano < 45 && Math.hypot(c.x.x - x, c.x.z - z) < 0.25;
+    g.visible = true; g.position.set(c.x.x, c.x.y, c.x.z); const vx = posa ? p.x - x : c.x.x - ox, vz = posa ? p.z - z : c.x.z - oz; if (Math.hypot(vx, vz) > 0.004) { const h = Math.atan2(-vx, -vz); let q = h - g.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); g.rotation.y += q * Math.min(1, dt * 4); } if (posa) g.ali.forEach(w => { w.rotation.z = w._s * -1.25; }); else g.muovi(t, plana); }
   let lgT = 0; C3.largo = 0;
-  function monLargo(bx, bz, fx, fz) { let w = 0; for (const M of MON) { if (!M.vista || M.x == null || !M.grp) continue; const dx = M.x - bx, dz = M.z - bz, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1);
+  function monLargo(bx, bz, fx, fz) { let w = 0; for (const M of MC.V.length ? MON.concat(MC.V) : MON) { if (!M.vista || M.x == null || !M.grp) continue; const dx = M.x - bx, dz = M.z - bz, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1);
       if (d < M.vista && c > 0.6) w = Math.max(w, Math.min(1, (M.vista - d) / 80) * Math.min(1, (c - 0.6) / 0.2)); }
     const t = performance.now(), dt = Math.min(0.1, (t - lgT) / 1000); lgT = t; C3.largo += (w - C3.largo) * Math.min(1, dt * 1.2); if (C3.largo < 0.002 && !w) C3.largo = 0; return C3.largo; }
   // terreno spianato sotto il monumento e il suo piazzale (rettangolo a..b, c..d attorno al centro, raccordo di m metri)
@@ -1501,6 +1534,9 @@ let gJob = null;
   // non si pedalano: asfalto (o sterrato) appoggiato sul terreno, sotto la strada del percorso agli incroci; marciapiedi e arredo si interrompono dove entrano
   const SRW = { motorway: 11, trunk: 10.5, primary: 9, secondary: 7.5, tertiary: 6.5, minor: 5.5, service: 3.5, track: 3, path: 1.6 };
   const SR = { byCh: new Map(), cell: new Map() };
+  // 27/12/2026: oltre l'arrivo (o prima della partenza) la strada della mappa si disegna fino a toccare la nostra: prima restava una striscia d'erba o di neve. Non nei giri che finiscono dove partono
+  function oltreGiro(x, z, k) { const n = RX.length - 1; if (n < 20 || Math.hypot(RX[n] - RX[0], RZ[n] - RZ[0]) < 60) return false; if (k >= n - 4) { const [dx, dz] = segDir(n); return (x - RX[n]) * dx + (z - RZ[n]) * dz > -0.6; }
+    if (k <= 4) { const [dx, dz] = segDir(0); return (x - RX[0]) * dx + (z - RZ[0]) * dz < 0.6; } return false; }
   function srAddTile__(vt, tx, ty, touched) { const TR = vt.layers.transportation; if (!TR) return; try { ovTile(TR, tx, ty); } catch (e) { log('3D strade sopra: ' + e.message); } const w = ROAD_W / 2; try { for (let i = 0; i < RX.length; i++) if (BR[i] && Math.floor(lon2tx(LON(RX[i]), VTZ)) === tx && Math.floor(lat2ty(LAT(RZ[i]), VTZ)) === ty) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 800); break; } hwTile(TR, tx, ty); } catch (e) { log('3D larghezza strada: ' + e.message); }
     for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties, hw0 = SRW[pr.class]; if (!hw0) continue; if (pr.brunnel === 'tunnel') continue;
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
@@ -1513,8 +1549,9 @@ let gJob = null;
         const ux = (bx - ax) / L, uz = (bz - az) / L, np = Math.ceil(L / 4);
         for (let q = 0; q < np; q++) { const t0 = q / np * L, t1 = (q + 1) / np * L, x0 = ax + ux * t0, z0 = az + uz * t0, x1 = ax + ux * t1, z1 = az + uz * t1, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
           if (!nearRoute(mx, mz, 300)) continue;
+          if (kind && MC.L.some(m => m.filo && Math.hypot(m.x - mx, m.z - mz) < 11)) continue;   // niente sentieri davanti al cippo
           if (kind === 2 && urbanAt(mx, mz)) continue;   // in paese i sentieri sono marciapiedi e piste: niente strisce di terra
-          const lim = kind ? w + 10 : w + hw + 1.5, nr = nearRoad(mx, mz, lim + 1.5); if (nr && nr.r < lim) { const i = segNearIdx(mx, mz, lim + 3); if (i >= 0) { const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) > 0.75) continue; } }   // è la strada del percorso: c'è già
+          const lim = kind ? w + 10 : w + hw + 1.5, nr = nearRoad(mx, mz, lim + 1.5); if (nr && nr.r < lim) { const i = segNearIdx(mx, mz, lim + 3); if (i >= 0) { const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) > 0.75 && !oltreGiro(mx, mz, i)) continue; } }   // è la strada del percorso: c'è già
           if (nr && nr.r < lim && kind !== 2) jxCand(mx, mz, ux, uz, hw, kind);   // 22/12: sbocco sul percorso
           const pc = [x0, z0, x1, z1, hw, kind], ck = Math.floor(mx / CH) + ',' + Math.floor(mz / CH); let l = SR.byCh.get(ck); if (!l) SR.byCh.set(ck, l = []); l.push(pc); if (touched) touched.add(ck);
           const ek = Math.floor(mx / 20) + ',' + Math.floor(mz / 20); let e = SR.cell.get(ek); if (!e) SR.cell.set(ek, e = []); e.push(pc); } } } }
@@ -1532,7 +1569,7 @@ let gJob = null;
   function srChunk(ch, add) { const l = (SR.byCh.get(ch.ci + ',' + ch.cj) || []).filter(p => !p[8]); if (!l.length) return; const P = [[], [], []], U = [[], [], []];
     // vicino alla strada del giro ogni pezzo si taglia a fettine e si tengono solo quelle fuori dall'asfalto: le sterrate si fermano al bordo, le strade laterali entrano di 40 cm (lì c'è il raccordo)
     const l2 = []; for (const p of l) { const [x0, z0, x1, z1, hw, kind] = p, nr = nearRoad((x0 + x1) / 2, (z0 + z1) / 2, 5.6 + hw + 4); if (!nr) { l2.push(p); continue; }
-      const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L * hw, pz = (x1 - x0) / L * hw, n = Math.max(2, Math.ceil(L / 0.5)), at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], via = (x, z, m) => { const q = nearRoad(x, z, 6.6); return q && !BR[q.k] && q.r < q.w + m; };
+      const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L * hw, pz = (x1 - x0) / L * hw, n = Math.max(2, Math.ceil(L / 0.5)), at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], via = (x, z, m) => { const q = nearRoad(x, z, 6.6); return q && !BR[q.k] && q.r < q.w + m && !oltreGiro(x, z, q.k); };
       const fuori = k => { const a = at(k / n), b = at((k + 1) / n), c = at((k + 0.5) / n); if (!kind) return !via(c[0], c[1], -0.4); return !via(c[0], c[1], 0.05) && ![a, b].some(q => via(q[0] + px, q[1] + pz, 0.05) || via(q[0] - px, q[1] - pz, 0.05)); };
       for (let k = 0; k < n; k++) { if (!fuori(k)) continue; let j = k; while (j + 1 < n && fuori(j + 1)) j++; const a = at(k / n), b = at((j + 1) / n); l2.push([a[0], a[1], b[0], b[1], hw, kind, kind > 0 || k > 0, kind > 0 || j + 1 < n]); k = j; } }
     for (const [x0, z0, x1, z1, hw, kind, t0, t1] of l2) { const L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz * hw, nz = ux * hw, ex = ux * 0.35, ez = uz * 0.35;
@@ -1961,7 +1998,7 @@ let gJob = null;
     if (LEG) { sun.castShadow = false; rd.setPixelRatio(LP.pr); } else figoFX();   // col Leggero le librerie degli effetti non si scaricano nemmeno
     const rs = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
     new ResizeObserver(rs).observe(cv); rs();
-    status('Costruisco il mondo 3D…');
+    status('Costruisco il mondo 3D…'); await mcInit();
     C3.ready = true; C3.pos = { x: RX[0], z: RZ[0] };
     plan(true);
     loadOcean().catch(e => log('3D: mare non caricato (' + e.message + ')')); loadOSM();
@@ -1998,7 +2035,7 @@ let gJob = null;
     if (!draw) return;
     sun.position.set(bx - 160, by + 140, bz + 90); if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; sun.target.position.set(bx, by, bz);
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
-    grassTick(dist); dvTick(dist); decoTick(); monTick(); figoRender();
+    grassTick(dist); dvTick(dist); decoTick(); monTick(); if (!C3.senzaMonumenti) try { mcTick(dist); } catch (e) { if (!MC.ko) { MC.ko = 1; log('3D: monumenti: ' + e.message); } } figoRender();
   };
   { const tk = C3.tick; C3.tick = function (d, h, dr) { const t0 = performance.now(); if (C3._lt && t0 - C3._lt > 50 && t0 - C3._lt < 2000) pf('scatto: tra due fotogrammi', t0 - C3._lt); C3._lt = t0;
       const r = tk.call(this, d, h, dr); pf('fotogramma 3D (calcolo + invio al disegno)', performance.now() - t0); return r; }; }

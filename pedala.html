@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-27-1140-tornanti';
+var CICLOAPP_BUILD='2026-12-27-1300-monumenti';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -501,7 +501,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-27-1140"></script>
+<script src="cicloapp-3d.js?v=2026-12-27-1320"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-24-0930-avatar13-poteri"></script>
@@ -862,7 +862,7 @@ function neriSalva(){try{const a=window.cicloNeri().filter(x=>x.data!==NERI.data
 function gPix(ix){if(!gPX||!gDivs[ix])return null;let c=null;gDivs[ix].querySelectorAll('canvas').forEach(x=>{if(!c||x.width>c.width)c=x;});if(!c||c.width<200)return null;
   try{gPX.clearRect(0,0,32,16);gPX.drawImage(c,0,0,32,16);const d=gPX.getImageData(0,0,32,16).data;let dark=0,n=0;for(let k=0;k<d.length;k+=4){if(d[k+3]>200){n++;if(d[k]+d[k+1]+d[k+2]<36)dark++;}}return n<100?null:dark/n;}catch(e){return null;}}
 // 27/12/2026: GT = secondi veri che questo PC impiega per avere pronta una foto (media mobile). Serve a gNext per saltare le foto in mezzo quando non ci sta dietro
-let GT=1;function gTempo(ix){const t=(performance.now()-gSetT[ix])/1000;if(t<0.2)return;GT+=(Math.min(5,t)-GT)*0.35;NERI.fotoS=+GT.toFixed(2);if(t>(NERI.fotoMax||0))NERI.fotoMax=+t.toFixed(1);}
+let GT=1;function gTempo(ix){if(!running)return;const t=(performance.now()-gSetT[ix])/1000;if(t<0.2)return;GT+=(Math.min(5,t)-GT)*0.35;NERI.fotoS=+GT.toFixed(2);if(t>(NERI.fotoMax||0))NERI.fotoMax=+t.toFixed(1);}
 function gOK(ix){if(!gReady[ix])return false;if(gVer[ix])return true;if(performance.now()-gSetT[ix]>2500){gVer[ix]=true;NERI.paracadute++;gTempo(ix);return true;}return false;}
 // 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
 function gSet(ix,id){gReady[ix]=false;gVer[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
@@ -979,7 +979,11 @@ let GP2=null;
 let GVIA=false;
 function gVia(perche){if(GVIA)return;GVIA=true;log('Foto Google aperte: '+perche);if(VISTA==='foto'&&gList.length&&!gPano&&mode!=='canvas')gShow(mode==='hybrid');gViaUi();}
 function gViaUi(){const b=$('gvBtn');if(b)b.hidden=GVIA||VISTA!=='foto'||!gList.length||!!gPano||!$('fin').hidden||!$('cd').hidden;const n=$('navTag'),t=b&&!GVIA&&VISTA==='foto'&&gList.length&&mode==='google'?'Mappa · collega il rullo e vedi le foto':'';if(n)if(t){if(n.textContent!==t)n.textContent=t;}else if(n.textContent.startsWith('Mappa · '))n.textContent=NAVT;}
-setInterval(()=>{if(!GVIA&&realLive())gVia('rullo o pedali collegati');gViaUi();},500);
+setInterval(()=>{if(!GVIA&&realLive())gVia('rullo o pedali collegati');gViaUi();gLenta();},500);
+// 27/12/2026: qui le foto ci sono ma non arrivano in tempo: lo dico, invece di «qui non ci sono foto»; conto i secondi per le statistiche
+const GLENT='Foto lente: le sto caricando';let gLenT=0,ebDa=null;
+function gLenta(){if(time<1)ebDa=null;else if(ebDa===null&&AS.ast>0)ebDa=rideDist/1000;const n=$('navTag'),si=running&&VISTA==='foto'&&mode==='google'&&!!gPano&&gPeso(dist)>0.5&&(gStale()||!gReady[gFront]);
+  if(si){if(!gLenT)gLenT=performance.now();NERI.senzaS=(NERI.senzaS||0)+0.5;if(n&&performance.now()-gLenT>1000&&n.textContent!==GLENT)n.textContent=GLENT;}else{gLenT=0;if(n&&n.textContent===GLENT)n.textContent=NAVT;}}
 function gShow(hybrid){
   if(hybrid){mode='hybrid';$('gsv').style.display='block';$('gsv').style.opacity=0;}
   else{mode='google';source='Google Street View';$('cv').style.display='none';$('gsv').style.display='block';fMsg().hidden=true;}
@@ -1795,7 +1799,7 @@ function holdTick(){const w=needWait(),now=performance.now();
   if(now-holdSince>250){$('buf').hidden=false;$('buf').innerHTML='<span class="spin"></span> Carico le immagini del percorso…'+waitTxt;}
   return true;}
 // ---------- Cuore: zone da Strava e fascia cardio Bluetooth ----------
-let hrNow=0,hrLast=0,hrSum=0,hrT=0;
+let hrNow=0,hrLast=0,hrSum=0,hrT=0,hrStd=-1e9,hrDa=0,hrAvv=0; // hrStd: ultimo battito vero dal servizio cardio normale (27/12/2026)
 // ---- CORE (20/12/2026): temperatura corporea; coreT in °C (null = non disponibile) ----
 let coreT=null,coreLast=0,coreDev=false;const CORE_SVC='00002100-5b1e-4347-b07c-97b514dae121',CORE_CH='00002101-5b1e-4347-b07c-97b514dae121';
 function coreParse(v){const f=v.getUint8(0),raw=v.getInt16(1,true);let o=3;if(f&1)o+=2;if(f&2)o+=2;if(f&4)o+=1;
@@ -1810,7 +1814,8 @@ const hrCol=['#9aa3a8','#3f8cff','#3ccf6b','#ff8a3d','#ff3b3b'];
 function hrInfoTxt(){if(!HRZ)return'Soglie FC: collegati a Strava dalla schermata iniziale';return'Soglie '+HRZ.z.slice(1).map((q,i)=>'Z'+(i+2)+' '+q.min).join(' · ')+' bpm ('+HRZ.src+')';}
 function hrUi(){coreUi();const live=hrNow>0&&performance.now()-hrLast<5000;if(!live&&hrNow){hrNow=0;}
   $('hrV').textContent=hrNow||0;$('hr').classList.toggle('live',live);
-  if(!live||!HRZ){$('hrZ').textContent=hrDev?'attendo…':'—';$('hrZ').style.color='';$('hrMark').style.display='none';return;}
+  if(!live||!HRZ){const soloT=hrDev&&coreDev&&coreT!=null&&performance.now()-coreLast<15000&&performance.now()-Math.max(hrDa,hrLast)>20000;if(soloT&&!hrAvv){hrAvv=1;log('CORE: arriva solo la temperatura, non il battito. Controlla che la fascia sia bagnata e indossata');}
+    $('hrZ').textContent=soloT?'solo temperatura':hrDev&&!live?'attendo…':'—';$('hrZ').style.color='';$('hrMark').style.display='none';return;}
   let zi=HRZ.z.findIndex(q=>hrNow<q.max);if(zi<0)zi=HRZ.z.length-1;const q=HRZ.z[zi],fr=Math.max(0,Math.min(1,(hrNow-q.min)/((Math.min(q.max,q.min+25)-q.min)||1)));
   $('hrZ').textContent='Z'+(zi+1);$('hrZ').style.color=hrCol[zi]||'#fff';$('hrMark').style.display='block';$('hrMark').style.left=((zi+fr)/HRZ.z.length*100)+'%';}
 let hrDev=null;
@@ -1830,14 +1835,14 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
     $('hrInfo').textContent='Collego '+(d.name||'la fascia')+'…';
     const srv=await d.gatt.connect();let hasHR=false;
     try{const ch=await (await srv.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
-      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);hrNow=f&1?v.getUint16(1,true):v.getUint8(1);hrLast=performance.now();});
+      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);const h=f&1?v.getUint16(1,true):v.getUint8(1),n=performance.now();if(h>0){hrStd=n;hrNow=h;hrLast=n;}else if(n-hrLast>5000)hrNow=0;});
       await ch.startNotifications();hasHR=true;}catch(e){}
     try{const cc=await (await srv.getPrimaryService(CORE_SVC)).getCharacteristic(CORE_CH);
       cc.addEventListener('characteristicvaluechanged',e=>{const r=coreParse(e.target.value);if(r.t!=null&&r.t>30&&r.t<45){coreT=r.t;coreLast=performance.now();}
-        if(!hasHR&&r.hr>0){hrNow=r.hr;hrLast=performance.now();}}); // battito della fascia abbinata al CORE, se non c'è il servizio standard
+        if(r.hr>0&&performance.now()-hrStd>5000){hrNow=r.hr;hrLast=performance.now();}}); // 27/12/2026: battito della fascia dentro il messaggio del CORE, anche quando il servizio normale c'è ma da 5 s non manda battiti
       await cc.startNotifications();coreDev=true;log('🌡 CORE collegato: temperatura corporea'+(hasHR?' e battito':' (battito dalla fascia abbinata al CORE)'));}catch(e){coreDev=false;}
     if(!hasHR&&!coreDev)throw new Error('questo sensore non manda il battito');
-    hrDev=d;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
+    hrDev=d;hrDa=performance.now();hrAvv=0;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
     if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;coreDev=false;coreT=null;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
       if(HRMAN){log('Fascia cardio scollegata');SM.forget('hr');return;}
       log('Fascia cardio: collegamento perso, riprovo…');while(!hrDev&&!HRMAN&&HRRC<5){HRRC++;await new Promise(r=>setTimeout(r,1500*HRRC));if(hrDev||HRMAN)return;try{await connectHR(d);if(hrDev)return;}catch(e){}}
@@ -2622,7 +2627,7 @@ strati();setTimeout(avviaVista,400);
 const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1;for(let i=10;i<=n;i+=10){const x=sm[i]-sm[i-10];if(x>0)g+=x;}for(const e of sm)if(e>top)top=e;return{nome:PERC.nome,len:LEN,avg:(sm[n]-sm[0])/LEN*100,max:max100(0,n),gain:g,top};})():null; // Grandi salite: dati detti alla partenza
 // 26/12/2026: stato della pedalata per la diretta col coach e le statistiche d'uso (cicloapp-diretta.js), sola lettura
 window.cicloLive=()=>({nome:NOME,LEN,at,dist,time,rideDist,v:v*3.6,w:watt,wmed:time>0?wsum/time:0,h:hrNow,hmed:hrT>0?hrSum/hrT:0,c:noCad()?null:cadNow(),gr:gradeAt(dist),ftp:FTP,tgt:RL.mode==='erg'?(wkOn()?(wkTgt()||{}).w:RL.target):0,
-  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,ebike:AS.eb,marce:MRC.on,av:avWho(),voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
+  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
 window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
@@ -2632,6 +2637,6 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
 <script src="cicloapp-aiuto.js?v=2026-12-26-1800"></script>
-<script src="cicloapp-diretta.js?v=2026-12-26-0800"></script>
+<script src="cicloapp-diretta.js?v=2026-12-27-1300"></script>
 </body>
 </html>
