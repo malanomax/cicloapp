@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-27-1930-click';
+var CICLOAPP_BUILD='2026-12-27-2000-duelati';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -416,6 +416,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <b class="d" style="font-size:18px;text-transform:uppercase">🚴 Sensori</b>
       <button id="rlBtn" class="sb" aria-pressed="false">🚴 Collega rullo</button>
       <button id="pmBtn" class="sb" aria-pressed="false">⚡ Collega pedali (misuratore di potenza)</button>
+      <button id="pm2Btn" class="sb" hidden>⚡ Collega l’altro lato</button>
       <button id="csBtn" class="sb" aria-pressed="false">⟳ Collega sensore di cadenza</button>
       <button id="hrBtn" class="sb" aria-pressed="false">♥ Collega fascia cardio</button>
       <div id="rlInfo" style="font-size:13px;color:var(--mut)">Non collegato · potenza simulata (frecce ↑ ↓)</div>
@@ -1822,13 +1823,13 @@ function hrUi(){coreUi();const live=hrNow>0&&performance.now()-hrLast<5000;if(!l
   $('hrZ').textContent='Z'+(zi+1);$('hrZ').style.color=hrCol[zi]||'#fff';$('hrMark').style.display='block';$('hrMark').style.left=((zi+fr)/HRZ.z.length*100)+'%';}
 let hrDev=null;
 // --- carica della batteria dei sensori (17/12/2026): BAT.rl / pm / cs / hr in %, null se il sensore non la dice (es. rullo a corrente) ---
-const BAT={rl:null,pm:null,cs:null,hr:null,cm:null},BATW={};
+const BAT={rl:null,pm:null,pm2:null,cs:null,hr:null,cm:null},BATW={};
 async function batAttach(dev,k){BAT[k]=null;try{const s=await dev.gatt.getPrimaryService('battery_service'),c=await s.getCharacteristic('battery_level');
-  const put=v=>{const p=v.getUint8(0);if(p>100)return;BAT[k]=p;if(p<=20&&!BATW[k]){BATW[k]=1;log('🔋 Batteria bassa: '+({rl:'rullo',pm:'pedali',cs:'sensore di cadenza',hr:'fascia cardio',cm:'comandini'}[k])+' al '+p+'%');}};
+  const put=v=>{const p=v.getUint8(0);if(p>100)return;BAT[k]=p;if(p<=20&&!BATW[k]){BATW[k]=1;log('🔋 Batteria bassa: '+({rl:'rullo',pm:'pedali',pm2:'altro lato dei pedali',cs:'sensore di cadenza',hr:'fascia cardio',cm:'comandini'}[k])+' al '+p+'%');}};
   put(await c.readValue());
   try{if(!c.__bt){c.__bt=1;c.addEventListener('characteristicvaluechanged',e=>put(e.target.value));}await c.startNotifications();}catch(e){}
   clearInterval(BATW['t'+k]);BATW['t'+k]=setInterval(async()=>{try{if(dev.gatt.connected)put(await c.readValue());}catch(e){}},300000);
-  log('🔋 '+({rl:'Rullo',pm:'Pedali',cs:'Sensore di cadenza',hr:'Fascia cardio',cm:'Comandini'}[k])+': batteria '+BAT[k]+'%');}catch(e){}}
+  log('🔋 '+({rl:'Rullo',pm:'Pedali',pm2:'Pedali, altro lato',cs:'Sensore di cadenza',hr:'Fascia cardio',cm:'Comandini'}[k])+': batteria '+BAT[k]+'%');}catch(e){}}
 function batOff(k){BAT[k]=null;BATW[k]=0;clearInterval(BATW['t'+k]);}
 let HRMAN=false,HRRC=0;
 async function connectHR(pre){const auto=!!(pre&&pre.gatt);
@@ -1983,7 +1984,7 @@ function crankCad(st,c,t){const p=st.crank,now=performance.now();
   const dc=(c-p.c+65536)%65536,dt=((t-p.t+65536)%65536)/1024;
   if(dc>0&&dt>0){st.crank={c,t,at:now};return Math.min(200,dc/dt*60);}
   if(now-p.at>2500)return 0;return null;}
-function rlCPM(dv,st){st=st||RL;let o=0;const f=dv.getUint16(o,true);o+=2;const r={w:dv.getInt16(o,true)};o+=2;
+function rlCPM(dv,st){st=st||RL;let o=0;const f=dv.getUint16(o,true);o+=2;const r={w:dv.getInt16(o,true),bal:!!(f&1)};o+=2;
   if(f&1)o+=1; if(f&4)o+=2; if(f&16)o+=6;
   if(f&32){r.hasCad=true;const x=crankCad(st,dv.getUint16(o,true),dv.getUint16(o+2,true));if(x!=null)r.cad=x;}
   return r;}
@@ -2055,45 +2056,68 @@ async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.b
 // --- misuratore di potenza e sensore di cadenza separati (17/12/2026, come Zwift: watt e cadenza da sorgenti scelte a parte) ---
 // Il rullo resta quello che fa la resistenza; i watt possono venire dai pedali/pedivella, la cadenza da pedali o da un sensore.
 var PM={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0,seen:false},CS={dev:null,name:'',cad:0,last:0,crank:null,hasCad:true,man:false,rc:0,seen:false};
+// ---------- Misuratori a due lati (27/12/2026, 4iiii di un atleta: watt a metà) ----------
+// Col Bluetooth i due lati possono essere due sensori, ognuno coi watt della sua gamba. PM = primo lato, PM2 = l'altro. pmTot() dà i watt giusti o null (allora vale il rullo).
+// Un lato è «metà» se lo dichiara lui (Cycling Power Feature, bit 20-21 = 2, e niente bilanciamento) o se per 15 s dà circa la metà del rullo (si ricorda per quel sensore).
+// Con due lati: somma; ma se la somma è il doppio del rullo ogni lato manda già il totale, quindi media. Finché non si sa, col rullo si usano i watt del rullo.
+var PM2={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0,seen:false},LATI={b:[],modo:'',chi:'',rl:false,det:0};
+const SK=k=>k==='pm'?PM:k==='pm2'?PM2:CS,isPm=k=>k!=='cs',SNM=k=>k==='pm'?'Misuratore di potenza':k==='pm2'?'Misuratore, altro lato':'Sensore di cadenza';
+const latoK=S=>'rulli.lato.'+(S.dev&&S.dev.id||S.name),rlW=()=>fresh(RL)&&RL.live&&LATI.rl;
+const meta=S=>{const m=leggi(latoK(S));return m?m==='meta':!!S.mezzo&&!S.bal;};
+function pmTot(){const a=fresh(PM),b=fresh(PM2);if(a&&b){if(LATI.modo==='somma')return PM.w+PM2.w;if(LATI.modo==='media')return(PM.w+PM2.w)/2;return rlW()?null:PM.w+PM2.w;}
+  const S=a?PM:b?PM2:null;if(!S)return null;return meta(S)&&rlW()?null:S.w;}
+const pmManca=()=>!!PM.dev!==!!PM2.dev&&meta(PM.dev?PM:PM2);
+function latiTick(){const a=fresh(PM),b=fresh(PM2),chi=(a?PM.dev.id+'|':'')+(b?PM2.dev.id:'');if(fresh(RL)&&RL.live&&RL.w>30)LATI.rl=true;if(!RL.dev)LATI.rl=false;
+  if(chi!==LATI.chi){LATI.chi=chi;LATI.b=[];LATI.tot=false;LATI.modo=!(a&&b)?'':meta(PM)&&meta(PM2)?'somma':leggi(latoK(PM))==='intero'&&leggi(latoK(PM2))==='intero'?'media':'';if(LATI.modo==='somma')log('⚡ Pedali: sommo i due lati');}
+  const w=(a?PM.w:0)+(b?PM2.w:0);if(!chi||!rlW()||RL.w<60||w<15||(a&&b&&(PM.w<=0||PM2.w<=0)))return;
+  LATI.b.push(w/RL.w);if(LATI.b.length>30)LATI.b.shift();const n=LATI.b.length,m=[...LATI.b].sort((x,y)=>x-y)[n>>1];
+  if(a&&b){if(n<15)return;const q=m>=0.7&&m<1.42?'somma':m>=1.42&&m<2.9?'media':LATI.modo;if(q&&q!==LATI.modo){LATI.modo=q;LATI.b=[];log('⚡ Pedali: '+(q==='somma'?'sommo i due lati':'ogni lato manda già il totale, uso la media')+' (rapporto col rullo '+m.toFixed(2)+')');for(const S of[PM,PM2])salva(latoK(S),q==='somma'?'meta':'intero');rlUi();}}
+  else if(n>=15){const S=a?PM:PM2,h=m>0.38&&m<0.62,t=m>=0.72&&m<1.6;if(t)LATI.tot=true;if((h||t)&&h!==meta(S)){salva(latoK(S),h?'meta':'intero');LATI.b=[];log('⚡ Pedali: '+(h?'danno circa la metà del rullo, manca l’altro lato. Uso i watt del rullo':'ora danno il totale')+' (rapporto '+m.toFixed(2)+')');rlUi();if(h)latiDi();}}}
+function latiDi(){if(performance.now()-LATI.det<60000&&LATI.det)return;LATI.det=performance.now();wkMsg('I pedali mandano solo <b>metà dei watt</b>'+(rlW()?': uso quelli del rullo':'')+'.<br>Premi <b>Collega l’altro lato</b>.',12000);}
 var SRC={w:'rl',c:'rl'};try{SRC.w=localStorage.getItem('rulli.wsrc')==='pm'?'pm':'rl';SRC.c=['rl','pm','cs'].includes(localStorage.getItem('rulli.csrc'))?localStorage.getItem('rulli.csrc'):'rl';}catch(e){}
 const fresh=x=>!!(x&&x.dev)&&performance.now()-x.last<4000;
-function srcW(){const r=fresh(RL)&&RL.live,p=fresh(PM);if(SRC.w==='pm'&&p)return PM.w;if(r)return RL.w;if(p)return PM.w;return null;} // se la sorgente scelta tace, uso l'altra
-function srcC(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad?RL.cad:null,pm:fresh(PM)&&PM.hasCad?PM.cad:null,cs:fresh(CS)?CS.cad:null};for(const k of[SRC.c,'cs','pm','rl'])if(m[k]!=null)return m[k];return null;}
-function srcCname(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad,pm:fresh(PM)&&PM.hasCad,cs:fresh(CS)};for(const k of[SRC.c,'cs','pm','rl'])if(m[k])return{rl:'rullo',pm:'misuratore',cs:'sensore'}[k];return'—';}
+function srcW(){const r=fresh(RL)&&RL.live,p=pmTot();if(SRC.w==='pm'&&p!=null)return p;if(r)return RL.w;return p;} // se la sorgente scelta tace, uso l'altra
+function srcC(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad?RL.cad:null,pm:fresh(PM)&&PM.hasCad?PM.cad:fresh(PM2)&&PM2.hasCad?PM2.cad:null,cs:fresh(CS)?CS.cad:null};for(const k of[SRC.c,'cs','pm','rl'])if(m[k]!=null)return m[k];return null;}
+function srcCname(){const m={rl:fresh(RL)&&RL.live&&RL.hasCad,pm:fresh(PM)&&PM.hasCad||fresh(PM2)&&PM2.hasCad,cs:fresh(CS)};for(const k of[SRC.c,'cs','pm','rl'])if(m[k])return{rl:'rullo',pm:'misuratore',cs:'sensore'}[k];return'—';}
 function realLive(){return typeof PM!=='undefined'&&!!PM&&srcW()!==null;}
 function applyW(){const w=srcW();if(w!=null)watt=w;}
-function sensData(kind,r){const S=kind==='pm'?PM:CS;S.last=performance.now();
-  if(kind==='pm'&&r.w!=null)S.w=Math.max(0,Math.min(2500,r.w));
+function sensData(kind,r){const S=SK(kind);if(r.bal)S.bal=true;S.last=performance.now();
+  if(isPm(kind)&&r.w!=null)S.w=Math.max(0,Math.min(2500,r.w));
   if(r.hasCad)S.hasCad=true;
   if(r.cad!=null)S.cad=Math.round(S.cad&&r.cad?S.cad*0.6+r.cad*0.4:r.cad);
-  if(!S.seen){S.seen=true;log('🔌 '+(kind==='pm'?'Misuratore di potenza: arrivano i dati (watt '+S.w+(S.hasCad?', cadenza sì':', cadenza no')+')':'Sensore di cadenza: arrivano i dati'));rlUi();}
+  if(!S.seen){S.seen=true;log('🔌 '+(isPm(kind)?SNM(kind)+': arrivano i dati (watt '+S.w+(S.hasCad?', cadenza sì':', cadenza no')+')':'Sensore di cadenza: arrivano i dati'));rlUi();}
   applyW();}
-async function sensAttach(kind){const S=kind==='pm'?PM:CS;const srv=await S.dev.gatt.connect();S.crank=null;S.seen=false;
+async function sensAttach(kind){const S=SK(kind),d=S.dev;const srv=await d.gatt.connect();S.crank=null;S.seen=false;S.bal=false;S.mezzo=false;
   const tryS=async u=>{try{return await srv.getPrimaryService(u);}catch(e){return null;}};
   let ch=null,par=null;
   if(kind==='cs'){const s=await tryS(U.csc);if(s){ch=await s.getCharacteristic(U.csm);par=dv=>cscParse(dv,S);}}
-  if(!ch){const s=await tryS(U.cps);if(!s)throw new Error(kind==='pm'?'non manda la potenza (servizio Cycling Power assente)':'non manda la cadenza');ch=await s.getCharacteristic(U.cpm);par=dv=>rlCPM(dv,S);}
-  if(!ch.__sn){ch.__sn=1;ch.addEventListener('characteristicvaluechanged',e=>sensData(kind,par(e.target.value)));}
-  await ch.startNotifications();log('🔌 '+(kind==='pm'?'Misuratore di potenza':'Sensore di cadenza')+' collegato: '+(S.name||'senza nome'));batAttach(S.dev,kind);rlUi();}
-async function connectSens(kind,pre){const S=kind==='pm'?PM:CS,nm=kind==='pm'?'Misuratore di potenza':'Sensore di cadenza',auto=!!(pre&&pre.gatt);if(auto&&S.dev)return;
+  if(!ch){const s=await tryS(U.cps);if(!s)throw new Error(isPm(kind)?'non manda la potenza (servizio Cycling Power assente)':'non manda la cadenza');ch=await s.getCharacteristic(U.cpm);par=dv=>rlCPM(dv,S);
+    if(isPm(kind)){try{const x=await(await s.getCharacteristic('00002a65-0000-1000-8000-00805f9b34fb')).readValue(),q=x.byteLength>=4?x.getUint32(0,true)>>>20&3:0;S.mezzo=q===2;let l=null;try{l=(await(await s.getCharacteristic('00002a5d-0000-1000-8000-00805f9b34fb')).readValue()).getUint8(0);}catch(e){}
+      log('⚡ '+SNM(kind)+': '+({5:'pedivella sinistra',6:'pedivella destra',7:'pedale sinistro',8:'pedale destro'}[l]||'lato non detto')+(q===2?', dice di mandare solo la sua gamba':''));}catch(e){}}}
+  if(!ch.__sn){ch.__sn=1;ch.addEventListener('characteristicvaluechanged',e=>{const k=kind==='cs'?'cs':d.__kind||kind;sensData(k,kind==='cs'?par(e.target.value):rlCPM(e.target.value,SK(k)));});}
+  await ch.startNotifications();log('🔌 '+SNM(kind)+' collegato: '+(S.name||'senza nome'));batAttach(S.dev,kind);rlUi();}
+async function connectSens(kind,pre){const S=SK(kind),nm=SNM(kind),auto=!!(pre&&pre.gatt);if(auto&&S.dev)return;
   if(S.dev){S.man=true;try{S.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){alert('Per collegare i sensori serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await SM.pick(kind,pre,kind==='pm'?{filters:[{services:['cycling_power']}],optionalServices:['device_information','battery_service']}
+  try{const d=await SM.pick(kind,pre,isPm(kind)?{filters:[{services:['cycling_power']}],optionalServices:['device_information','battery_service']}
       :{filters:[{services:['cycling_speed_and_cadence']},{services:['cycling_power']}],optionalServices:['device_information','battery_service']});
     if(RL.dev&&d.id&&d.id===RL.dev.id){log('🔌 '+nm+': hai scelto il rullo, che è già collegato. Scegli i pedali o la pedivella.');alert('Hai scelto il rullo, che è già collegato.\nPer i watt al pedale scegli i pedali o la pedivella.');return;}
-    S.dev=d;S.name=d.name||'';S.man=false;S.rc=0;if(!d.__sn){d.__sn=1;d.addEventListener('gattserverdisconnected',()=>sensLost(kind));}
+    if(isPm(kind)&&(PM.dev===d||PM2.dev===d)){if(!auto)wkMsg('Questo lato è <b>già collegato</b>.<br>Scegli l’altro.',5000);return;}
+    if(isPm(kind)||!d.__kind)d.__kind=kind;
+    S.dev=d;S.name=d.name||'';S.man=false;S.rc=0;if(!d.__sn){d.__sn=1;d.addEventListener('gattserverdisconnected',()=>{const k=d.__kind;if(SK(k).dev===d)sensLost(k);});}
     await sensAttach(kind);SM.save(kind,d);
-    if(kind==='pm'){SRC.w='pm';if(SRC.c==='rl')SRC.c='pm';}else SRC.c='cs';
+    if(isPm(kind)){SRC.w='pm';if(SRC.c==='rl')SRC.c='pm';if(pmManca())latiDi();}else SRC.c='cs';
     log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore':'rullo')+' · cadenza da: '+{rl:'rullo',pm:'misuratore',cs:'sensore'}[SRC.c]);srcSave();
   }catch(e){if(auto){log('🔌 '+nm+': collegamento automatico non riuscito ('+e.message+')');if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();throw e;}
     if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
     if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();}}
-async function sensLost(kind){const S=kind==='pm'?PM:CS,nm=kind==='pm'?'Misuratore di potenza':'Sensore di cadenza';S.w=0;S.cad=0;batOff(kind);
+async function sensLost(kind){const S=SK(kind),nm=SNM(kind);if(isPm(kind))S.last=0;S.w=0;S.cad=0;batOff(kind);
   if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man)SM.forget(kind);S.dev=null;rlUi();if(!realLive())setW(200);return;}
-  log('🔌 '+nm+': collegamento perso, riprovo…'+(kind==='pm'&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
+  log('🔌 '+nm+': collegamento perso, riprovo…'+(isPm(kind)&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
   while(S.dev&&!S.man&&S.rc<5){S.rc++;await new Promise(r=>setTimeout(r,1500*S.rc));
     try{await sensAttach(kind);S.rc=0;log('🔌 '+nm+' ricollegato');return;}catch(e){log('🔌 '+nm+': tentativo '+S.rc+' non riuscito ('+e.message+')');}}
   log('🔌 '+nm+': non riesco a ricollegarmi.');S.dev=null;rlUi();if(!realLive())setW(200);}
+const pmAltro=()=>connectSens(PM.dev?'pm2':'pm');
 function srcSave(){try{localStorage.setItem('rulli.wsrc',SRC.w);localStorage.setItem('rulli.csrc',SRC.c);}catch(e){}rlUi();}
 // − + e cursore in alto: allenamento = intensità; ERG = watt da tenere (anche senza rullo, per provare); rullo in pendenza = difficoltà; senza sensori = watt simulati
 function wkPct(p){WK.pct=p;const g=wkTgt();if(g)RL.target=g.w;rlSave();}
@@ -2109,7 +2133,7 @@ function wsIn(x){
   if(RL.ctrl&&fresh(RL))RL.diff=x;rlSave();}
 // --- pulsanti dei sensori sul cruscotto ---
 const SNLBL={snRl:['🚴 Rullo','rl'],snPm:['⚡ Pedali','pm'],snCs:['⟳ Cadenza','cs'],snHr:['♥ Cardio','hr'],snCm:['🎮 Marce','cm']};
-const mm0=k=>!({rl:RL.dev,pm:PM.dev,cs:CS.dev,hr:hrDev,cm:CM.dev}[k])&&!!SM.get(k);
+const mm0=k=>!({rl:RL.dev,pm:PM.dev||PM2.dev,cs:CS.dev,hr:hrDev,cm:CM.dev}[k])&&!!SM.get(k);
 // ---------- Sensori ricordati (17/12/2026) ----------
 // Ogni sensore abbinato si salva (nome e id) in cicloapp.sensori. Dal cruscotto si ricollega con la finestrella di Chrome che mostra solo lui.
 // Se Chrome ha i permessi persistenti (chrome://flags «Use the new permissions backend for Web Bluetooth» + «Experimental Web Platform features»)
@@ -2120,14 +2144,14 @@ var SM={K:'cicloapp.sensori',wait:{},ab:{},
   get(k){return this.all()[k]||null;},has(k){return!!this.get(k);},
   save(k,d){if(!d)return;const a=this.all();a[k]={name:d.name||'',id:d.id||'',t:Date.now()};salvaJ(this.K,a);this.stop(k);if(typeof sensUi==='function')sensUi();},
   forget(k){const a=this.all();if(!a[k])return;delete a[k];salvaJ(this.K,a);this.stop(k);log('🔌 '+this.nm(k)+': dimenticato (non mi ricollego più da solo)');if(typeof sensUi==='function')sensUi();},
-  nm(k){return{rl:'Rullo',pm:'Misuratore di potenza',cs:'Sensore di cadenza',hr:'Fascia cardio',cm:'Comandini',cm2:'Secondo comandino'}[k];},
+  nm(k){return{rl:'Rullo',pm:'Misuratore di potenza',pm2:'Misuratore, altro lato',cs:'Sensore di cadenza',hr:'Fascia cardio',cm:'Comandini',cm2:'Secondo comandino'}[k];},
   // dispositivo da usare: già pronto (automatico), solo quello ricordato ('mem'), o la finestrella normale
   async pick(k,pre,opts){if(pre&&pre.gatt)return pre;const m=pre==='mem'&&this.get(k);
     if(m&&m.name){const sv=[];(opts.filters||[]).forEach(f=>(f.services||[]).forEach(s=>sv.push(s)));
       try{return await navigator.bluetooth.requestDevice({filters:[{name:m.name}],optionalServices:[...new Set([...sv,...(opts.optionalServices||[])])]});}
       catch(e){if(e.name!=='NotFoundError')throw e;log('🔌 '+this.nm(k)+' «'+m.name+'» non trovato: scegli dall’elenco');}}
     return navigator.bluetooth.requestDevice(opts);},
-  conn(k){return{rl:()=>!!RL.dev,pm:()=>!!PM.dev,cs:()=>!!CS.dev,hr:()=>!!hrDev,cm:()=>!!CM.dev,cm2:()=>!!CM.alt||!CM.dev}[k]();},
+  conn(k){return{rl:()=>!!RL.dev,pm:()=>!!PM.dev,pm2:()=>!!PM2.dev,cs:()=>!!CS.dev,hr:()=>!!hrDev,cm:()=>!!CM.dev,cm2:()=>!!CM.alt||!CM.dev}[k]();},
   go(k,d){return k==='rl'?connectRullo(d):k==='hr'?connectHR(d):k==='cm'||k==='cm2'?connectCm(d):connectSens(k,d);},
   stop(k){if(this.ab[k]){try{this.ab[k].abort();}catch(e){}}this.ab[k]=null;clearInterval(this.wait[k]);this.wait[k]=null;},
   ok(){return!!(navigator.bluetooth&&navigator.bluetooth.getDevices);},
@@ -2149,7 +2173,7 @@ function sensUi(){const set=(id,dev,live,nm)=>{const [lb,k]=SNLBL[id],bp=dev?BAT
     b.title=dev?(nm+(dev.name?' «'+dev.name+'»':'')+(live?': collegato':': collegato, ma non arrivano dati')+bt):mm?(SM.wait[k]?nm+' «'+mm.name+'»: mi collego da solo appena si accende (o clic per ricollegarlo)':nm+' «'+mm.name+'»: clic per ricollegarlo (per un sensore diverso: Menu → Sensori)'):nm+': clic per collegare';}
   if(mm0(k)){const c=$(id);if(c)c.innerHTML=lb+' <span class="rc">'+(SM.wait[k]?'…':'↻')+'</span>';}};
   $('hrBtn').textContent=hrDev?'♥ Scollega fascia cardio'+(hrDev.name?' «'+hrDev.name+'»':'')+(BAT.hr!=null?' · '+BAT.hr+'%':''):'♥ Collega fascia cardio';$('hrBtn').setAttribute('aria-pressed',!!hrDev);
-  set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev,fresh(PM),'Misuratore di potenza');
+  set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev||PM2.dev,fresh(PM)||fresh(PM2),'Misuratore di potenza');if(pmManca()){const c=$('snPm');c.innerHTML='⚡ Collega l’altro lato';c.title='I pedali mandano solo metà dei watt: clic, poi scegli l’altro lato';}
   $('snCs').hidden=!CS.dev&&!SM.has('cs');set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
   set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');set('snCm',CM.dev,!!CM.dev,'Comandini');if(cmManca()){const c=$('snCm');c.innerHTML='🎮 Collega l’altro';c.title='Si collegano tutti e due: clic, poi scegli l’altro';}$('cmBtn').textContent=CM.dev?'🎮 Scollega comandini «'+(CM.dev.name||'')+'»'+(BAT.cm!=null?' · '+BAT.cm+'%':''):'🎮 Collega comandini Zwift';$('cmBtn').setAttribute('aria-pressed',!!CM.dev);mrcUi();}
 setInterval(sensUi,1000);
@@ -2167,7 +2191,7 @@ function cdStart(){AU.cd=3;AU.cdT=performance.now();cdShow();beep(660,180);log('
 function autoTick(){const dt=0.25,fin=$('fin');
   if(!AUTO||!realLive()||(fin&&!fin.hidden)||dist>=LEN-1){AU.on=0;AU.off=0;if(AU.cd)cdStop();return;}
   // niente partenza mentre il Menu è aperto (si stanno collegando i sensori) e per 5 s dopo ogni nuovo collegamento
-  const nd=(RL.dev?1:0)+(PM.dev?1:0)+(CS.dev?1:0),now=performance.now();if(nd!==AU.nDev){if(nd>AU.nDev)AU.hold=now+5000;AU.nDev=nd;}
+  const nd=(RL.dev?1:0)+(PM.dev||PM2.dev?1:0)+(CS.dev?1:0),now=performance.now();if(nd!==AU.nDev){if(nd>AU.nDev)AU.hold=now+5000;AU.nDev=nd;}
   const menu=!$('drawer').hidden,hold=menu||now<AU.hold;
   const c=cadNow(),ped=watt>=40,still=watt<10&&c<10; // per partire servono watt veri: girare i pedali a mano per svegliarli non basta
   AU.on=ped&&!hold?AU.on+dt:0;AU.off=still?AU.off+dt:0;
@@ -2187,11 +2211,11 @@ function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
   b.textContent=c?'🚴 Scollega rullo'+(RL.name?' «'+RL.name+'»':''):'🚴 Collega rullo';b.setAttribute('aria-pressed',c);
   $('rlInfo').textContent=!c?(PM.dev?'Rullo non collegato':'Non collegato · potenza simulata (frecce ↑ ↓)'):(RL.live?'Collegato: '+rlProf().n+(RL.ctrl?'':' · solo lettura'):'Collego…');
   $('rlDiff').value=RL.diff;$('rlDiffV').textContent=RL.diff+'%';$('rlProf').value=RL.prof;tarUi();
-  $('pmBtn').textContent=PM.dev?'⚡ Scollega pedali'+(PM.name?' «'+PM.name+'»':'')+(BAT.pm!=null?' · '+BAT.pm+'%':''):'⚡ Collega pedali (misuratore di potenza)';$('pmBtn').setAttribute('aria-pressed',!!PM.dev);
+  $('pmBtn').textContent=PM.dev||PM2.dev?'⚡ Scollega pedali'+(PM.dev&&PM2.dev?' (due lati)':' «'+(PM.name||PM2.name)+'»')+(BAT.pm!=null?' · '+BAT.pm+'%':''):'⚡ Collega pedali (misuratore di potenza)';$('pmBtn').setAttribute('aria-pressed',!!(PM.dev||PM2.dev));$('pm2Btn').hidden=!!PM.dev===!!PM2.dev||!pmManca()&&(LATI.tot||(PM.dev?PM:PM2).bal);$('pm2Btn').textContent=pmManca()?'⚡ Collega l’altro lato (ora metà dei watt)':'⚡ Collega l’altro lato';
   $('csBtn').textContent=CS.dev?'⟳ Scollega sensore di cadenza'+(CS.name?' «'+CS.name+'»':''):'⟳ Collega sensore di cadenza';$('csBtn').setAttribute('aria-pressed',!!CS.dev);
   $('wSrc').value=SRC.w;$('cSrc').value=SRC.c;if(typeof sensUi==='function')sensUi();
   const lk=realLive();
-  $('srcInfo').textContent=!(c||PM.dev||CS.dev)?'':'Watt: '+[RL.dev?'rullo '+(fresh(RL)?Math.round(RL.w)+' W':'—'):'',PM.dev?'misuratore '+(fresh(PM)?Math.round(PM.w)+' W':'—'):''].filter(Boolean).join(' · ')+(lk?' → uso '+(SRC.w==='pm'&&fresh(PM)?'misuratore':fresh(RL)?'rullo':'misuratore'):'')+' · Cadenza: '+(srcC()!=null?Math.round(srcC())+' rpm ('+srcCname()+')':(lk?'nessun sensore la manda (le gambe girano in base ai watt)':'—'));
+  $('srcInfo').textContent=!(c||PM.dev||PM2.dev||CS.dev)?'':'Watt: '+[RL.dev?'rullo '+(fresh(RL)?Math.round(RL.w)+' W':'—'):'',PM.dev||PM2.dev?'misuratore '+(PM.dev&&PM2.dev?(fresh(PM)?Math.round(PM.w):'—')+' e '+(fresh(PM2)?Math.round(PM2.w):'—')+' W'+({somma:', sommati',media:', media'}[LATI.modo]||', controllo i due lati'):(fresh(PM)||fresh(PM2)?Math.round(PM.w+PM2.w)+' W'+(pmManca()?' (un lato solo)':''):'—')):''].filter(Boolean).join(' · ')+(lk?' → uso '+(SRC.w==='pm'&&pmTot()!=null?'misuratore':fresh(RL)?'rullo':'misuratore'):'')+' · Cadenza: '+(srcC()!=null?Math.round(srcC())+' rpm ('+srcCname()+')':(lk?'nessun sensore la manda (le gambe girano in base ai watt)':'—'));
   const erg=lk&&RL.mode==='erg'&&!!RL.ctrl,dm=lk&&!erg&&!!RL.ctrl&&fresh(RL),ws=$('ws');
   document.body.classList.toggle('rullo',lk);
   if(dm){ws.min=0;ws.max=100;ws.step=5;ws.value=RL.diff;ws.disabled=false;ws.title='Difficoltà del rullo';$('wv').textContent='Diff. '+RL.diff+'%';}
@@ -2200,9 +2224,9 @@ function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
   else{ws.min=50;ws.max=600;ws.step=5;ws.disabled=false;ws.title='Potenza simulata';ws.value=Math.round(watt);$('wv').textContent=Math.round(watt)+' W';}
   ergUi();}
 function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
-setInterval(()=>{const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}if(PM.dev&&now-PM.last>4000){PM.w=0;PM.cad=0;}
-  if(RL.dev||PM.dev||CS.dev){if(srcW()===null&&(RL.dev||PM.dev))watt=0;else applyW();rlUi();}},1000);
-window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_avatar:cadNow(),registrate:rec.slice(-3).map(r=>r.c),misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
+setInterval(()=>{const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}for(const S of[PM,PM2])if(S.dev&&now-S.last>4000){S.w=0;S.cad=0;}latiTick();
+  if(RL.dev||PM.dev||PM2.dev||CS.dev){if(srcW()===null&&(RL.dev||PM.dev||PM2.dev))watt=0;else applyW();rlUi();}},1000);
+window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_avatar:cadNow(),registrate:rec.slice(-3).map(r=>r.c),lati:{modo:LATI.modo,totale:pmTot(),primo:PM.w,altro:PM2.dev?PM2.w:null,manca:pmManca()},misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
   modalita:RL.mode,erg:RL.target,difficolta:RL.diff,profilo:rlProf().n,inviata:RL.sent,pacchetti:RL.stats.pk,comandi_ok:RL.stats.cmd,errori:RL.stats.err,app_watt:Math.round(watt),app_kmh:+(v*3.6).toFixed(1),app_cadenza:cadNow(),metri:Math.round(dist),in_corsa:running});
 
 // le schede in alto a sinistra non devono mai coprire i watt: le stringo per gradi finché c'è spazio
@@ -2404,8 +2428,8 @@ function ergW(){let tg=RL.target;if(wkOn()){const b=CicloICU.bersaglio(WK,WK.t+1
   const now=performance.now(),rp=ergRampa(now);if(!running){ETG=null;EBU=[];return Math.min(RL.target,100);}
   if(ETG===null||Math.abs(tg-ETG)>=8){ESP=ETG===null?0:Math.max(-30,Math.min(30,(tg-ETG)*0.7));ETT=now;EBU=[];}ETG=tg;
   if(rp<1){ESP=0;ETT=now;EBU=[];const m=Math.max(0,Math.round(tg+PMC));return m<=100?m:Math.min(m,100+Math.round((m-100)*rp/5)*5);}
-  if(now-ETT>6000&&typeof PM!=='undefined'&&fresh(PM)&&fresh(RL)){
-    if(!EBU.length||now-EBU[EBU.length-1][0]>=250)EBU.push([now,tg-PM.w]);while(EBU.length&&now-EBU[0][0]>4000)EBU.shift();
+  if(now-ETT>6000&&typeof PM!=='undefined'&&pmTot()!=null&&fresh(RL)){
+    if(!EBU.length||now-EBU[EBU.length-1][0]>=250)EBU.push([now,tg-pmTot()]);while(EBU.length&&now-EBU[0][0]>4000)EBU.shift();
     if(now-PMT>2000&&EBU.length>=12){PMT=now;const e=EBU.reduce((a,x)=>a+x[1],0)/EBU.length;if(Math.abs(e)>3)PMC=Math.max(-60,Math.min(60,Math.round(PMC+Math.max(-10,Math.min(10,e*0.25)))));}}
   else EBU=[];
   return Math.max(0,Math.round(tg+PMC+(now-ETT<3000?ESP:0)));}
@@ -2497,7 +2521,7 @@ $('rlBtn').addEventListener('click',connectRullo);
  b.addEventListener('click',()=>{AUTO=!AUTO;salva('rulli.auto',AUTO?'1':'0');if(!AUTO&&AU.cd)cdStop();log(AUTO?'Partenza e pausa automatiche accese (coi sensori veri)':'Partenza e pausa automatiche spente');u();});}
 $('snCm').addEventListener('click',e=>{e.stopPropagation();if(!CM.dev)connectCm(SM.has('cm')?'mem':null);else if(cmManca())connectCm();});
 $('cmBtn').addEventListener('click',()=>{if(!CM.dev){connectCm();return;}const d=CM.dev,d2=CM.alt;CM.man=true;CM.dev=null;CM.alt=null;CM.v1=false;CM.pal={};CM.giu={};batOff('cm');SM.forget('cm');SM.forget('cm2');if(d2)try{d2.gatt.disconnect();}catch(e){}MRC.on=false;MRC.n=12;RL.sent=null;mrcUi();try{d.gatt.disconnect();}catch(e){}});
-$('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo(SM.has('rl')?'mem':null);});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev)connectSens('pm',SM.has('pm')?'mem':null);});$('snCs').addEventListener('click',e=>{e.stopPropagation();if(!CS.dev&&SM.has('cs'))connectSens('cs','mem');});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR(SM.has('hr')?'mem':null);});$('pmBtn').addEventListener('click',()=>connectSens('pm'));$('csBtn').addEventListener('click',()=>connectSens('cs'));
+$('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo(SM.has('rl')?'mem':null);});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev&&!PM2.dev)connectSens('pm',SM.has('pm')?'mem':null);else if(pmManca())pmAltro();});$('snCs').addEventListener('click',e=>{e.stopPropagation();if(!CS.dev&&SM.has('cs'))connectSens('cs','mem');});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR(SM.has('hr')?'mem':null);});$('pmBtn').addEventListener('click',()=>{if(!PM.dev&&!PM2.dev)return connectSens('pm');for(const k of['pm','pm2'])if(SK(k).dev)connectSens(k);else SM.forget(k);});$('pm2Btn').addEventListener('click',pmAltro);$('csBtn').addEventListener('click',()=>connectSens('cs'));
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
 $('rlDiff').addEventListener('input',e=>{RL.diff=+e.target.value;rlSave();});
@@ -2652,7 +2676,7 @@ const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1
 // 26/12/2026: stato della pedalata per la diretta col coach e le statistiche d'uso (cicloapp-diretta.js), sola lettura
 const nomeS=d=>d?d.name||'senza nome':'';
 window.cicloLive=()=>({nome:NOME,LEN,at,dist,time,rideDist,v:v*3.6,w:watt,wmed:time>0?wsum/time:0,h:hrNow,hmed:hrT>0?hrSum/hrT:0,c:noCad()?null:cadNow(),gr:gradeAt(dist),ftp:FTP,tgt:RL.mode==='erg'?(wkOn()?(wkTgt()||{}).w:RL.target):0,
-  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev||CM.alt),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
+  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev||PM2.dev)+(PM.dev&&PM2.dev?' (due lati)':''),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev||CM.alt),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
 window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
@@ -2661,7 +2685,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-27-1930"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-27-2000"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>

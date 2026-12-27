@@ -132,7 +132,14 @@ const TEMI={
   ['Premi <b>Collega rullo</b>.','#rlBtn'],
   ['Si apre una finestrella: clicca il tuo rullo.'],
   ['Premi <b>Abbina</b>.']],
-  n:'Hai pedali o fascia cardio? Fai la stessa cosa con il loro pulsante.',v:['marce','problemi','auto','tara']},
+  n:'Hai pedali o fascia cardio? Fai la stessa cosa con il loro pulsante.',v:['marce','lati','problemi','auto','tara']},
+ lati:{t:'I pedali danno metà dei watt',p:[
+  ['Alcuni misuratori hanno <b>due sensori</b>, uno per gamba (per esempio i 4iiii). Vanno collegati <b>tutti e due</b>.'],
+  ['Collega il primo con il pulsante <b>Pedali</b>.','#snPm,#pmBtn'],
+  ['Compare <b>Collega l’altro lato</b>? Premi lì e scegli l’altro. L’app fa la somma da sola.','#pm2Btn,#snPm'],
+  ['L’altro non si trova? Fai girare i pedali per svegliarlo e riprova.'],
+  ['Hai i <b>4iiii</b>? Puoi anche aprire la loro app e accendere la <b>compatibilità con altri apparecchi</b> (Third-party compatibility mode): unisce i due lati.']],
+  n:'Se manca un lato e il rullo è collegato, l’app usa i watt del rullo: non perdi niente.'},
  tara:{t:'Taratura del rullo',p:[
   ['Collega il rullo e i pedali (o il sensore di cadenza).'],
   ['Conta i denti davanti e scrivili in <b>Corona</b>.','#tarC'],
@@ -239,7 +246,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console
