@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-28-1800-cruscotto';
+var CICLOAPP_BUILD='2026-12-28-1900-altimetria';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -455,6 +455,9 @@ button.go:hover,.strava-btn:hover{animation:none}
   #race.f5 #wkP .nx.poi{font-size:22px;padding:5px 14px}#race.f5 #wkP .nx.poi{display:flex;gap:10px}#race.f5 #wkP .nx em{margin:0;font-size:13px}#race.f5>#segC{padding:5px 12px}#race.f5 .big{font-size:25px}#race.f5 .n{margin:0;line-height:1.15}#race.f5 .bar{margin-top:2px}
   #race.f6 #segC{position:relative}#race.f6 #segC .k{position:absolute;right:12px;top:1px}#race.f6 #segC .k>span:first-child{display:none}#race.f6 #segC .n{padding-right:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#race.f6 #segC .n::before{content:'⭐ '}
   body.cru.aiuP #elevBox{right:calc(370px + var(--gx) + var(--cruDx))!important}
+  /* km che mancano (papà, 28/12/2026): una riga sola, si stringe con lo spazio */
+  #eInfo{container-type:inline-size;white-space:nowrap}#eInfo>div,#eInfo>div span,#eInfo #eMan b{font-size:clamp(12px,2.75cqw,22px)!important}#eMan{color:#ffd23f}#eMan b{color:#ffd23f;font-weight:inherit}
+  @container (max-width:640px){#eInfo>div,#eInfo>div span,#eInfo #eMan b{font-size:clamp(12px,3.7cqw,22px)!important}#dv2{display:none}}
 </style>
 </head>
 <body>
@@ -570,7 +573,7 @@ button.go:hover,.strava-btn:hover{animation:none}
   </div>
   <div id="elevBox" class="ov sh">
     <svg id="elev" tabindex="0" role="slider" aria-label="Posizione sul percorso: trascina per spostarti"></svg>
-    <div id="eInfo" class="d"><div><span id="dv2" style="font-size:22px"></span><span id="dvW"><span id="dv" style="color:#fff;font-size:22px">0,00 km</span> →| <span id="left" style="color:#fff;font-size:22px">288 m</span></span></div><div><span id="gup" style="color:#fff;font-size:22px">0 m</span> <span>↗ <span id="gtot">0 m</span></span></div></div>
+    <div id="eInfo" class="d"><div><span id="dv2" style="font-size:22px"></span><span id="dvW"><span id="dv" style="color:#fff;font-size:22px">0,00 km</span> →| <span id="left" style="color:#fff;font-size:22px">288 m</span></span></div><div id="eMan">mancano <b id="manca">0 km</b></div><div><span id="gup" style="color:#fff;font-size:22px">0 m</span> <span>↗ <span id="gtot">0 m</span></span></div></div>
     <div id="hint">in pausa: trascina sull’altimetria per spostarti</div>
     <div id="seekNo">⏸ Metti in pausa per spostarti</div>
     <div id="wkBox" hidden><div id="wkHead"></div><svg id="wkSvg" aria-label="Allenamento: blocchi di watt"></svg></div>
@@ -725,7 +728,8 @@ function drawElev(){const svg=$('elev'),W=svg.clientWidth||800,H=svg.clientHeigh
   const y=e=>H-14-(e-emn)/erng*(H-40),x=d=>d/LEN*W;let seg='';
   const est=Math.max(4,Math.round(LEN/1500));for(let d=0;d<LEN;d+=est){const d2=Math.min(LEN,d+est);seg+=`<polygon points="${x(d)},${H-14} ${x(d)},${y(sm[d])} ${x(d2)},${y(sm[d2])} ${x(d2)},${H-14}" fill="${gcol(gradeAt(d+2))}"/>`;}
   const tst=LEN>20000?5000:LEN>5000?1000:LEN>1500?250:LEN>600?100:50;let tk='';for(let d=tst;d<LEN;d+=tst)tk+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-14}" y2="${H-10}" class="tl"/>`;
-  svg.innerHTML=`<defs><clipPath id="done"><rect id="doneR" x="0" y="0" width="0" height="${H}"/></clipPath></defs><g opacity=".35">${seg}</g><g clip-path="url(#done)">${seg}</g><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" class="tl"/>${tk}<line id="eCur" y1="16" y2="${H-14}" class="cur"/><circle id="eDot" r="5" class="dot"/><g id="ePin"><circle r="11" cy="0" class="pin"/><circle r="6.5" class="pinw"/><circle r="2.6" class="pinh"/></g>`;
+  let om=`M0 ${H-14}`;for(let d=0;d<LEN;d+=est)om+=`L${x(d).toFixed(1)} ${y(sm[d]).toFixed(1)}`;om+=`L${W} ${y(sm[LEN]).toFixed(1)}V${H-14}z`;
+  svg.innerHTML=`<defs><clipPath id="done"><rect id="doneR" x="0" y="0" width="0" height="${H}"/></clipPath></defs><g>${seg}</g><path clip-path="url(#done)" d="${om}" fill="#0b0e0e" opacity=".66"/><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" class="tl"/>${tk}<line id="eCur" y1="16" y2="${H-14}" class="cur"/><circle id="eDot" r="5" class="dot"/><g id="ePin"><circle r="11" cy="0" class="pin"/><circle r="6.5" class="pinw"/><circle r="2.6" class="pinh"/></g>`;
   svg._y=y;svg._x=x;drawCov();try{drawRaceBands();}catch(e){}}
 new ResizeObserver(drawElev).observe(document.getElementById('elev'));
 
@@ -1444,7 +1448,7 @@ function ui(){hrUi();
   $('vv').textContent=it(v*3.6);
   {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=CRU.on?CRU.tempo(time):time>=3600?Math.floor(time/3600)+'h'+String(Math.floor(time%3600/60)).padStart(2,'0'):fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'+(running&&tarOk&&RL.kmh?' · ruota '+Math.round(RL.kmh)+' km/h'+(ariaGr()>=0.05?' · aria +'+it(ariaGr())+'%':''):'')):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
-  $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
+  $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);$('manca').textContent=fmtKm(Math.max(0,LEN-dist));{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
   if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:true,duration:.6});}}
   const dstp=Math.max(2,Math.round(LEN/1500)),dm=Math.round(dist/dstp)*dstp;if(dm!==doneM){doneM=dm;doneLine.setLatLngs(S.slice(0,dm+1).filter((q,k)=>k%dstp===0).map(q=>[q.lat,q.lon]));}
@@ -2446,7 +2450,7 @@ function climbSvg(c){const W=300,H=60,a=c.a,b=c.b;let lo=1e9,hi=-1e9;for(let d=a
   const X=d=>(d-a)/(b-a)*W,Y=e=>H-3-(e-lo)/(hi-lo)*(H-10),st=Math.max(10,Math.round((b-a)/90));let p='';
   for(let d=a;d<b;d+=st){const d2=Math.min(b,d+st);p+=`<polygon points="${X(d).toFixed(1)},${H} ${X(d).toFixed(1)},${Y(sm[d]).toFixed(1)} ${X(d2).toFixed(1)},${Y(sm[d2]).toFixed(1)} ${X(d2).toFixed(1)},${H}" fill="${gcol((sm[d2]-sm[d])/(d2-d)*100)}" stroke="${gcol((sm[d2]-sm[d])/(d2-d)*100)}" stroke-width="1"/>`;}
   const ins=dist>=a&&dist<=b,cx=X(Math.max(a,Math.min(b,dist)));
-  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${ins?`<g opacity=".35">${p}</g><clipPath id="cdn"><rect x="0" y="0" width="${cx}" height="${H}"/></clipPath><g clip-path="url(#cdn)">${p}</g><line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#fff" stroke-width="2"/>`:p}</svg>`;}
+  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${ins?`<g>${p}</g><clipPath id="cdn"><rect x="0" y="0" width="${cx}" height="${H}"/></clipPath><g clip-path="url(#cdn)"><g opacity=".66">${p.replace(/(fill|stroke)="[^"]*"/g,'$1="#0b0e0e"')}</g></g><line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#fff" stroke-width="2"/>`:p}</svg>`;}
 function raceUi(){const now=performance.now();if(now-raceT<200)return;raceT=now;
   // segmento
   const sc=$('segC');let h='';sc.classList.remove('res');
@@ -2890,7 +2894,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-28-1800"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-28-1900"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>

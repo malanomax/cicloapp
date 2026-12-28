@@ -165,6 +165,7 @@ const TEMI={
   ['Il trattino bianco dice in che <b>zona</b> sei: grigio piano, rosso forte.','#cruL'],
   ['Le icone sopra sono i <b>sensori</b>: 🚴 rullo, ⚡ pedali, ❤️ cuore, 🎮 marce. <b>Verde</b>: funziona. <b>Giallo</b>: non manda i numeri. Clicca per collegare.','#sens'],
   ['A destra: la <b>pendenza</b>, l’altezza e i prossimi 150 metri di strada.','#cruR'],
+  ['In basso il <b>disegno delle salite</b>: i colori accesi sono la strada da fare, quella scura è già fatta. Sotto, in giallo, i <b>km che mancano</b>.','#elevBox'],
   ['Lo vuoi più grande? Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>Grande</b>.','#mCru']],
   n:'Passa col mouse su un’icona per leggere il nome. Se la finestra è piccola resta il cruscotto di prima.',v:['sen','marce']},
  d3:{t:'3D Pieno o 3D Leggero',p:[
