@@ -173,7 +173,12 @@ const TEMI={
   ['<b>Automatica</b>: sceglie l’app. Lascia questa.','#mD3 [data-q=auto]'],
   ['<b>3D Pieno</b>: ombre, erba, più bello. Serve un computer veloce.','#mD3 [data-q=pieno]'],
   ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]']],
-  n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.'},
+  n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.',v:['cose']},
+ cose:{t:'Cosa vedi nel 3D',p:[
+  ['Le <b>case</b>, le chiese e le strade sono al loro posto vero. I colori e la forma sono inventati.'],
+  ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>.'],
+  ['<b>Carabinieri</b>, <b>Polizia</b> e <b>Polizia Locale</b> hanno il cartello e l’auto ferma. Servono a farti capire <b>dove sei</b>.']],
+  n:'Ne manca una? La mappa non la conosce ancora. Premi <b>Segnala</b> 📍 quando ci passi davanti.',v:['segn']},
  marce:{t:'Marce con i comandini',p:[
   ['Servono i comandini <b>Zwift Click</b>, i <b>Zwift Play</b> (in prova) o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Sulla bici metti un rapporto comodo. Poi <b>lascia lì la catena</b>.'],
@@ -263,7 +268,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console
