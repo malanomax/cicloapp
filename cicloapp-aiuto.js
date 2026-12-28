@@ -177,7 +177,7 @@ const TEMI={
   n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.',v:['cose']},
  cose:{t:'Cosa vedi nel 3D',p:[
   ['Le <b>case</b>, le chiese e le strade sono al loro posto vero. I colori e la forma sono inventati.'],
-  ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>.'],
+  ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>. Sulla collina di Torino e al Valentino sono i <b>toret</b> verdi.'],
   ['<b>Carabinieri</b>, <b>Polizia</b> e <b>Polizia Locale</b> hanno il cartello e l’auto ferma. Servono a farti capire <b>dove sei</b>.']],
   n:'Ne manca una? La mappa non la conosce ancora. Premi <b>Segnala</b> 📍 quando ci passi davanti.',v:['segn']},
  marce:{t:'Marce con i comandini',p:[
