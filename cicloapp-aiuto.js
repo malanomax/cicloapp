@@ -178,7 +178,8 @@ const TEMI={
  cose:{t:'Cosa vedi nel 3D',p:[
   ['Le <b>case</b>, le chiese e le strade sono al loro posto vero. I colori e la forma sono inventati.'],
   ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>. Sulla collina di Torino e al Valentino sono i <b>toret</b> verdi.'],
-  ['<b>Carabinieri</b>, <b>Polizia</b> e <b>Polizia Locale</b> hanno il cartello e l’auto ferma. Servono a farti capire <b>dove sei</b>.']],
+  ['<b>Carabinieri</b>, <b>Polizia</b> e <b>Polizia Locale</b> hanno il cartello e l’auto ferma. Servono a farti capire <b>dove sei</b>.'],
+  ['In cima a molte salite trovi il <b>monumento</b> vero, come il Faro della Vittoria alla Maddalena.']],
   n:'Ne manca una? La mappa non la conosce ancora. Premi <b>Segnala</b> 📍 quando ci passi davanti.',v:['segn']},
  marce:{t:'Marce con i comandini',p:[
   ['Servono i comandini <b>Zwift Click</b>, i <b>Zwift Play</b> (in prova) o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],

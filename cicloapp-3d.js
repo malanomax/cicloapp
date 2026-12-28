@@ -1100,7 +1100,7 @@
     for (let i = 0; i < N; i++) { const v = S / n; if (Math.abs(v - hwOf(i)) > 0.08) { mv++; ck.add(Math.floor(RX[i] / CH) + ',' + Math.floor(RZ[i] / CH)); gp.add(Math.floor(i / GP)); } HW[i] = v; if (i + 9 < N) { S += B[i + 9]; n++; } if (i - 8 >= 0) { S -= B[i - 8]; n--; } }
     stC.forEach(k => { ck.add(k); mv++; }); if (!mv) return; if (stC.size) stIndice(); if (ROADG.geo) { roadFill(); ROADG.geo.attributes.position.needsUpdate = true; ROADG.st.forEach(([g, p, sd]) => { stripFill(p, sd); g.attributes.position.needsUpdate = true; }); stGiunti(); }
     ck.forEach(k => pzS.add(k)); pzRun(); POLE_C.clear(); if (gJob && gp.has(gJob.p)) gJob = null; gp.forEach(p => { const im = grassP.get(p); if (im) { sc.remove(im); im.dispose && im.dispose(); } grassP.delete(p); });
-    if (JX.c.length || JX.rings.length) jxSoon(); if (SEG.sem.length || SEG.fuel.length || NV.ft.length || NV.sm.length || NV.ca.length) segSoon(); if (BR.some(Boolean)) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 300); }
+    if (JX.c.length || JX.rings.length) jxSoon(); if (SEG.sem.length || SEG.fuel.length || NV.ft.length || NV.sm.length || NV.ca.length || PIAZP.length) segSoon(); if (BR.some(Boolean)) { clearTimeout(BRG.t); BRG.t = setTimeout(brBuild, 300); }
     log('3D: larghezza della strada secondo il tipo (da ' + (2 * B.reduce((p, q) => Math.min(p, q), 99)).toFixed(1) + ' a ' + (2 * B.reduce((p, q) => Math.max(p, q), 0)).toFixed(1) + ' m)'); }
   function buildRoad() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 1024; const g = c.getContext('2d');
@@ -1253,7 +1253,7 @@ let gJob = null;
     while (J.i < J.i1) { const i = J.i; if (DUP[i] || BR[i] || tnEst(i)) { J.i++; continue; } let dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i]; const Ls = Math.hypot(dx, dz) || 1; dx /= Ls; dz /= Ls;
       for (let k = 0; k < 150; k++) { const sd = rnd() < 0.5 ? -1 : 1, u = rnd(), off = hwOf(i) + 0.2 + Math.pow(rnd(), 1.7) * 17;
         const x = RX[i] + dx * u * Ls - dz * sd * off, z = RZ[i] + dz * u * Ls + dx * sd * off;
-        if (urbanAt(x, z)) continue;
+        if (urbanAt(x, z) || piazOn(x, z)) continue;
         if (townSide(i, sd) && off < hwOf(i) + 2.6) continue;
         const nr = nearRoad(x, z, 8); if (nr && nr.r < nr.w + 0.15) continue; if (onSide(x, z, 0.2)) continue;
         if (nearBuilding(x, z, 4) < 1.2) continue; const h = demH(LAT(z), LON(x)); if (h != null && h < 0.3) continue;
@@ -1651,12 +1651,12 @@ let gJob = null;
   function monInit() { MON.forEach(M => { M.x = X(M.lon); M.z = Z(M.lat); }); }
   function monNear(x, z) { for (const M of MON) if (M.x != null && Math.hypot(x - M.x, z - M.z) < M.r) return true; for (const m of MC.L) if (Math.hypot(x - m.x, z - m.z) < m.r) return true; return false; }
   // 23/12/2026: niente alberi attorno a Superga (la coprivano dalla strada) e inquadratura che si allarga quando il monumento e' davanti e vicino
-  function monLib(x, z) { for (const M of MON) if (M.lib && M.x != null && Math.hypot(x - M.x, z - M.z) < M.lib) return true; for (const m of MC.L) if (Math.hypot(x - m.x, z - m.z) < (m.lib || m.r + 5)) return true; return false; }
+  function monLib(x, z) { if (piazOn(x, z)) return true; for (const M of MON) if (M.lib && M.x != null && Math.hypot(x - M.x, z - M.z) < M.lib) return true; for (const m of MC.L) if (Math.hypot(x - m.x, z - m.z) < (m.lib || m.r + 5)) return true; return false; }
   // ---------- monumenti, chiese e omaggi delle Grandi salite (27/12/2026): modelli in cicloapp-monumenti.js, un solo pezzo ciascuno.
   // Qui: quali servono al giro, quando costruirli (uno alla volta, solo da vicino), quota, lato della strada, compagni di strada. Se il file non arriva il 3D va avanti senza.
   const MC = { L: [], V: [], C: [], t: 0, ms: 0, n: 0 }; C3.monumenti = MC;
   async function mcInit() { try {
-      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2026-12-28-2130'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
+      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2026-12-28-2500'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
       const K = window.MonumentiCime; if (!K) return; K.avvia(T); const N = RX.length, vic = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i++) { const q = (RX[i] - x) ** 2 + (RZ[i] - z) ** 2; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
       for (const o of K.LISTA) { let x = X(o.lo), z = Z(o.la); if (Math.abs(x - RX[0]) > 80000 || Math.abs(z - RZ[0]) > 80000) continue; const [d, i] = vic(x, z); if (d > Math.min(o.far * 0.6, 1800)) continue;
         const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if (o.filo && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
@@ -2123,6 +2123,7 @@ let gJob = null;
     parts.forEach(p => { const im = new T.InstancedMesh(p.geo, p.mat, p.L.length); p.L.forEach((r, k) => { e.set(0, r[3], 0); q.setFromEuler(e); m.compose(v.set(r[0], r[1], r[2]), q, sv.set(r[4], r[5], r[6])); im.setMatrixAt(k, m); });
       im.castShadow = p.mat !== M.green; im.receiveShadow = true; im.frustumCulled = false; G.add(im); });
     try { nvBuild(G); } catch (e) { log('3D fontanelle e supermercati: ' + e.message); }
+    try { scriBuild(G); } catch (e) { log('3D scritte: ' + e.message); }
     try { caBuild(G); } catch (e) { log('3D caserme: ' + e.message); }
     sc.add(G); log('3D: ' + SEG.sem.length + ' semafori, ' + SEG.fuel.length + ' benzinai, ' + NV.ft.length + ' fontanelle, ' + NV.sm.length + ' supermercati, ' + NV.ca.length + ' caserme'); }
   // ---------- NOVITÀ 26/12/2026 (idee di Max): strade e ferrovie che passano SOPRA, gallerie, fontanelle, supermercati, animali ----------
@@ -2252,6 +2253,21 @@ let gJob = null;
       const m = Math.round((r.b - r.a) * 3 / 10) * 10; if (m >= 60) { const tc = document.createElement('canvas'); tc.width = 512; tc.height = 96; const c = tc.getContext('2d'); c.fillStyle = '#1f4fa8'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#f4f4f0'; c.lineWidth = 6; c.strokeRect(7, 7, 498, 82); c.fillStyle = '#f7f7f4'; c.font = 'bold 50px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GALLERIA  ' + m + ' m', 256, 51); const tt = new T.CanvasTexture(tc); tt.encoding = T.sRGBEncoding; const pl = new T.Mesh(new T.PlaneGeometry(4.6, 0.86), new T.MeshLambertMaterial({ map: tt })); pl.position.set(RX[i] + dx * s * 0.42, RY[i] + (r.m === 1 ? 7.6 : 6.72), RZ[i] + dz * s * 0.42); pl.rotation.y = Math.atan2(dx * s, dz * s); G.add(pl); } });
     ovPut(G, A, M.gal, 1); ovPut(G, O, M.omb); ovPut(G, L, M.luc); ovPut(G, E, Mu, 1); ovPut(G, V, r.m === 1 ? (RY[a] + e0 > 2250 ? M.nev : M.pra) : M.con, 1); }
   // ---------- FONTANELLE e SUPERMERCATI ----------
+  // ---------- PIAZZALI FATTI A MANO e SCRITTE SULLA STRADA (28/12/2026, Max: Colle della Maddalena). Forma presa dalla vista aerea: metri a est e a nord del punto la/lo; la strada passa in mezzo ----------
+  const PIAZ = [{ la: 45.03057, lo: 7.72354, P: [[[-73.8, -20.3], [-65.8, -30.8], [-56.1, -44.7], [-55.3, -55.3], [-49.4, -47.7], [-34.2, -27.9], [-23.2, -17.3], [-14.8, -8.9], [-22.4, -6.3], [-42.6, -4.6], [-59.5, -13.1]], [[-14.8, -25.7], [-7.2, -17.3], [-4.6, -30.8], [3, -51.1], [2.1, -78.5], [-3.4, -100], [-20.7, -88.2], [-14.8, -63.7], [-13.9, -42.6]]] }], PIAZP = [];
+  function piazInit() { PIAZ.forEach((q, k) => { const x = X(q.lo), z = Z(q.la); if (!nearRoute(x, z, 250)) return; q.P.forEach((p, j) => { const g = p.map(([e, n]) => ({ lon: LON(x + e), lat: LAT(z - n) })); PIAZP.push(p.map(([e, n]) => [x + e, z - n])); osmElement({ type: 'way', id: 'piaz' + k + j, geometry: [...g, g[0]], tags: { amenity: 'parking' } }, new Set()); }); }); }
+  const piazOn = (x, z) => PIAZP.length > 0 && PIAZP.some(P => pip(x, z, P));
+  // scritte: si leggono pedalando; t dall'alto (più lontano) in basso; prima = metri prima del punto dove finisce la scritta
+  const SCRI = [{ la: 45.03057, lo: 7.72354, prima: 6, t: ['COLLE DELLA', 'MADDALENA', '715 m'] }], SCRM = {};
+  function scriBuild(G) { SCRI.forEach((s, k) => { const x = X(s.lo), z = Z(s.la), fine = segNearIdx(x, z, 39) - Math.round(s.prima / 3), n = s.t.length * 2, i0 = fine - n; if (i0 < 2 || fine > RX.length - 3) return; for (let i = i0; i <= fine; i++) if (BR[i] || tnEst(i) || DUP[i]) return;
+      if (!SCRM[k]) { const c = document.createElement('canvas'); c.width = 512; c.height = 340 * s.t.length; const g = c.getContext('2d'); g.fillStyle = '#f6f5ef'; g.textAlign = 'center'; g.textBaseline = 'middle'; s.t.forEach((t, j) => { g.save(); g.translate(256, 170 + j * 340); g.font = '900 100px Arial, sans-serif'; const w = g.measureText(t).width; g.scale(Math.min(1.5, 480 / w), 3.1); g.fillText(t, 0, 0); g.restore(); });
+        g.globalCompositeOperation = 'destination-out'; for (let q = 0; q < 1500; q++) { g.fillStyle = 'rgba(0,0,0,' + (0.15 + Math.random() * 0.4) + ')'; g.fillRect(Math.random() * 512, Math.random() * c.height, 1 + Math.random() * 3, 2 + Math.random() * 8); }
+        const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; SCRM[k] = new T.MeshLambertMaterial({ map: t, transparent: true, opacity: 0.94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: T.DoubleSide }); }
+      // sotto la scritta la riga di mezzo non c'è: striscia dello stesso asfalto
+      { const rm = [].concat(ROADG.mesh.material)[0], P = [], U = [], I = []; if (!SCRM.a) { SCRM.a = rm.clone(); SCRM.a.polygonOffsetFactor = SCRM.a.polygonOffsetUnits = -3.5; } for (let i = i0; i <= fine; i++) { const [dx, dz] = segDir(i), W = 0.34; [-1, 1].forEach(o => { P.push(RX[i] - dz * o * W, RY[i] + 0.048, RZ[i] + dx * o * W); U.push(0.6 + o * 0.045, RD[i] / 9); }); if (i < fine) { const a = (i - i0) * 2; I.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((v, j) => j % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const o = new T.Mesh(g, SCRM.a); o.receiveShadow = true; G.add(o); }
+      const P = [], U = [], I = []; for (let i = i0; i <= fine; i++) { const [dx, dz] = segDir(i), W = Math.min(hwOf(i) - 0.5, 2.8); [-1, 0, 1].forEach(o => { P.push(RX[i] - dz * o * W, RY[i] + 0.055, RZ[i] + dx * o * W); U.push((o + 1) / 2, (i - i0) / n); }); if (i < fine) { const a = (i - i0) * 3; for (const o of [0, 1]) I.push(a + o, a + o + 1, a + o + 4, a + o, a + o + 4, a + o + 3); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); { const a = g.attributes.normal; if (a.getY(0) < 0) for (let i = 0; i < a.count; i++) a.setXYZ(i, -a.getX(i), -a.getY(i), -a.getZ(i)); } const o = new T.Mesh(g, SCRM[k]); o.receiveShadow = true; o.renderOrder = 3; G.add(o); }); }
   const NV = { ft: [], sm: [], ca: [] };
   function ftAdd(x, z) { if (!C3.ready) return; const i = segNearIdx(x, z, 26); if (i < 0 || BR[i] || tnEst(i)) return; if (NV.ft.some(p => Math.hypot(p.x0 - x, p.z0 - z) < 12)) return; const [dx, dz] = segDir(i), nx = -dz, nz = dx, l = (x - RX[i]) * nx + (z - RZ[i]) * nz, sd = l >= 0 ? 1 : -1;
     const to = inTorino(x, z), w = hwOf(i);   // toret: grande e ben visibile (2,6 m), staccato dalla strada; se non ci sta, più piccolo
@@ -2432,7 +2448,7 @@ let gJob = null;
     const rs = () => { const r = cv.getBoundingClientRect(); if (!r.width) return; rd.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
     new ResizeObserver(rs).observe(cv); rs();
     status('Costruisco il mondo 3D…'); await mcInit();
-    C3.ready = true; C3.pos = { x: RX[0], z: RZ[0] };
+    C3.ready = true; C3.pos = { x: RX[0], z: RZ[0] }; try { piazInit(); if (SCRI.some(s => nearRoute(X(s.lo), Z(s.la), 60))) segSoon(); } catch (e) { log('3D piazzali: ' + e.message); }
     plan(true);
     loadOcean().catch(e => log('3D: mare non caricato (' + e.message + ')')); loadOSM();
     log(`3D: strada di ${(o.LEN / 1000).toFixed(1)} km, ${RX.length} punti`);
