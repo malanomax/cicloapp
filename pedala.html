@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-28-1400-prepara';
+var CICLOAPP_BUILD='2026-12-28-1500-indietro';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -170,8 +170,8 @@ button.go:hover,.strava-btn:hover{animation:none}
   #prep .sx{position:relative;overflow:hidden;background:#f43316;clip-path:polygon(0 0,100% 0,calc(100% - 7.8vh) 100%,0 100%);color:#121617}
   #prep .st{position:absolute;inset:0;clip-path:polygon(0 0,calc(100% - 10px) 0,calc(100% - 7.8vh - 10px) 100%,0 100%);background:linear-gradient(#cfdae6 0,#e9eef2 58.4%,#8f949a 58.6%,#999ca1 100%)}
   #prep .st canvas{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important;visibility:visible!important;pointer-events:none}
-  #prep .gi{position:absolute;left:clamp(16px,2.6vw,38px);top:clamp(14px,3.4vh,30px);right:12%;z-index:2}#prep .gi b{display:block;font:italic 800 clamp(20px,3.2vw,58px)/1.05 var(--display);text-transform:none}#prep .gi span{font-size:clamp(14px,1.35vw,24px)}
-  #prep .gi i{display:block;font:italic 800 clamp(18px,2vw,28px)/1.2 var(--display);letter-spacing:1px;color:#b81f06}
+  #prep .gi{position:absolute;left:clamp(16px,2.6vw,38px);top:clamp(14px,3.4vh,30px);right:12%;z-index:2}#prep .gi b{display:block;font:italic 800 clamp(20px,min(2.8vw,5vh),52px)/1.05 var(--display);text-transform:none}#prep .gi span{font-size:clamp(14px,1.35vw,24px)}
+  #prInd{display:block;min-height:44px;margin:0 0 clamp(6px,1.2vh,10px);padding:6px 18px 6px 14px;font-size:20px;text-transform:none;background:#121617;border:1px solid #121617;color:#fff}
   #prep svg.al{position:absolute;left:5%;bottom:3.5%;width:80%;height:9%;z-index:2}
   #prep .dx{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:clamp(12px,3.4vh,30px) clamp(14px,2.6vw,38px);overflow:auto}
   #prep h2{margin:0;font:italic 800 clamp(32px,4.2vw,78px)/1 var(--display);text-transform:none}#prep .so{margin:6px 0 0;font-size:clamp(15px,1.45vw,26px);color:#cdd5d4}
@@ -198,8 +198,10 @@ button.go:hover,.strava-btn:hover{animation:none}
   #prAlt{width:clamp(140px,14vw,192px);background:transparent;border:1px solid #56605f;font:600 clamp(14px,1.3vw,18px)/1.3 inherit;font-family:"Muli","Mulish",sans-serif;font-style:normal;text-transform:none;letter-spacing:0}
   #prep .pu{position:absolute;z-index:3;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;font:italic 800 27px/1 var(--display);background:#3a4446;color:#fff;transition:background .3s}
   #prep .pu[data-s=ok]{background:#3ccf6b;color:#0d1a11}#prep .pu[data-s=ko]{background:#ffc64d;color:#241a00;border-color:#c92409}#prep .pu[data-s=fai]{background:#fff;color:#121617;border-color:#c92409;transform:scale(1.3)}
-  @media(max-width:820px){#prep{grid-template-columns:1fr;grid-template-rows:30vh 1fr}#prep .sx,#prep .st{clip-path:none}#prep svg.al,#prep .gi b,#prep .gi i{display:none}#prep .pu{width:36px;height:36px;margin:-18px 0 0 -18px;font-size:20px;border-width:3px}#prep .r{padding:8px 12px;gap:6px 10px}#prep .r button{min-width:104px;font-size:19px;padding:8px 12px}#prep .r .ok{min-width:0}}
+  @media(max-width:820px){#prep{grid-template-columns:1fr;grid-template-rows:30vh 1fr}#prep .sx,#prep .st{clip-path:none}#prep svg.al,#prep .gi b,#prep .gi span{display:none}#prep .pu{width:36px;height:36px;margin:-18px 0 0 -18px;font-size:20px;border-width:3px}#prep .r{padding:8px 12px;gap:6px 10px}#prep .r button{min-width:104px;font-size:19px;padding:8px 12px}#prep .r .ok{min-width:0}}
   #prep .te{position:relative;padding-right:130px}#prAiu{position:absolute;right:0;top:2px;min-height:44px;font-size:18px;padding:6px 16px;text-transform:none}
+  #prAlt[hidden]{display:none}
+  @media(min-width:821px) and (max-height:680px){#prep .r{min-height:58px;padding:5px 18px}#prep .r[data-s=fai],#prep .r[data-s=ko]{padding:10px 18px}#prep .r[data-s=fai] .c,#prep .r[data-s=ko] .c{min-height:52px}#prep .dx{gap:8px}#prep .dx .fo button{min-height:54px!important;padding-top:6px;padding-bottom:6px}}
   #avSc{position:fixed;inset:0;z-index:950;background:rgba(5,6,6,.78);display:grid;place-items:center;padding:14px}#avSc[hidden]{display:none}
   #avSc .pan{background:#111414;border-top:4px solid var(--primario);border-radius:14px;padding:16px 18px 18px;width:min(1240px,100%);max-height:calc(100dvh - 28px);overflow:auto}
   #avSc .tes{display:flex;align-items:center;gap:12px;position:sticky;top:-16px;background:#111414;z-index:2;padding:4px 0}#avSc h2{margin:0;font-size:28px;flex:1}#avSc h4{margin:10px 0 6px;font:700 18px var(--display);text-transform:uppercase;color:#c4cbc9}
@@ -440,12 +442,12 @@ button.go:hover,.strava-btn:hover{animation:none}
 
   <div id="prep" hidden role="dialog" aria-modal="true" aria-labelledby="prT">
     <div class="sx"><div class="st" id="prStudio"></div>
-      <div class="gi"><i>RULLIN</i><b id="prNome"></b><span id="prDati"></span></div>
+      <div class="gi"><button id="prInd" title="Torna indietro">‹ Cambia percorso</button><b id="prNome"></b><span id="prDati"></span></div>
       <svg class="al" viewBox="0 0 480 84" preserveAspectRatio="none" aria-hidden="true"><path id="prAlti" fill="#121617"/></svg>
       <span class="pu" id="puRl" aria-hidden="true">1</span><span class="pu" id="puHr" aria-hidden="true">2</span><span class="pu" id="puPm" aria-hidden="true">3</span><span class="pu" id="puCm" aria-hidden="true">4</span></div>
     <div class="dx"><div class="te"><button id="prAiu" title="Apri l’Aiuto">? Aiuto</button><h2 id="prT">Prepara la bici</h2><p class="so" id="prSo" role="status"></p></div>
       <div class="ri" id="prRi"></div>
-      <div class="fo"><button class="go" id="prVia">Parti</button><button id="prAlt">Cambia percorso</button></div></div>
+      <div class="fo"><button class="go" id="prVia">Parti</button><button id="prAlt">Guarda il percorso senza rullo</button></div></div>
   </div>
   <div id="avSc" hidden role="dialog" aria-modal="true" aria-label="Scegli il ciclista"><div class="pan">
     <div class="tes"><h2 class="d">Scegli il ciclista</h2><button id="potBtn2" class="pw" aria-pressed="true">Poteri: sì</button><button id="avChiudi" aria-label="Chiudi">✕</button></div><p id="avScN" hidden></p>
@@ -2211,7 +2213,8 @@ const prEl=k=>$('pr'+k[0].toUpperCase()+k[1]);
       PREP.mano=1;$(b).click();});
     e.querySelector('.x').addEventListener('click',()=>{PREP.no[k]=1;prepTick();});});
   $('prVia').addEventListener('click',()=>{prepChiudi();if(AUTO&&realLive()){AU.armed=true;AU.hold=0;if(watt<40)wkMsg('<b>Pedala</b> e si parte!',5000);}else $('play').click();});
-  $('prAlt').addEventListener('click',()=>{if(RL.dev&&RL.live)location.href=ELENCO;else prepChiudi();});
+  $('prAlt').addEventListener('click',prepChiudi);
+  $('prInd').addEventListener('click',()=>{if(time>0)prepChiudi();else vaiElenco();}); // pedalata già cominciata: si torna lì, non si perde niente
   $('prAiu').addEventListener('click',()=>{if(window.CicloAiuto)CicloAiuto.apri('prep');});
   document.addEventListener('keydown',e=>{if(!PREP.on||!$('prep').contains(e.target)&&e.target!==document.body)return;if(e.key!=='Tab')e.stopPropagation();},true); // Esc, frecce e spazio qui non toccano la pedalata
   $('prepBtn').addEventListener('click',()=>{if(!mFermo())return;$('drawer').hidden=true;$('setBtn').setAttribute('aria-expanded','false');prepApri();});})();
@@ -2227,7 +2230,7 @@ function prepStato(k){const now=performance.now(),D={rl:RL.dev,hr:hrDev,pm:PM.de
 function prepTick(){if(!PREP.on)return;PREP.cad=realLive()?(cadReal()||(watt>25?70:0)):0;const st={},mem=k=>!!SM.get(k);PRK.forEach(([k])=>st[k]=prepStato(k));
   const n=x=>x&&x.name?String(x.name).replace(/[<>&]/g,''):'',scr=(e,q,h)=>{const x=e.querySelector(q);if(x.innerHTML!==h)x.innerHTML=h;},giu=k=>mem(k)?', '+(k==='hr'?'me la ricordo':'me li ricordo')+': basta un clic':'';
   for(const [k,nm] of PRK){const e=prEl(k),s=st[k];let S=s,b=nm,t='',v='',c='Collega',al=false;
-    if(k==='rl'){if(s==='no')S='fai';if(S==='fai'){b=mem('rl')?'Accendi il rullo':'Collega il rullo';t='Fai due giri di pedale per svegliarlo. Poi premi qui sotto. Si apre una finestrella: clicca '+(mem('rl')&&SM.get('rl').name?'«'+n(SM.get('rl'))+'»':'il nome del rullo')+' e poi <b>Abbina</b>.';c='Collega il rullo';}
+    if(k==='rl'){if(s==='no')S='fai';if(S==='fai'){b=mem('rl')?'Accendi il rullo':'Collega il rullo';t='Fai due giri di pedale, poi premi qui sotto. Nella finestrella clicca il tuo rullo'+(mem('rl')&&SM.get('rl').name?' (l’ultima volta: '+n(SM.get('rl'))+')':'')+' e poi <b>Abbina</b>.';c='Collega il rullo';}
       else if(s==='va')t=RL.dev?'Mi collego…':'Lo cerco da solo: fai due giri di pedale';else if(s==='ok'){t=n(RL.dev)||'Obbligatorio';v=Math.round(RL.w)+'<small>W</small>';}else{b='Il rullo non manda i numeri';t='Fai due giri di pedale. Chiudi Zwift, Rouvy e le altre app del rullo.';c='Riprova';}}
     if(k==='hr'){if(s==='ok'){t=coreDev?'Battito dal CORE':n(hrDev)||'Facoltativa';v=hrNow+'<small>bpm</small>';}else if(s==='ko'){b='La fascia non manda i battiti';t='Bagnala e stringila bene. Se resta giallo, cambia la pila.';c='Riprova';}else t=s==='va'?(hrDev?'Aspetto i battiti…':'La cerco da sola: indossala'):'Facoltativa'+(giu(k)||', per vedere i battiti');}
     if(k==='pm'){if(s==='ok'){const w=pmTot();v=Math.round(w!=null?w:(fresh(PM)?PM:PM2).w)+'<small>W</small>';t=PM.dev&&PM2.dev?'Sinistro e destro':n(PM.dev||PM2.dev)||'Facoltativi';if(pmManca()){al=true;t='Mandano metà dei watt: collega l’altro lato';c='Altro lato';}}else if(s==='ko'){b='I pedali non mandano i watt';t='Girali per 5 secondi. Se resta giallo, cambia la pila. Se parti così, uso i watt del rullo.';c='Riprova';}else t=s==='va'?(PM.dev||PM2.dev?'Gira i pedali…':'Li cerco da solo: gira i pedali'):'Facoltativi'+(giu(k)||', senza uso i watt del rullo');}
@@ -2235,7 +2238,7 @@ function prepTick(){if(!PREP.on)return;PREP.cad=realLive()?(cadReal()||(watt>25?
     if(e.dataset.s!==S)e.dataset.s=S;if(al)e.dataset.altro='1';else delete e.dataset.altro;scr(e,'.t b',b);scr(e,'.t span',t);scr(e,'.v',v);scr(e,'.c',s==='va'&&!({rl:RL.dev,hr:hrDev,pm:PM.dev||PM2.dev}[k])?'Collega':s==='va'?'Aspetta…':c);$('pu'+k[0].toUpperCase()+k[1]).dataset.s=S;}
   const pr=!!(RL.dev&&RL.live),chi=PRK.filter(([k])=>mem(k)||st[k]==='ok'),verdi=pr&&chi.every(([k])=>st[k]==='ok')&&(!CM.dev||!cmManca())&&!pmManca(),tutti=verdi&&!PREP.mano,quattro=PRK.every(([k])=>st[k]==='ok')&&verdi,ko=PRK.find(([k])=>k!=='rl'&&st[k]==='ko'),V=$('prVia');
   const T=tutti||quattro?'Tutto pronto':pr?'Puoi partire':'Prepara la bici',S2=tutti&&AUTO?'Pedala e si parte da soli, oppure premi PARTI.':tutti||quattro?'Premi PARTI.':pr?(ko?'Il rullo va bene. Un sensore facoltativo non manda i numeri.':'Il rullo c’è. Se vuoi, collega anche il resto.'):'Serve solo il rullo. Il resto è facoltativo.';
-  if($('prT').textContent!==T)$('prT').textContent=T;if($('prSo').textContent!==S2)$('prSo').textContent=S2;V.disabled=!pr;V.textContent=pr?'PARTI':'Per partire collega il rullo';$('prAlt').textContent=pr?'Cambia percorso':'Guarda il percorso senza rullo';
+  if($('prT').textContent!==T)$('prT').textContent=T;if($('prSo').textContent!==S2)$('prSo').textContent=S2;V.disabled=!pr;V.textContent=pr?'PARTI':'Per partire collega il rullo';$('prAlt').hidden=pr;const ID=time>0?'‹ Torna alla pedalata':'‹ Cambia percorso';if($('prInd').textContent!==ID)$('prInd').textContent=ID;
   // tutto verde e si pedala da 3 secondi: si parte senza toccare il mouse
   PREP.pt=tutti&&AUTO&&watt>=40?PREP.pt+0.25:0;if(PREP.pt>=3){prepChiudi();AU.armed=true;AU.hold=0;}prepPunti();}
 setInterval(prepTick,250);
@@ -2792,7 +2795,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-28-1000"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-28-1500"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>

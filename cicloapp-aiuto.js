@@ -133,7 +133,8 @@ const TEMI={
   ['<b>Obbligatorio è solo il rullo.</b> Fai due pedalate, poi premi <b>Collega il rullo</b>.','#prRl'],
   ['Fascia cardio, pedali e Click sono <b>facoltativi</b>.','#prHr,#prPm,#prCm'],
   ['<b>Verde</b>: funziona. <b>Giallo</b>: è collegato ma non manda i numeri.'],
-  ['Premi <b>PARTI</b>.','#prVia']],
+  ['Premi <b>PARTI</b>.','#prVia'],
+  ['Percorso sbagliato? Premi <b>‹ Cambia percorso</b>, in alto a sinistra.','#prInd']],
   n:'Se i sensori si collegano da soli non premere niente: pedala e si parte. Per riaprirla: <b>Menu</b>, poi <b>Sensori</b>, poi <b>Prepara la bici</b>.',v:['sen','marce','lati','problemi','auto']},
  sen:{t:'Collegare il rullo',p:[
   ['Fai due pedalate: il rullo si sveglia.'],

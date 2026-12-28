@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-28-1400-v131';
+var CICLOAPP_BUILD='2026-12-28-1500-v132';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var ISC_LINK=/[?&]iscritti=1/.test(location.search);
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
@@ -86,9 +86,9 @@ label.s input,label.s select{width:100%;font-size:17px}
 .tab[aria-selected=true]{color:#fff;border-bottom-color:var(--primario)}
 .tab .n{font-size:18px;color:var(--primario);margin-left:6px}
 #bar .sp{flex:1}#bar .fbtn,#bar button.ghost{font-size:18px;min-height:46px}
-#filters{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#filters .sp{flex:1}#filters .fbtn,#filters #demoCard{font-size:18px;min-height:46px}
+#filters{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#filters .sp{flex:1}#filters .fbtn{font-size:18px;min-height:46px}
 #vista .chip{font-size:17px;padding:4px 11px}#vista,#buchi{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#buchi .chip{font-size:15px;padding:3px 10px;min-height:38px}#buchiRow{margin-top:8px}#buchiRow[hidden]{display:none}#vistaBox{margin:12px 0 4px}#vistaInfo{font-size:14px}
-#bar .fbtn,#bar #demoCard{font-size:18px;min-height:46px}
+#bar .fbtn{font-size:19px;min-height:46px;padding:8px 18px;background:#fff;border-color:#fff;color:#121617}
 #filters input,#filters select{font-size:17px;min-height:46px}
 #fLuogo{width:200px}#fNome{width:200px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -144,7 +144,7 @@ label.s input,label.s select{width:100%;font-size:17px}
 #list.rows .itemw .del{top:50%;transform:translateY(-50%);right:auto;left:106px}
 @media(max-width:820px){#list.rows .pv{width:96px}#list.rows .item .b{grid-template-columns:1fr}#list.rows .item .k{grid-row:auto;grid-column:1;font-size:20px;margin-top:2px}#list.rows .itemw .del{left:52px}}
 #list{flex:1;min-height:0;overflow:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start;padding:2px 4px 20px 2px}
-.item{display:flex;flex-direction:column;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;cursor:pointer;font:inherit;color:#fff;text-transform:none;letter-spacing:0;font-style:normal;min-height:auto}
+.item{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;cursor:pointer;font:inherit;color:#fff;text-transform:none;letter-spacing:0;font-style:normal;min-height:auto}
 .item:hover{border-color:#5a6464}
 .item[aria-current=true]{border-color:var(--primario)}
 .pv{position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;background:#1a2620}
@@ -222,7 +222,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
   #bar{flex-wrap:wrap;row-gap:8px}#bar .sp{display:none}
   #bar [role=tablist]{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}#bar [role=tablist]::-webkit-scrollbar{display:none}
   .tab{flex:none}.tab{font-size:21px;padding:6px 9px;white-space:nowrap}.tab .n{font-size:15px}
-  #bar .fbtn,#bar #demoCard{font-size:16px;min-height:40px;padding:6px 10px;white-space:nowrap;flex:none}
+  #bar .fbtn{font-size:16px;min-height:40px;padding:6px 12px;white-space:nowrap;flex:none}
   #filters{gap:8px}#quick{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}
   .chip{font-size:16px;min-height:40px;padding:3px 13px;white-space:nowrap;flex:none}
   #fLuogo,#fNome{flex:1 1 160px;width:auto}#filters select,#filters input{min-height:42px;font-size:16px}#moreBtn{font-size:16px;min-height:42px}
@@ -301,7 +301,7 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 button,.fbtn{transition:transform .25s var(--molla),box-shadow .25s,background-color .2s,border-color .2s,color .2s,opacity .2s}
 @media (hover:hover){
  button:not(:disabled):not(.tab):not(.item):not(.link):not(.del):not(.rf):not(.sg):not(.esci):hover,.fbtn:hover{transform:translateY(-3px) scale(1.04);border-color:#f43316;box-shadow:0 0 0 2px #f43316,0 10px 18px rgba(0,0,0,.45)}
- button.ghost:not(:disabled):hover,.fbtn:hover{background:#000}
+ button.ghost:not(:disabled):hover{background:#000}
  button.go:not(:disabled):hover{transform:translateY(-5px) scale(1.07);background:#f43316;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
  #goBtn:not(:disabled):hover{transform:translateY(-4px) scale(1.02);box-shadow:0 -14px 22px 6px rgba(17,20,20,.92),0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(244,51,22,.75)}
  .strava-btn:not(:disabled):hover{transform:translateY(-5px) scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 32px 6px rgba(252,76,2,.7)}
@@ -358,7 +358,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 #athPop button:not(.esci):active,#who:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.4),inset 0 2px 4px rgba(0,0,0,.35)}
 /* 23/12: Grandi salite */
 .tab{white-space:nowrap;flex:none}
-@media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn,#bar.sal #demoCard{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
+@media(min-width:821px){.tab{font-size:clamp(13px,calc(2.1vw - 13.5px),24px);padding:6px 6px}.tab .n{font-size:.72em;margin-left:4px}#bar [role=tablist]{max-width:100%}#bar.sal .fbtn{display:none}#nazBox .chip{font-size:16px;min-height:40px;padding:3px 12px}.tab::after{left:8px;right:8px}}
 #n-sal,#finteBtn[hidden]{display:none!important}
 #finteBtn{font:700 12px Muli,sans-serif;text-transform:none;letter-spacing:0;min-height:26px;padding:1px 9px;align-self:center;color:#cfd6d4}#finteBtn[aria-pressed=true]{color:#fff}
 #filters.sal #fNome{flex:1 1 380px;max-width:620px}
@@ -390,7 +390,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.3.1 · 28 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.3.2 · 28 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
@@ -423,8 +423,7 @@ button.go:hover,.strava-btn:hover{animation:none}
         <button class="tab d" role="tab" id="t-mie" aria-selected="false" data-tab="mie">Le mie uscite<span class="n" id="n-mie"></span></button>
       </div>
       <div class="sp"></div>
-      <label class="fbtn">+ Importa GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml" hidden multiple></label>
-      <button type="button" class="ghost" id="demoCard">Demo</button>
+      <label class="fbtn" title="Carica un percorso da un file GPX"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 9.5 12 3.5 18 9.5M4 15v5.5h16V15" fill="none" stroke="#f43316" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Importa GPX<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml" hidden multiple></label>
     </div>
 
     <form id="filters" onsubmit="return false" aria-label="Filtri">
@@ -1055,8 +1054,6 @@ $('goBtn').addEventListener('click',()=>{if(!T||!sel)return;const[a,b]=tratto();
   const go_=$('goBtn');go_.disabled=true;
   Promise.all([CicloArch.setPercorso(perc),sel.fonte!=='demo'?addArchivio({key:/^[ar]/.test(sel.key)?'s'+sel.key:sel.key,fonte:sel.fonte==='att'||sel.fonte==='per'?'strava':sel.fonte,nome,data:sel.data,dist:ST.dist,gain:Math.round(ST.gain),dur:sel.dur||0,raw:T,tempi:sel.tempi||null}):true])
     .then(([ok])=>{if(!ok){go_.disabled=false;toast('Non riesco a salvare il percorso nel browser.');return;}location.href=RIDE+'?percorso=1';});});
-function openDemo(){CicloArch.setPercorso(null).then(()=>{location.href=RIDE;});}
-$('demoCard').addEventListener('click',openDemo);
 $('delBtn').addEventListener('click',()=>{if(sel)delArchivio(sel.key);});
 $('detBack').addEventListener('click',()=>document.body.classList.remove('det'));
 $('det').addEventListener('transitionend',()=>{if(map&&document.body.classList.contains('det')){map.invalidateSize();if(T)drawTratto();}});
@@ -1087,7 +1084,7 @@ function drawIntro(busy){
       <div class="acts" style="margin-top:16px"><button class="go" id="iGo">Entra e scegli il percorso</button><button class="link" id="iSw">Non sei ${nome}? Cambia account</button></div>`;
     $('iGo').onclick=closeIntro;$('iSw').onclick=()=>{CicloStrava.scollega();try{localStorage.removeItem('cicloapp.profilo')}catch(e){}cache.att=null;cache.per=null;$('atSrc').textContent='';drawIntro();drawStrava();render();};
   }else{
-    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="link" id="iNo">Entra senza Strava (GPX o demo)</button></div>`;
+    $('iBox').innerHTML=`<div class="acts"><button class="strava-btn" id="iSt" ${busy?'disabled':''}>${busy?'<span class="spin"></span> In attesa di Strava…':SV+' Accedi con Strava'}</button><button class="link" id="iNo">Entra senza Strava (con un file GPX)</button></div>`;
     $('iSt').onclick=async()=>{drawIntro(true);try{await CicloStrava.collega(t=>{$('iMsg').textContent=t;});$('iMsg').textContent='';await leggiProfilo();load();}catch(e){drawIntro();$('iMsg').textContent='Non riuscito: '+e.message;}};
     $('iNo').onclick=closeIntro;}}
 function closeIntro(){$('intro').classList.add('out');setTimeout(()=>{try{$('iVid').pause()}catch(e){}},600);}
@@ -1120,7 +1117,7 @@ drawIntro();if(CicloStrava.stato())leggiProfilo();
 {let el=/[?&]elenco=1/.test(location.search);try{const t=+sessionStorage.getItem('cicloapp.elenco')||0;if(el)sessionStorage.setItem('cicloapp.elenco',String(Date.now()));else if(t&&Date.now()-t<15000)el=true;}catch(e){}
  if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-28-1000"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-28-1500"></script>
 <script>/* 27/12/2026: avviso una volta sola: le statistiche dicono anche chi ha pedalato (ID Strava). Finché non si preme «Ho capito» restano senza nome */
 (function(){var K='rullin.avviso1',lg=function(k){try{return localStorage.getItem(k);}catch(e){return null;}},sc=function(k,v){try{localStorage.setItem(k,v);}catch(e){}};
   if(lg(K)||lg('rulli.diretta')==='0')return;
