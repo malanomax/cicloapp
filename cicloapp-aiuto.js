@@ -81,7 +81,8 @@ const TEMI={
   n:'Le vedi solo su questo computer.'},
  percorso:{t:'Prima di partire',p:[
   ['Scegli come vedere la strada.','#vista'],
-  ['Premi <b>Pedala questo percorso</b>.','#goBtn']],
+  ['Premi <b>Pedala questo percorso</b>.','#goBtn'],
+  ['Si apre <b>Prepara la bici</b>: collega il rullo.']],
   n:'Senza rullo si apre sulla <b>mappa</b>. Quando colleghi il rullo arrivano le foto.'},
  io:{t:'I tuoi dati',p:[
   ['Scrivi il tuo <b>peso</b>.','#kg'],
@@ -127,6 +128,13 @@ const TEMI={
   ['Tu pedala. Ai watt ci pensa il rullo.'],
   ['Troppo duro? Premi <b>−</b>.','#wm'],
   ['Ti blocchi? Spegni <b>ERG</b>, riparti e riaccendilo.','#ergBtn']]},
+ prep:{t:'Prepara la bici',p:[
+  ['Si apre dopo che hai scelto il percorso. Serve a collegare tutto <b>prima</b> di pedalare.'],
+  ['<b>Obbligatorio è solo il rullo.</b> Fai due pedalate, poi premi <b>Collega il rullo</b>.','#prRl'],
+  ['Fascia cardio, pedali e Click sono <b>facoltativi</b>.','#prHr,#prPm,#prCm'],
+  ['<b>Verde</b>: funziona. <b>Giallo</b>: è collegato ma non manda i numeri.'],
+  ['Premi <b>PARTI</b>.','#prVia']],
+  n:'Se i sensori si collegano da soli non premere niente: pedala e si parte. Per riaprirla: <b>Menu</b>, poi <b>Sensori</b>, poi <b>Prepara la bici</b>.',v:['sen','marce','lati','problemi','auto']},
  sen:{t:'Collegare il rullo',p:[
   ['Fai due pedalate: il rullo si sveglia.'],
   ['Premi <b>Collega rullo</b>.','#rlBtn'],
@@ -246,7 +254,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console
@@ -254,6 +262,7 @@ const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target=
 // quale schermata è aperta
 function dove(){
  if(PED){if(vis(q('#segP')))return 'segn';if(vis(q('#fin')))return 'fine';const d=q('#drawer');
+  if(q('#prep')&&!q('#prep').hidden)return 'prep';
   if(d&&!d.hidden){const k=d.dataset.tab||'sen';if(k==='sen'){const a=q('#rlBox details.adv');return a&&a.open?'tara':'sen';}return TEMI[k]?k:'sen';}
   if(q('#ergBtn')&&q('#ergBtn').getAttribute('aria-pressed')==='true')return 'erg';
   // col rullo (o i pedali) collegato si parte pedalando: «Premi Pedala» si dice solo se la partenza automatica è spenta

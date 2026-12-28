@@ -611,7 +611,7 @@ function monta(K){const Q=livello(K.rd);if(Q==='alta'){DET=.6;SUB=1;OMBRE=1024;}
  sc.traverse(o=>{if(o.isMesh&&!o.material.isShadowMaterial&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true;}});
  {const sal=new Set([RID.obj,RR,RF,CO,PG,...PU.map(p=>p.g)]);legs.forEach(l=>{sal.add(l.sole);sal.add(l.ft);});K.crankArms.forEach(o=>sal.add(o));unisci(lean,sal);[RR,RF,CO,PG,...PU.map(p=>p.g)].forEach(g=>unisci(g,new Set()));RID.obj.traverse(o=>{if(o.isBone&&/^foot/.test(o.name))unisci(o,new Set());});}
  const mz=V(crono?.056+0:FIT.hx,0,0),giro=crono?-1.25:mtb?-.15:-.55,ap=[V(-.30,-.7,.9),V(.30,-.7,.9)],apm=[V(-.75,-.35,.7),V(.75,-.35,.7)];
- return{livello:Q,scheda:scheda(rd),dx,portale(g){g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(conv);});},
+ return{livello:Q,scheda:scheda(rd),dx,ruotaD:RR,asseD:A.r.clone(),raggioD:Rr,portale(g){g.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(conv);});},
   // ritocchi alla posa: mani che stringono, gomiti, e per i nuovi caviglie e bacino vivi
   posa(p,crank,st){p.mano={giro:giro*(crono?1-st:1),chiudi:0};if(!crono)for(const h of p.hands){h.x+=0;h.y+=.010;h.z+=.010;}
    if(!C.fuso){p.look=crono?p.look:0;if(st<.01)p.elbowBend=crono?V(0,-1,.2):mtb?apm:ap;const k=Math.cos(crank)*(1-st);p.hip.x+=k*.008;p.sho.x-=k*.006;
