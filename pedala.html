@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-28-1500-indietro';
+var CICLOAPP_BUILD='2026-12-28-1800-cruscotto';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -421,6 +421,40 @@ button.go:hover,.strava-btn:hover{animation:none}
   #drawer .sb.on{background:#1fae5b;border-color:#1fae5b;color:#fff;box-shadow:0 0 12px rgba(31,174,91,.45)}
   #drawer .sb.wait{background:#d9a400;border-color:#d9a400;color:#111}
   @media(max-width:1100px){#sens{gap:4px}#sens .sn{font-size:11px;padding:2px 7px;min-height:22px}}
+  /* cruscotto circolare (28/12/2026): watt sopra, cuore sotto; a destra la pendenza a mezzo cerchio. Solo da 1101x636 in su, sotto resta quello di prima */
+  #cruL,#cruR{display:none}
+  body.cru #cruL,body.cru #cruR{display:block}
+  body.cru #pw>.p,body.cru #zones,body.cru #zl,body.cru #stats,body.cru #hr,body.cru #gmini,body.cru #gline,body.cru #rr{display:none}
+  body.cru #pw{width:292px;height:var(--cruH);left:var(--gx);bottom:var(--by);text-shadow:none;pointer-events:none}
+  body.cru #gr{height:var(--cruG);bottom:var(--by);text-shadow:none;pointer-events:none}
+  .cruS{position:absolute;overflow:visible;pointer-events:none;contain:layout style}
+  .cruS text{font:italic 800 20px var(--display);fill:#fff;text-anchor:middle;paint-order:stroke;stroke:rgba(8,11,11,.62);stroke-width:3.5px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
+  #cruL tspan,#cruR tspan{font-family:inherit;font-style:inherit;font-weight:inherit;font-size:inherit;letter-spacing:inherit;fill:inherit}
+  .cruS text.e{font:700 12px Muli,Mulish,sans-serif;letter-spacing:.6px}.cruS text.s{text-anchor:start}
+  .cruS .z{fill:none;stroke-width:10;opacity:.8}.cruS .zb{fill:none;stroke:#0b0e0e;stroke-width:13;opacity:.45}.cruS .z.a{stroke-width:18;opacity:1}
+  .cruS .tk{stroke:#fff;stroke-width:4;stroke-linecap:round}.cruS .tkb{stroke:#111414;stroke-width:8;stroke-linecap:round}
+  .cruS .clic{fill:transparent;pointer-events:auto;cursor:pointer}
+  body.cru #sens{position:absolute;inset:0;margin:0;display:block;pointer-events:none}
+  body.cru #sens .sn{position:absolute;left:0;top:0;width:32px;height:32px;min-height:0;padding:0;margin:-16px 0 0 -16px;border-radius:50%;font-size:0;letter-spacing:0;display:grid;place-items:center;background:rgba(14,18,18,.72);border:2px solid #7d8886;box-shadow:none;overflow:visible;pointer-events:auto;transform:translate(var(--cx,0),var(--cy,0)) scale(var(--cruK,1))}
+  body.cru #sens .sn[hidden]{display:none}
+  body.cru #sens .sn::before{font:400 17px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;content:'•'}
+  body.cru #snRl::before{content:'🚴'!important}body.cru #snPm::before{content:'⚡'!important}body.cru #snCs::before{content:'🔄'!important}body.cru #snHr::before{content:'❤️'!important}body.cru #snCm::before{content:'🎮'!important}body.cru #snDir::before{content:'📣'!important}
+  body.cru #sens .sn:hover{border-color:#fff}body.cru #sens .sn.on{border-color:#2fd36f;background:rgba(14,18,18,.72)}body.cru #sens .sn.wait{border-color:#ffd23f;background:rgba(74,56,0,.85)}body.cru #sens .sn.mem{border-style:dashed;border-color:#b9c6c2}
+  body.cru #sens .sn:not(.on):not(.wait)::before{filter:grayscale(1);opacity:.75}
+  body.cru #sens .bat,body.cru #sens .rc{position:absolute;left:50%;top:25px;transform:translateX(-50%);margin:0;font:800 italic 12px/1 var(--display);padding:2px 5px;border-radius:8px;background:#157a42;color:#fff;opacity:1}
+  body.cru #sens .bat.low{background:#d6232b}body.cru #sens .rc{background:#2a3030;color:#ff9d8a}
+  body.cru #sens .sn.lato::after{content:'+1';position:absolute;left:50%;top:25px;transform:translateX(-50%);font:800 italic 12px/1 var(--display);padding:2px 5px;border-radius:8px;background:#ffd23f;color:#241a00}
+  /* le tre parti in basso sulle stesse due linee */
+  body.cru #elevBox{height:var(--cruA);left:calc(var(--gx) + var(--cruSx));right:calc(var(--gx) + var(--cruDx));display:flex;flex-direction:column}
+  body.cru #elev{flex:1 1 0;height:auto;min-height:0}body.cru #eInfo{flex:none;margin-top:3px;line-height:1}
+  body.cru #hint{position:absolute;left:0;right:0;bottom:calc(100% + 4px)}
+  body.cru.cruVa #hint{visibility:hidden}
+  body.cru #wkBox:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}body.cru #wkHead{flex:none;line-height:1.2;margin-bottom:4px}body.cru #wkSvg{flex:1 1 0;height:auto;min-height:0}
+  /* ERG e segmento insieme: ultimo gradino più stretto, senza togliere numeri */
+  body.cru #race.f5{gap:4px}#race.f5 #wkP .now{padding:5px 14px 6px}#race.f5 #wkP .g{margin-top:2px}#race.f5 #wkP .w{font-size:40px}#race.f5 #wkP .t{font-size:34px}#race.f5 #wkP .c{font-size:19px;margin-top:1px}#race.f5 #wkP .pb{margin-top:5px;height:6px}
+  #race.f5 #wkP .nx.poi{font-size:22px;padding:5px 14px}#race.f5 #wkP .nx.poi{display:flex;gap:10px}#race.f5 #wkP .nx em{margin:0;font-size:13px}#race.f5>#segC{padding:5px 12px}#race.f5 .big{font-size:25px}#race.f5 .n{margin:0;line-height:1.15}#race.f5 .bar{margin-top:2px}
+  #race.f6 #segC{position:relative}#race.f6 #segC .k{position:absolute;right:12px;top:1px}#race.f6 #segC .k>span:first-child{display:none}#race.f6 #segC .n{padding-right:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#race.f6 #segC .n::before{content:'⭐ '}
+  body.cru.aiuP #elevBox{right:calc(370px + var(--gx) + var(--cruDx))!important}
 </style>
 </head>
 <body>
@@ -488,6 +522,7 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div id="mFotoOpt"><span class="ml">Fonte delle foto</span><div class="seg" id="mFonte"><button data-f="auto">Google</button><button data-f="mapillary">Mapillary</button></div><span class="ml">Dove mancano le foto</span><div class="seg" id="mBuchi"><button data-b="sat">🛰 Satellite</button><button data-b="3d">🏔 3D</button></div>
       <span class="ml">Qualità delle foto</span><div class="seg" id="mFq"><button data-q="auto">Automatica</button><button data-q="big">Grandi</button><button data-q="small">Leggere</button></div></div>
     </div>
+    <div class="mbox" data-s="vis"><b class="d">🧭 Cruscotto</b><div class="seg" id="mCru"><button data-c="normale">Normale</button><button data-c="grande">Grande</button></div><div id="mCruN" role="status" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>
     <div class="mbox" data-s="cic"><b class="d">🧍 Avatar</b>
       <div id="avCard"></div>
       <button id="avCambia" class="go">Cambia ciclista</button>
@@ -549,7 +584,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-28-1400"></script>
+<script src="cicloapp-3d.js?v=2026-12-28-1700"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
@@ -1370,7 +1405,7 @@ const cadReal=()=>typeof PM!=='undefined'&&PM?srcC():null; // cadenza misurata (
 const cadEst=()=>Math.round(Math.max(65,Math.min(105,72+watt/12)));
 const noCad=()=>typeof PM!=='undefined'&&PM&&realLive()&&cadReal()==null; // sensori veri ma senza cadenza (es. Decathlon)
 const cadNow=()=>{const c=cadReal();if(c!=null)return Math.round(c);if(noCad())return watt>=20?cadEst():0;return v>0.5?cadEst():0;};
-function miniGrade(){const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+function miniGrade(){if(CRU.on)return CRU.mini();const svg=$('gmini'),W=svg.clientWidth||220,H=svg.clientHeight||56;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const a=Math.max(0,dist-30),b=Math.min(LEN,a+180),q_=Array.from({length:Math.round(b-a)+1},(_,k)=>sm[Math.round(a+k)]),mn_=amin(q_),mx_=amax(q_),sp_=Math.max(12,(mx_-mn_)*1.25),lo=mn_-(sp_-(mx_-mn_))*0.3,hi=lo+sp_;
   const X=d=>(d-a)/(b-a||1)*W,Y=e=>H-4-(e-lo)/(hi-lo)*(H-14);let p='';
   for(let d=a;d<b;d+=3){const d2=Math.min(b,d+3);{const c_=gcol(gradeAt(d+1.5));p+=`<polygon points="${X(d)},${H} ${X(d)},${Y(sm[Math.round(d)])} ${X(d2)},${Y(sm[Math.round(d2)])} ${X(d2)},${H}" fill="${c_}" stroke="${c_}" stroke-width="1"/>`;}}
@@ -1397,6 +1432,7 @@ let npB=0,npBt=0,npR=[],npS=0,np4=0,npN=0;function npTick(w,dt){npB+=w*dt;npBt+=
 function npReset(){npB=0;npBt=0;npR=[];npS=0;np4=0;npN=0;}
 function npVal(){return npN>0?Math.pow(np4/npN,0.25):(time>0?wsum/time:0);}
 window.cicloNP=()=>({np:Math.round(npVal()),media:time>0?Math.round(wsum/time):0,secondi_conteggiati:npN});
+const CRU={on:false};
 const W3=[];let W3t=0;function w3(){const now=performance.now();if(now-W3t>=100){W3t=now;W3.push([now,watt]);}while(W3.length>1&&now-W3[0][0]>3000)W3.shift();return W3.length?W3.reduce((s,q)=>s+q[1],0)/W3.length:watt;}
 window.cicloW3=()=>({watt_istantanei:Math.round(watt),media_3s:Math.round(w3()),campioni:W3.length});
 function ui(){hrUi();
@@ -1406,7 +1442,7 @@ function ui(){hrUi();
   const lo=zi?zones[zi-1][0]:0,hi=Math.min(z[0],1.6),fr=Math.max(0,Math.min(1,(r-lo)/((hi-lo)||1)));$('zMark').style.left=((zi+fr)/zones.length*100)+'%';
   $('pwA').textContent=time>0?Math.round(npVal()):'—';$('vA').textContent=time>0?it(rideDist/time*3.6):'—';$('hrA').textContent=hrT>0?Math.round(hrSum/hrT):'—';
   $('vv').textContent=it(v*3.6);
-  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=time>=3600?Math.floor(time/3600)+'h'+String(Math.floor(time%3600/60)).padStart(2,'0'):fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
+  {const on=FRENO&&running&&BRK.lv>0.04;$('brk').classList.toggle('on',on);if(on){$('brkB').style.width=Math.round(12+88*BRK.lv)+'%';$('brkL').textContent='max '+Math.round(BRK.lim*3.6)+' km/h';}}$('tv').textContent=CRU.on?CRU.tempo(time):time>=3600?Math.floor(time/3600)+'h'+String(Math.floor(time%3600/60)).padStart(2,'0'):fmtT(time);$('cv2').textContent=noCad()?'—':cadNow();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'+(running&&tarOk&&RL.kmh?' · ruota '+Math.round(RL.kmh)+' km/h'+(ariaGr()>=0.05?' · aria +'+it(ariaGr())+'%':''):'')):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
@@ -2340,9 +2376,9 @@ window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_ava
   modalita:RL.mode,erg:RL.target,difficolta:RL.diff,profilo:rlProf().n,inviata:RL.sent,pacchetti:RL.stats.pk,comandi_ok:RL.stats.cmd,errori:RL.stats.err,app_watt:Math.round(watt),app_kmh:+(v*3.6).toFixed(1),app_cadenza:cadNow(),metri:Math.round(dist),in_corsa:running});
 
 // le schede in alto a sinistra non devono mai coprire i watt: le stringo per gradi finché c'è spazio
-function raceFit(){const r=$('race'),pw=$('pw');if(!r||!pw)return;r.classList.remove('f1','f2','f3','f4');
-  const pt=pw.getBoundingClientRect().top-8;if(r.getBoundingClientRect().height===0)return;
-  for(const c of['f1','f2','f3','f4']){if(r.getBoundingClientRect().bottom<=pt)return;r.classList.add(c);}}
+function raceFit(){const r=$('race'),pw=$('pw');if(!r||!pw)return;r.classList.remove('f1','f2','f3','f4','f5','f6');
+  const pt=(CRU.on?$('sens'):pw).getBoundingClientRect().top-(CRU.on?4:8);if(r.getBoundingClientRect().height===0)return;
+  for(const c of CRU.on?['f1','f2','f3','f4','f5','f6']:['f1','f2','f3','f4']){if(r.getBoundingClientRect().bottom<=pt)return;r.classList.add(c);}}
 setInterval(raceFit,500);addEventListener('resize',raceFit);
 // ---------- Registrazione dell'uscita ----------
 let rec=[],recT0=null,recNext=0,saved=false,recLive=0,recW=0; /* recW: secondi con watt veri, da rullo o pedali (25/12/2026: le simulazioni non vanno su Strava) */ // recLive: secondi con watt dal rullo smart
@@ -2780,6 +2816,65 @@ async function avviaVista(cambio){const my=++vSeq;strati();
     if(my!==vSeq)return;}
   if(ha()){$('msg').hidden=false;autoSearch();}
   else{$('msg').hidden=false;$('msg').innerHTML='Per vedere le foto: <b>Accedi con Strava</b> dalla schermata iniziale.';}}
+// ---------- Cruscotto circolare (disegno di Max, 28/12/2026) ----------
+// I numeri restano gli stessi: gli id (pwV, tv, hrV…) passano ai testi del disegno, così il resto del codice ci scrive dentro come prima.
+(function(){const SX='#cruL',NS='http://www.w3.org/2000/svg',P=(r,a)=>{a*=Math.PI/180;return[+(r*Math.cos(a)).toFixed(2),+(r*Math.sin(a)).toFixed(2)];};
+  const arco=(r,a,b)=>{const p=P(r,a),q=P(r,b),v=b>a;return'M'+p+'A'+r+' '+r+' 0 '+(Math.abs(b-a)>180?1:0)+' '+(v?1:0)+' '+q;};
+  const zone=(r,L)=>L.map(([a,b,c])=>'<path class="zb" d="'+arco(r,a,b)+'"/>').join('')+L.map(([a,b,c])=>'<path class="z" stroke="'+c+'" d="'+arco(r,a,b)+'"/>').join('');
+  const tacca=(id,a,b)=>'<g id="'+id+'" style="display:none"><line class="tkb" x1="'+a+'" x2="'+b+'"/><line class="tk" x1="'+a+'" x2="'+b+'"/></g>';
+  const T=(x,y,n,t,k)=>'<text'+(k||'')+' x="'+x+'" y="'+y+'" style="font-size:'+n+'px">'+t+'</text>',SP=(id,t)=>'<tspan id="cru_'+id+'">'+(t||'')+'</tspan>';
+  const ZW=['#9aa3a8','#3f8cff','#3ccf6b','#ffd23f','#ff8a3d','#ff3b3b'].map((c,i)=>[185+i*170/6+.8,185+(i+1)*170/6-.8,c]),ZH=['#9aa3a8','#3f8cff','#3ccf6b','#ff8a3d','#ff3b3b'].map((c,i)=>[175-i*34-.8,175-(i+1)*34+.8,c]);
+  const ang=g=>270+Math.max(-15,Math.min(15,g))*6,ZG=[[-15,-8,'#2f6fe0'],[-8,-3,'#6db1ff'],[-3,3,'#5fd04a'],[3,6,'#ffd23f'],[6,9,'#ff8a3d'],[9,15,'#ff3b3b']],ZGa=ZG.map(([a,b,c])=>[ang(a)+.5,ang(b)-.5,c]);
+  const svg=(id,vb,h)=>{const s=document.createElementNS(NS,'svg');s.id=id;s.setAttribute('class','cruS');s.setAttribute('viewBox',vb);s.innerHTML=h;return s;};
+  const L=svg('cruL','-172 -172 344 344','<circle r="172" fill="#0b0e0e" opacity=".13"/><g id="cruZw">'+zone(158,ZW)+'</g><g id="cruZh">'+zone(158,ZH)+'</g>'+tacca('cruTw',145,171)+tacca('cruTh',145,171)
+    +'<path class="clic" id="cruCw" d="M-150 0A150 150 0 0 1 150 0z"><title></title></path><path class="clic" id="cruCh" d="M-150 45H150A150 150 0 0 1-150 45z"><title></title></path>'
+    +T(0,-111,20,SP('pwZ','Z1')+' · '+SP('pwK','0,0')+'<tspan style="font-size:14px"> W/KG</tspan>')
+    +'<g transform="translate(-100 -91) scale(1.2)"><path id="cruFu" d="M14 0 2 20h8l-3 16L22 13h-8l4-13z" stroke="rgba(8,11,11,.62)" stroke-width="2.6" paint-order="stroke"/></g>'
+    +T(-6,-40,76,'0',' id="cru_pwV"')+T(55,-40,28,'W',' id="cruW" class="s"')
+    +T(-50,-17,21,'<tspan style="font-size:14px">NP </tspan>'+SP('pwA','—'))+'<text id="cruCo" x="50" y="-17" style="font-size:21px;display:none"><tspan style="font-size:14px">CORE </tspan><tspan id="cru_ctv" style="fill:#ffb35c">—</tspan><tspan style="fill:#ffb35c">°</tspan></text>'
+    +T(-88,24,46,'0,0',' id="cru_vv"')+T(-9,24,35,'0',' id="cru_cv2"')+T(78,24,46,'0:00',' id="cru_tv"')
+    +T(-88,38,12,'KM/H',' class="e" id="cruE1"')+T(-9,38,12,'RPM',' class="e" id="cruE2"')+T(78,38,12,'TEMPO',' class="e" id="cruE3"')+T(-82,53,13.5,'MEDIA '+SP('vA','—'),' class="e"')
+    +'<g transform="translate(-94 68) scale(1.5)"><path id="cruCu" d="M12 21.5 10.3 20C4.2 14.5.5 11.1.5 6.9.5 3.5 3.1 1 6.5 1c1.9 0 3.8.9 5 2.3C12.7 1.9 14.6 1 16.5 1c3.4 0 6 2.5 6 5.9 0 4.2-3.7 7.6-9.8 13.1z" fill="#ff3b3b" stroke="rgba(8,11,11,.62)" stroke-width="2" paint-order="stroke"/></g>'
+    +T(0,111,74,'—',' id="cru_hrV"')+T(50,111,28,'BPM',' id="cruB" class="s"')+T(0,130,14,SP('hrZ','—')+' · MEDI '+SP('hrA','—'),' class="e"'));
+  const R=svg('cruR','-172 -172 344 172','<defs><clipPath id="cruTg"><circle r="141"/></clipPath></defs><path d="M-172 0A172 172 0 0 1 172 0z" fill="#0b0e0e" opacity=".13"/><g clip-path="url(#cruTg)" id="cruPr"></g><g id="cruZg">'+zone(152,ZGa)+'</g>'+tacca('cruTp',139,165)
+    +'<text x="0" y="-97" style="font-size:47px"><tspan id="cru_gv">0,0</tspan><tspan style="font-size:26px"> %</tspan></text><text x="-3" y="-57" style="font-size:42px"><tspan style="font-size:23px">▲ </tspan><tspan id="cru_altV">0</tspan><tspan style="font-size:23px"> M</tspan></text>'
+    +'<text x="0" y="-24" id="cruRv2" style="font-size:14px"></text><text x="0" y="-6" style="font-size:20px"><tspan style="font-size:14px">RULLO </tspan><tspan id="cru_rv">0,0%</tspan></text>');
+  $('pw').appendChild(L);$('gr').appendChild(R);
+  const IDS=['pwZ','pwK','pwV','pwA','ctv','vv','cv2','tv','vA','hrV','hrZ','hrA','gv','altV','rv'],V={},N={};IDS.forEach(k=>{V[k]=$(k);N[k]=$('cru_'+k);});
+  // si riscrive solo quando il numero cambia davvero
+  const tc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'),att=(e,o)=>{for(const k in o)if(e.getAttribute(k)!==String(o[k]))e.setAttribute(k,o[k]);},mis=(e,n)=>{if(e._n!==n){e._n=n;e.style.fontSize=n+'px';}};
+  const DOPO={pwV(t){const g=t.length>3;att(N.pwV,{x:g?4:-6});mis(N.pwV,g?66:76);att($('cruW'),{x:g?73:55});mis($('cruW'),g?26:28);},
+    hrV(t){const g=t.length>2;att(N.hrV,{x:g?-2:0});mis(N.hrV,g?70:74);att($('cruB'),{x:g?55:50});},
+    tv(t){const g=t.length>5;att(N.vv,{x:g?-94:-88});mis(N.vv,g?42:46);att(N.cv2,{x:g?-25:-9});mis(N.cv2,g?33:35);att(N.tv,{x:g?75:78});mis(N.tv,g?39:46);att($('cruE1'),{x:g?-94:-88});att($('cruE2'),{x:g?-25:-9});att($('cruE3'),{x:g?75:78});}};
+  IDS.forEach(k=>{const e=N[k];let u=null;Object.defineProperty(e,'textContent',{configurable:true,get(){return u;},set(t){t=String(t);if(k==='hrV'&&t==='0')t='—';if(k==='hrZ'&&t==='attendo…')t='ATTENDO';
+    if(k==='rv'){const i=t.indexOf(' · '),b=i>0?t.slice(i+3):'';if(CRU.rv2!==b){CRU.rv2=b;tc.set.call($('cruRv2'),b);}if(i>0)t=t.slice(0,i);}
+    if(t===u)return;u=t;tc.set.call(e,t);if(DOPO[k])DOPO[k](t);}});e.textContent=V[k].textContent;});
+  $('cruCw').addEventListener('click',()=>document.querySelector('#pw>.p').click());$('cruCh').addEventListener('click',()=>$('hr').click());
+  const tit=(id,t)=>{const e=$(id).firstChild;if(e._t!==t){e._t=t;tc.set.call(e,t);}},attiva=(g,i)=>{const Q=$(g);if(Q._i===i)return;Q._i=i;Q.querySelectorAll('.z').forEach((p,k)=>p.classList.toggle('a',k===i));},gira=(id,a)=>{const e=$(id);if(e._a===a)return;e._a=a;if(a===null)e.style.display='none';else{e.style.display='';e.setAttribute('transform','rotate('+a+')');}};
+  // misure: «normale» scala 0,88, «grande» scala 1; tutto è agganciato al fondo dello schermo
+  CRU.posa=()=>{const W=innerWidth,H=innerHeight,on=W>1100&&H>=636&&leggi('rulli.cru')!=='prima',gr=leggi('rulli.cru')==='grande',M=gr?1:.88,k=Math.max(.7,Math.min(M,(H-319)/381,(H-511)/179)),g=k*1.04;
+    if(on!==CRU.on){CRU.on=on;document.body.classList.toggle('cru',on);IDS.forEach(i=>{const a=on?V[i]:N[i],b=on?N[i]:V[i];a.id=on?'vecchio_'+i:'cru_'+i;b.id=i;b.textContent=a.textContent;});if(!on)drawElev();}
+    mSeg('mCru','c',gr?'grande':'normale');$('mCruN').textContent=on?(k<M-.02?'La finestra è bassa: lo rimpicciolisco un po’ perché ci stia tutto':''):'Con questa finestra resta il cruscotto di prima: serve uno schermo più largo';
+    if(!on)return;CRU.k=k;const r=163*k,cx=45+133*k,cy=r,KS=k*1.136,S=document.documentElement.style,px=x=>x.toFixed(1)+'px';
+    S.setProperty('--cruA',px(r));S.setProperty('--cruG',px(172*g));S.setProperty('--cruK',KS.toFixed(3));const co=197.7*k,hP=cy+co+18*KS;S.setProperty('--cruH',px(hP));S.setProperty('--cruSx',px(169+183*k));S.setProperty('--cruDx',px(169+183*k));
+    Object.assign(L.style,{width:px(344*k),height:px(344*k),left:px(cx-16-172*k),bottom:px(cy-172*k)});Object.assign(R.style,{width:px(344*g),height:px(172*g),right:px(28+150*k-16-172*g),bottom:'0px'});CRU.cor=[cx-16,hP-cy,co];CRU.sn='';CRU.pd=-1e9;CRU.giro();};
+  // corona dei sensori, tacche e zona accesa: 5 volte al secondo basta
+  CRU.giro=()=>{if(!CRU.on)return;if(CRU.va!==running){CRU.va=running;document.body.classList.toggle('cruVa',running);}const s=[...$('sens').children].filter(b=>!b.hidden),f=s.map(b=>b.id).join();if(f!==CRU.sn){CRU.sn=f;s.forEach((b,i)=>{const [x,y]=P(CRU.cor[2],-90+(i-(s.length-1)/2)*14);b.style.setProperty('--cx',(CRU.cor[0]+x).toFixed(1)+'px');b.style.setProperty('--cy',(CRU.cor[1]+y).toFixed(1)+'px');});}
+    for(const [b,q] of [[$('snPm'),pmManca()],[$('snCm'),cmManca()]])b.classList.toggle('lato',!!q);
+    for(const b of s){const t=b.title;if(b._t!==t){b._t=t;b.setAttribute('aria-label',t);}}
+    const w=parseFloat($('zMark').style.left)||0;gira('cruTw',+(185+w*1.7).toFixed(1));attiva('cruZw',Math.min(5,Math.floor(w/100*6-1e-6)<0?0:Math.floor(w/100*6-1e-6)));
+    const hm=$('hrMark').style,vivo=hm.display==='block',h=parseFloat(hm.left)||0;gira('cruTh',vivo?+(175-h*1.7).toFixed(1):null);attiva('cruZh',vivo?Math.max(0,Math.min(4,Math.ceil(h/20)-1)):-1);
+    const zc=document.documentElement.style.getPropertyValue('--zone')||'#fff',fu=$('cruFu');if(fu._c!==zc){fu._c=zc;fu.setAttribute('fill',zc.trim()==='#9aa3a8'?'#dfe5e4':zc);}
+    const co=$('ctS').hidden,ce=$('cruCo');if(ce._h!==co){ce._h=co;ce.style.display=co?'none':'';}
+    tit('cruCw','Watt: media di 3 secondi. W/kg sul tuo peso. NP: watt normalizzati dell’uscita. CORE: temperatura corporea.'+(RL.dev?'':' Clic per collegare il rullo'));tit('cruCh',hrInfoTxt()+(hrDev?'':'. Clic per collegare la fascia cardio'));};
+  // pendenza e prossimi 150 metri: si ridisegnano ogni 3 metri
+  CRU.mini=()=>{const gr=gradeAt(dist),a=Math.round(ang(gr)*2)/2;gira('cruTp',a);let i=ZG.findIndex(z=>gr<z[1]);if(i<0)i=5;attiva('cruZg',i);const d0=Math.round(dist);if(Math.abs(d0-CRU.pd)<3)return;CRU.pd=d0;
+    const n=15,M=[];for(let k=0;k<=n;k++)M.push(sm[Math.min(sm.length-1,d0+k*10)]);const mn=Math.min(...M),mx=Math.max(...M),f=Math.min(3.6,29/Math.max(.1,mx-mn)),X=k=>-131+262*k/n,Y=k=>-20-(M[k]-M[0])*f;let p='',l='M'+X(0)+' '+Y(0).toFixed(1);
+    for(let k=0;k<n;k++){const q=(M[k+1]-M[k])*10,c=(ZG.find(z=>q<z[1])||ZG[5])[2];p+='<path fill="'+c+'" stroke="'+c+'" stroke-width=".6" d="M'+X(k).toFixed(1)+' 0V'+Y(k).toFixed(1)+'L'+X(k+1).toFixed(1)+' '+Y(k+1).toFixed(1)+'V0z"/>';l+='L'+X(k+1).toFixed(1)+' '+Y(k+1).toFixed(1);}
+    $('cruPr').innerHTML='<g opacity=".85">'+p+'</g><path d="'+l+'" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="-131" cy="-20" r="5" fill="#fff" stroke="#111414" stroke-width="2"/>';};
+  CRU.tempo=t=>t>=36000?Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0'):t>=3600?Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0'):fmtT(t);
+  document.querySelectorAll('#mCru button').forEach(b=>b.addEventListener('click',()=>{salva('rulli.cru',b.dataset.c);CRU.posa();raceFit();}));
+  addEventListener('resize',CRU.posa);CRU.posa();setInterval(CRU.giro,200);})();
 strati();setTimeout(avviaVista,400);if(PERC&&navigator.bluetooth)prepApri();
 // 23/12/2026: stato della pedalata per gli avvisi vocali (cicloapp-voci.js), sola lettura
 const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1;for(let i=10;i<=n;i+=10){const x=sm[i]-sm[i-10];if(x>0)g+=x;}for(const e of sm)if(e>top)top=e;return{nome:PERC.nome,len:LEN,avg:(sm[n]-sm[0])/LEN*100,max:max100(0,n),gain:g,top};})():null; // Grandi salite: dati detti alla partenza
@@ -2795,7 +2890,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-28-1500"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-28-1800"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>

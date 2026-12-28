@@ -123,7 +123,7 @@ const TEMI={
   ['<b>E-bike</b>: ti aiuta un motore.','#ebBtn'],
   ['<b>ERG</b>: il rullo tiene i watt da solo.','#ergBtn'],
   ['<b>Segnala</b>: dici a Max cosa manca sulla strada.','#segB'],
-  ['<b>Pausa</b>: smetti di pedalare e si ferma.']],v:['segn','salto','marce']},
+  ['<b>Pausa</b>: smetti di pedalare e si ferma.']],v:['cru','segn','salto','marce']},
  erg:{t:'Allenamento in ERG',p:[
   ['Tu pedala. Ai watt ci pensa il rullo.'],
   ['Troppo duro? Premi <b>−</b>.','#wm'],
@@ -144,8 +144,8 @@ const TEMI={
   n:'Hai pedali o fascia cardio? Fai la stessa cosa con il loro pulsante.',v:['marce','lati','problemi','auto','tara']},
  lati:{t:'I pedali danno metà dei watt',p:[
   ['Alcuni misuratori hanno <b>due sensori</b>, uno per gamba (per esempio i 4iiii). Vanno collegati <b>tutti e due</b>.'],
-  ['Collega il primo con il pulsante <b>Pedali</b>.','#snPm,#pmBtn'],
-  ['Compare <b>Collega l’altro lato</b>? Premi lì e scegli l’altro. L’app fa la somma da sola.','#pm2Btn,#snPm'],
+  ['Collega il primo con il pulsante <b>Pedali</b> ⚡.','#snPm,#pmBtn'],
+  ['Compare <b>Collega l’altro lato</b> (o <b>+1</b> giallo)? Premi lì e scegli l’altro. L’app fa la somma da sola.','#pm2Btn,#snPm'],
   ['L’altro non si trova? Fai girare i pedali per svegliarlo e riprova.'],
   ['Hai i <b>4iiii</b>? Puoi anche aprire la loro app e accendere la <b>compatibilità con altri apparecchi</b> (Third-party compatibility mode): unisce i due lati.']],
   n:'Se manca un lato e il rullo è collegato, l’app usa i watt del rullo: non perdi niente.'},
@@ -159,7 +159,14 @@ const TEMI={
  vis:{t:'Come vedere la strada',p:[
   ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
   ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]'],
-  ['<b>3D</b>: come un videogioco. Può essere Pieno o Leggero.','#mVista [data-v="3d"]']],v:['d3']},
+  ['<b>3D</b>: come un videogioco. Può essere Pieno o Leggero.','#mVista [data-v="3d"]']],v:['cru','d3']},
+ cru:{t:'Il cruscotto a cerchio',p:[
+  ['<b>Sopra</b>: i watt. <b>In mezzo</b>: velocità, pedalate al minuto e tempo. <b>Sotto</b>: il cuore.','#cruL'],
+  ['Il trattino bianco dice in che <b>zona</b> sei: grigio piano, rosso forte.','#cruL'],
+  ['Le icone sopra sono i <b>sensori</b>: 🚴 rullo, ⚡ pedali, ❤️ cuore, 🎮 marce. <b>Verde</b>: funziona. <b>Giallo</b>: non manda i numeri. Clicca per collegare.','#sens'],
+  ['A destra: la <b>pendenza</b>, l’altezza e i prossimi 150 metri di strada.','#cruR'],
+  ['Lo vuoi più grande? Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>Grande</b>.','#mCru']],
+  n:'Passa col mouse su un’icona per leggere il nome. Se la finestra è piccola resta il cruscotto di prima.',v:['sen','marce']},
  d3:{t:'3D Pieno o 3D Leggero',p:[
   ['Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>3D</b>.','#mVista [data-v="3d"]'],
   ['<b>Automatica</b>: sceglie l’app. Lascia questa.','#mD3 [data-q=auto]'],
@@ -170,9 +177,9 @@ const TEMI={
   ['Servono i comandini <b>Zwift Click</b>, i <b>Zwift Play</b> (in prova) o la bici <b>Zwift Ride</b> (in prova). Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Sulla bici metti un rapporto comodo. Poi <b>lascia lì la catena</b>.'],
   ['Premi un tasto su <b>tutti e due</b> i comandini: si svegliano.'],
-  ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
+  ['Premi <b>Marce</b> 🎮.','#snCm,#cmBtn'],
   ['Si apre una finestrella: clicca un Zwift Click, <b>non importa quale</b>, e premi <b>Abbina</b>.'],
-  ['Compare <b>Collega l’altro</b>? Premi lì e scegli l’altro. Così funzionano tutti e due.','#snCm'],
+  ['Compare <b>Collega l’altro</b> (o <b>+1</b> giallo)? Premi lì e scegli l’altro. Così funzionano tutti e due.','#snCm'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
   n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['tasti','play','ride']},
  segn:{t:'📍 A cosa serve «Segnala»',p:[
@@ -203,7 +210,7 @@ const TEMI={
  play:{t:'Marce con i Zwift Play',p:[
   ['Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Premi il tasto con la <b>Z di Zwift</b> su <b>tutti e due</b>: si accendono.'],
-  ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
+  ['Premi <b>Marce</b> 🎮.','#snCm,#cmBtn'],
   ['Clicca <b>Zwift Play</b> e premi <b>Abbina</b>.'],
   ['C’è scritto <b>Collega l’altro</b>? Premi lì e scegli l’altro Zwift Play.','#snCm'],
   ['Pulsante di lato o leva: a <b>destra</b> marcia più dura, a <b>sinistra</b> più leggera.']],
@@ -211,7 +218,7 @@ const TEMI={
  ride:{t:'Marce con la bici Zwift Ride',p:[
   ['Chiudi Zwift e Rouvy, anche sul telefono.'],
   ['Premi un tasto su <b>tutte e due</b> le leve: si svegliano.'],
-  ['Premi <b>Marce</b>.','#snCm,#cmBtn'],
+  ['Premi <b>Marce</b> 🎮.','#snCm,#cmBtn'],
   ['Clicca <b>Zwift SF2</b> (o Zwift Ride) e premi <b>Abbina</b>. Se ce ne sono due, scegline uno.'],
   ['Pulsanti del cambio: a <b>destra</b> marcia più dura, a <b>sinistra</b> più leggera.']],
   n:'Funziona solo mezzo manubrio? Premi <b>Scollega comandini</b> nel Menu e scegli l’altro Zwift SF2. È una novità in prova: se qualcosa non va, dillo a Max.',v:['tasti']},
