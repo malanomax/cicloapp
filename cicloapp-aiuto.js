@@ -131,11 +131,12 @@ const TEMI={
  prep:{t:'Prepara la bici',p:[
   ['Si apre dopo che hai scelto il percorso. Serve a collegare tutto <b>prima</b> di pedalare.'],
   ['<b>Obbligatorio è solo il rullo.</b> Fai due pedalate, poi premi <b>Collega il rullo</b>.','#prRl'],
-  ['Fascia cardio, pedali e Click sono <b>facoltativi</b>.','#prHr,#prPm,#prCm'],
+  ['Fascia cardio, pedali e marce sono <b>facoltativi</b>.','#prHr,#prPm,#prCm'],
+  ['Vuoi cambiare marcia? Su <b>Marce</b> premi <b>Collega</b>. Poi scegli <b>Comandini Zwift</b> o <b>Telecomando</b>.','#prCm'],
   ['<b>Verde</b>: funziona. <b>Giallo</b>: è collegato ma non manda i numeri.'],
   ['Premi <b>PARTI</b>.','#prVia'],
   ['Percorso sbagliato? Premi <b>‹ Cambia percorso</b>, in alto a sinistra.','#prInd']],
-  n:'Se i sensori si collegano da soli non premere niente: pedala e si parte. Per riaprirla: <b>Menu</b>, poi <b>Sensori</b>, poi <b>Prepara la bici</b>.',v:['sen','marce','lati','problemi','auto']},
+  n:'Se i sensori si collegano da soli non premere niente: pedala e si parte. Per riaprirla: <b>Menu</b>, poi <b>Sensori</b>, poi <b>Prepara la bici</b>.',v:['sen','marce','tele','lati','problemi','auto']},
  sen:{t:'Collegare il rullo',p:[
   ['Fai due pedalate: il rullo si sveglia.'],
   ['Premi <b>Collega rullo</b>.','#rlBtn'],
@@ -187,7 +188,7 @@ const TEMI={
   ['Si apre una finestrella: clicca un Zwift Click, <b>non importa quale</b>, e premi <b>Abbina</b>.'],
   ['Compare <b>Collega l’altro</b> (o <b>+1</b> giallo)? Premi lì e scegli l’altro. Così funzionano tutti e due.','#snCm'],
   ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
-  n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['tasti','play','ride']},
+  n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['tasti','play','ride','tele']},
  segn:{t:'📍 A cosa serve «Segnala»',p:[
   ['Serve a dire a Max <b>cosa manca o cosa è sbagliato</b> lungo la strada: un monumento, un ponte, un canale, la strada storta.'],
   ['Mentre pedali premi il pulsante giallo <b>Segnala</b>. <b>Il punto è già salvato</b>, non serve fermarsi.','#segB'],
@@ -228,6 +229,15 @@ const TEMI={
   ['Clicca <b>Zwift SF2</b> (o Zwift Ride) e premi <b>Abbina</b>. Se ce ne sono due, scegline uno.'],
   ['Pulsanti del cambio: a <b>destra</b> marcia più dura, a <b>sinistra</b> più leggera.']],
   n:'Funziona solo mezzo manubrio? Premi <b>Scollega comandini</b> nel Menu e scegli l’altro Zwift SF2. È una novità in prova: se qualcosa non va, dillo a Max.',v:['tasti']},
+ tele:{t:'Marce con un telecomando della musica',p:[
+  ['Serve un telecomandino Bluetooth con i tasti <b>⏭</b> e <b>⏮</b>.'],
+  ['Collegalo al computer. Si fa <b>una volta sola</b>.<br>'+(/Macintosh/.test(navigator.userAgent)?'Apri <b>Impostazioni di Sistema</b>, poi <b>Bluetooth</b>. Accanto al telecomando premi <b>Connetti</b>.':'Apri <b>Impostazioni</b> di Windows, poi <b>Bluetooth e dispositivi</b>, poi <b>Aggiungi dispositivo</b>, poi <b>Bluetooth</b>. Clicca il telecomando.')],
+  ['Non lo trovi? Tieni premuto un suo tasto finché la lucina lampeggia.'],
+  ['Torna su RULLIN. In <b>Prepara la bici</b>, su Marce, premi <b>Collega</b> e poi <b>Telecomando</b>.','#prCm'],
+  ['Stai già pedalando? Lo trovi in <b>Menu</b>, poi <b>Sensori</b>: <b>Collega telecomando</b>.','#telBtn'],
+  ['Si apre una finestrella: clicca il telecomando, <b>non la tastiera</b>. Poi conferma.'],
+  ['<b>⏭</b> marcia più dura. <b>⏮</b> marcia più leggera. Gli altri tasti lasciali stare.']],
+  n:'<b>Non risponde?</b> Forse si è addormentato: premi un suo tasto e aspetta due secondi. <b>Ascolti musica sullo stesso computer?</b> Può cambiare canzone. <b>I comandini Zwift no:</b> quelli non vanno mai collegati dalle impostazioni del computer.',v:['marce']},
  tasti:{t:'I tasti dei comandini',p:[
   ['<b>+</b> marcia più dura.'],
   ['<b>−</b> marcia più leggera.'],
@@ -268,7 +278,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tele','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console

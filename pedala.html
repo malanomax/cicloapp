@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-28-2130-caserme';
+var CICLOAPP_BUILD='2026-12-28-2230-telecomando';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -193,6 +193,9 @@ button.go:hover,.strava-btn:hover{animation:none}
   #prep .r[data-s=ko] .c,#prep .r[data-s=fai] .c{grid-column:2;background:#c92409;border-color:#c92409;color:#fff;font-size:clamp(22px,2.3vw,32px);min-height:60px}#prep .r[data-s=fai] .c{grid-column:2/-1}
   #prep .r[data-s=ko] .x{display:block;grid-column:3;color:#241a00;border-color:#241a00;font:800 17px var(--testo,inherit);min-height:60px}
   #prep .r[data-s=va] .c{opacity:.65}
+  #prep .r[data-s=sce]{grid-template-columns:auto 1fr 1fr;padding:14px 20px;background:#fff;color:#121617}#prep .r[data-s=sce] .n{background:#121617;color:#fff;align-self:start}#prep .r[data-s=sce] .t{grid-column:2/-1}#prep .r[data-s=sce] .t span{color:inherit;display:block;margin-top:4px}#prep .r[data-s=sce] .v{display:none}#prep .r[data-s=sce] .c,#prep .r[data-s=sce] .x{display:block;background:#c92409;border-color:#c92409;color:#fff;min-height:54px;min-width:0;padding:8px 10px;font:italic 800 22px/1.1 var(--display)}#prep .r[data-s=sce] .c{grid-column:2}#prep .r[data-s=sce] .x{grid-column:3}
+  #drawer #cmBox summary{font-size:15px;color:#f3f3ef;padding:7px 0}
+  @media(min-width:821px) and (max-height:700px){#prep:has(#prCm[data-s=sce]) #prRl .t span{display:none}#prep:has(#prCm[data-s=sce]) #prRl .c{min-height:44px!important;padding:4px 10px}#prep .r[data-s=sce]{padding:8px 18px}#prep .r[data-s=sce] .c,#prep .r[data-s=sce] .x{min-height:44px;padding:4px 10px}}
   #prep .fo{display:flex;gap:14px}#prep .fo button{min-height:clamp(66px,12.4vh,98px);border-radius:14px}
   #prVia{flex:1;font-size:clamp(38px,4.6vw,66px)!important;letter-spacing:2px}#prVia:disabled{background:#2a3132;border-color:#2a3132;color:#b9c2c0;font-size:clamp(20px,2.3vw,32px)!important;letter-spacing:1px;text-transform:none;animation:none;cursor:default}#prVia:disabled::after{display:none}
   #prAlt{width:clamp(140px,14vw,192px);background:transparent;border:1px solid #56605f;font:600 clamp(14px,1.3vw,18px)/1.3 inherit;font-family:"Muli","Mulish",sans-serif;font-style:normal;text-transform:none;letter-spacing:0}
@@ -513,11 +516,18 @@ button.go:hover,.strava-btn:hover{animation:none}
       <div class="row" style="align-items:center"><span style="font-size:13px;color:var(--mut)">Difficoltà</span><input id="rlDiff" type="range" min="0" max="100" step="5" value="50" style="flex:1;accent-color:#f43316" aria-label="Difficoltà del rullo"><b id="rlDiffV" style="min-width:44px;text-align:right">50%</b></div>
       </div></details>
     </div>
-    <div class="mbox" data-s="sen" id="cmBox"><b class="d">🎮 Comandini</b>
+    <div class="mbox" data-s="sen" id="cmBox"><b class="d">🎮 Marce</b>
+      <div style="font-size:15px;color:#cfd6d6">Scegli cosa usi. Uno solo dei due.</div>
       <button id="cmBtn" class="sb" aria-pressed="false">🎮 Collega comandini Zwift</button>
-      <div style="font-size:14px;color:#cfd6d6">Scegline uno dall’elenco, <b>non importa quale</b>. Se in alto compare <b>Collega l’altro</b>, premi lì e scegli l’altro. Sulla bici lascia la catena ferma. Parti dalla <b>marcia 12</b>, poi usa i tasti.</div>
+      <button id="telBtn" class="sb" aria-pressed="false">🎮 Collega telecomando</button>
+      <div id="telMsg" role="status" style="font-size:14px;color:#ffc400"></div>
+      <details class="adv"><summary>Tasti dei comandini Zwift</summary><div style="margin-top:8px">
+      <div style="font-size:14px;color:#cfd6d6;margin-bottom:8px">Scegline uno dall’elenco, <b>non importa quale</b>. Se in alto compare <b>Collega l’altro</b>, premi lì e scegli l’altro.</div>
       <dl class="cmL"><dt data-k="+">+</dt><dd>Marcia più dura</dd><dt data-k="-">−</dt><dd>Marcia più leggera</dd><dt data-k="Y">Y</dt><dd>Boost: salite più facili, sì o no</dd><dt data-k="A">A</dt><dd>ERG: il rullo tiene i watt, sì o no</dd><dt data-k="B">B</dt><dd>Pausa, e poi riparti</dd><dt data-k="Z">Z</dt><dd>Cambia vista: 3D, satellite, foto (solo in pausa)</dd></dl>
-      <div style="font-size:13px;color:var(--mut)">Premi un tasto: qui si accende. Le frecce per ora non fanno niente. Con l’ERG acceso le marce non servono. Marcia <span style="color:#ffc400;font-weight:800">gialla</span>: il rullo è già al suo limite.</div>
+      <div style="font-size:13px;color:var(--mut)">Premi un tasto: qui si accende. Le frecce per ora non fanno niente. Con l’ERG acceso le marce non servono. Marcia <span style="color:#ffc400;font-weight:800">gialla</span>: il rullo è già al suo limite.</div></div></details>
+      <details class="adv" id="telBox"><summary>Tasti del telecomando</summary><div style="margin-top:8px"><dl class="cmL"><dt>⏭</dt><dd>Marcia più dura</dd><dt>⏮</dt><dd>Marcia più leggera</dd></dl>
+      <div style="font-size:14px;color:#cfd6d6">È un telecomandino Bluetooth per la musica. La prima volta va collegato <b>al Bluetooth del computer</b>.</div>
+      <button type="button" id="telAiu" style="margin-top:8px">Come si fa</button></div></details>
     </div>
     <div class="mbox" data-s="vis"><b class="d">👁 Come lo vedi?</b>
       <div class="seg" id="mVista"><button data-v="foto">📷 Foto</button><button data-v="sat">🛰 Satellite</button><button data-v="3d">🏔 3D</button></div>
@@ -2039,7 +2049,7 @@ async function connectCm(pre){const auto=!!(pre&&pre.gatt);if(!navigator.bluetoo
       if(!ver)setTimeout(()=>{if(d.gatt.connected&&!d.__cmN)saluta(nuovo).catch(()=>{});},4000);
     }else await saluta(ciao);
     if(due){CM.alt=d;SM.save('cm2',d);log('🎮 Secondo comandino collegato: '+(d.name||''));mrcDice(MRC.n,'marcia · tutti e due collegati',2500);cmAltro(d);return;}
-    CM.dev=d;CM.rc=0;CM.giu={};clearInterval(CM.vivo);if(/ride|sf2/i.test(d.name||''))CM.vivo=setInterval(()=>{if(CM.dev!==d){clearInterval(CM.vivo);return;}w.writeValueWithoutResponse(ciao).catch(()=>{});},3000);if(!MRC.on)MRC.n=12;MRC.on=true;mrcUi();SM.save('cm',d);batAttach(d,'cm');
+    CM.dev=d;CM.rc=0;CM.giu={};clearInterval(CM.vivo);if(/ride|sf2/i.test(d.name||''))CM.vivo=setInterval(()=>{if(CM.dev!==d){clearInterval(CM.vivo);return;}w.writeValueWithoutResponse(ciao).catch(()=>{});},3000);if(!MRC.on)MRC.n=12;MRC.on=true;mrcUi();SM.save('cm',d);salva('rulli.tel','');TEL.dorme=false;batAttach(d,'cm');
     log('🎮 Comandini collegati: '+(d.name||''));mrcDice(MRC.n,'marcia');
     if(!d.__cmd){d.__cmd=1;d.addEventListener('gattserverdisconnected',async()=>{if(CM.dev!==d)return;CM.dev=null;CM.giu={};batOff('cm');log('🎮 Comandini: collegamento perso, riprovo…');
       while(!CM.dev&&!CM.man&&CM.rc<5){CM.rc++;await new Promise(r=>setTimeout(r,1500*CM.rc));if(CM.dev||CM.man)return;try{await connectCm(d);if(CM.dev)return;}catch(e){}}
@@ -2048,6 +2058,28 @@ async function connectCm(pre){const auto=!!(pre&&pre.gatt);if(!navigator.bluetoo
 // secondo comandino (Zwift Play 1.x e Zwift Click)
 function cmAltro(d){if(d.__cma)return;d.__cma=1;d.addEventListener('gattserverdisconnected',async()=>{if(CM.alt!==d)return;CM.alt=null;CM.giu={};log('🎮 Secondo comandino: collegamento perso, riprovo…');
   for(let i=1;i<=5&&!CM.alt&&!CM.man;i++){await new Promise(r=>setTimeout(r,1500*i));if(CM.alt||CM.man)return;if(!CM.dev)continue;try{await connectCm(d);if(CM.alt)return;}catch(e){}}if(!CM.alt&&!CM.man)SM.auto('cm2');});}
+// ---------- Telecomando Bluetooth della musica (28/12/2026, idea di Max): ⏭ = più dura, ⏮ = più leggera, gli altri tasti niente ----------
+// Chrome non lascia collegare tastiere e telecomandi dalla finestrella Bluetooth: si collega una volta al computer (Mac o Windows) e poi si legge con WebHID.
+// Provato dal vero sul Mac con uno «SmartRemote» (4432:7856). Per il resto dell'app è un comandino come gli altri (CM.dev, con .tel).
+// Su Windows lo stesso telecomando può arrivare diviso in più pezzi: si aprono tutti quelli coi tasti della musica. Si ricorda in rulli.tel.
+var TEL={ds:[],dorme:false,msg:''};
+const telDi=d=>{const f=cs=>(cs||[]).some(c=>c.usagePage===12||f(c.children));return f(d.collections);};
+function telTasti(d,id,dv){const U=new Set(),voci=(cs,o)=>{for(const c of cs||[]){for(const r of c.inputReports||[])if(r.reportId===id)o.push(r);voci(c.children,o);}return o;};
+  for(const r of voci(d.collections,[])){let bit=0;for(const it of r.items||[])for(let j=0;j<it.reportCount;j++,bit+=it.reportSize){if(it.isConstant)continue;let x=0;for(let b=0;b<it.reportSize;b++){const p=bit+b;if((p>>3)<dv.byteLength&&(dv.getUint8(p>>3)>>(p&7)&1))x+=2**b;}if(!x)continue;
+      const k=it.isArray?x-(it.logicalMinimum||0):j,l=it.usages||[],u=it.isRange?it.usageMinimum+k:l[Math.min(k,l.length-1)];if(u!==undefined)U.add(u);}}return U;}
+function telDati(e){if(!CM.dev||!CM.dev.tel)return;const U=telTasti(e.device,e.reportId,e.data);CM.ult=performance.now();cmTasti('tel'+e.reportId,{'+':U.has(0xC00B5),'-':U.has(0xC00B6)});}
+function telMsg(t){TEL.msg=t||'';$('telMsg').innerHTML=TEL.msg;}
+async function telApri(L){let ok=null,err=null;for(const d of L){if(!telDi(d))continue;try{if(!d.opened)await d.open();if(!d.__tel){d.__tel=1;d.addEventListener('inputreport',telDati);}if(!TEL.ds.includes(d))TEL.ds.push(d);ok=ok||d;}catch(e){err=e;}}
+  if(!ok){if(err)log('🎮 Telecomando: '+err.message);return false;}if(CM.dev)return !!CM.dev.tel;
+  CM.dev={tel:1,id:'tel',name:ok.productName||'Telecomando',gatt:{connected:true,disconnect:telChiudi}};CM.man=false;CM.giu={};TEL.dorme=false;if(!MRC.on)MRC.n=12;MRC.on=true;salva('rulli.tel','1');telMsg('');sensUi();log('🎮 Telecomando collegato: '+CM.dev.name);mrcDice(MRC.n,'marcia');return true;}
+function telChiudi(){const L=TEL.ds;TEL.ds=[];TEL.dorme=false;salva('rulli.tel','');L.forEach(d=>{d.close().catch(()=>{});});}
+async function connectTel(){if(!navigator.hid){telMsg('Qui non si può. Serve Google Chrome su un computer.');return;}
+  let L;try{L=await navigator.hid.requestDevice({filters:[{usagePage:12}]});}catch(e){telMsg('Non riesco ad aprire l’elenco. Riprova.');log('🎮 Telecomando: '+e.message);return;}
+  if(!L.length){telMsg('Non hai scelto niente. Se il telecomando non è nell’elenco, collegalo prima al computer.');return;}
+  if(CM.dev)$('cmBtn').click();SM.forget('cm');SM.forget('cm2');if(!await telApri(L))telMsg('Il computer non me lo lascia leggere. Hai scelto il telecomando giusto?');}
+if(navigator.hid){navigator.hid.addEventListener('disconnect',e=>{if(!TEL.ds.includes(e.device))return;TEL.ds=TEL.ds.filter(d=>d!==e.device);if(TEL.ds.length||!CM.dev||!CM.dev.tel)return;CM.dev=null;CM.giu={};TEL.dorme=true;log('🎮 Telecomando: si è addormentato o spento');sensUi();});
+  navigator.hid.addEventListener('connect',e=>{if(leggi('rulli.tel')==='1'&&(!CM.dev||CM.dev.tel))telApri([e.device]);});
+  setTimeout(async()=>{if(leggi('rulli.tel')!=='1'||CM.dev)return;try{await telApri(await navigator.hid.getDevices());}catch(e){}},1300);}
 const cmManca=()=>!!CM.dev&&!CM.alt&&(cmClick(CM.dev)?leggi('rulli.clickSx')!==CM.dev.id:CM.v1&&cmPlay(CM.dev));
 window.cicloMarce=()=>({attive:MRC.on,marcia:MRC.n,k:+mrcK().toFixed(3),base:+rlGradeBase().toFixed(2),mandata:RL.sent,limite:MRC.lim,ruota:+(MRC.v*3.6).toFixed(1),comandini:CM.dev&&CM.dev.name,secondo:CM.alt&&CM.alt.name});
 // 24/12/2026, aria sul rullo: alcuni rulli non usano il coefficiente d'aria che mandiamo e in piano restano troppo leggeri.
@@ -2245,20 +2277,20 @@ const mm0=k=>!({rl:RL.dev,pm:PM.dev||PM2.dev,cs:CS.dev,hr:hrDev,cm:CM.dev}[k])&&
 // ---------- «Prepara la bici» (deciso con Max il 27 e 28/12/2026): obbligatorio solo il rullo ----------
 // Usa gli stessi collegamenti dei pulsanti del cruscotto. Verde solo quando arrivano davvero i numeri.
 PREP.cad=0;PREP.no={};PREP.da={};PREP.pt=0;
-const PRK=[['rl','Rullo','snRl'],['hr','Fascia cardio','snHr'],['pm','Pedali','snPm'],['cm','Click marce','snCm']];
+const PRK=[['rl','Rullo','snRl'],['hr','Fascia cardio','snHr'],['pm','Pedali','snPm'],['cm','Marce','snCm']];
 const prEl=k=>$('pr'+k[0].toUpperCase()+k[1]);
 (function(){$('prRi').innerHTML=PRK.map(([k,n],i)=>'<div class="r" id="pr'+k[0].toUpperCase()+k[1]+'"><span class="n">'+(i+1)+'</span><span class="t"><b>'+n+'</b><span></span></span><span class="v d"></span><span class="ok"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 10 19 21 6" fill="none" stroke="#5fe38a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Collegato</span><button class="c">Collega</button><button class="x">Oggi senza</button></div>').join('');
   PRK.forEach(([k,n,b])=>{const e=prEl(k);e.querySelector('.c').addEventListener('click',()=>{PREP.no[k]=0;const S={rl:RL.dev,hr:hrDev,pm:PM.dev||PM2.dev,cm:CM.dev}[k];
       if(e.dataset.s==='ko'&&S&&!e.dataset.altro){PREP.da[k]=performance.now();try{S.gatt.disconnect();}catch(x){}return;} // riprova: stacca e il ricollegamento parte da solo
-      PREP.mano=1;$(b).click();});
-    e.querySelector('.x').addEventListener('click',()=>{PREP.no[k]=1;prepTick();});});
+      PREP.mano=1;if(k==='cm'&&navigator.hid&&!CM.dev){if(e.dataset.s==='sce'){connectCm();return;}PREP.sce=1;if(!SM.has('cm')&&leggi('rulli.tel')!=='1'){prepTick();return;}}$(b).click();});
+    e.querySelector('.x').addEventListener('click',()=>{if(e.dataset.s==='sce'){PREP.mano=1;connectTel();return;}PREP.no[k]=1;prepTick();});});
   $('prVia').addEventListener('click',()=>{prepChiudi();if(AUTO&&realLive()){AU.armed=true;AU.hold=0;if(watt<40)wkMsg('<b>Pedala</b> e si parte!',5000);}else $('play').click();});
   $('prAlt').addEventListener('click',prepChiudi);
   $('prInd').addEventListener('click',()=>{if(time>0)prepChiudi();else vaiElenco();}); // pedalata già cominciata: si torna lì, non si perde niente
   $('prAiu').addEventListener('click',()=>{if(window.CicloAiuto)CicloAiuto.apri('prep');});
   document.addEventListener('keydown',e=>{if(!PREP.on||!$('prep').contains(e.target)&&e.target!==document.body)return;if(e.key!=='Tab')e.stopPropagation();},true); // Esc, frecce e spazio qui non toccano la pedalata
   $('prepBtn').addEventListener('click',()=>{if(!mFermo())return;$('drawer').hidden=true;$('setBtn').setAttribute('aria-expanded','false');prepApri();});})();
-function prepApri(){if(PREP.on||!window.THREE)return;PREP.on=true;PREP.no={};PREP.pt=0;PREP.mano=0;const c=$('av');PREP.segno=document.createComment('avatar');c.before(PREP.segno);$('prStudio').appendChild(c);$('prep').hidden=false;
+function prepApri(){if(PREP.on||!window.THREE)return;PREP.on=true;PREP.no={};PREP.pt=0;PREP.mano=0;PREP.sce=0;TEL.msg='';const c=$('av');PREP.segno=document.createComment('avatar');c.before(PREP.segno);$('prStudio').appendChild(c);$('prep').hidden=false;
   const q=PERC||{},N=pulisciNome(q.nome||q.info||NOME,'');$('prNome').textContent=N||NOME;let g=0,rif=sm[0];for(let i=0;i<sm.length;i+=20){const d=sm[i]-rif;if(d>3){g+=d;rif=sm[i];}else if(d<-3)rif=sm[i];}
   $('prDati').textContent=(LEN/1000).toFixed(1).replace('.',',')+' km, '+Math.round(q.gain>0?q.gain:g)+' m di salita';
   let a=1e9,b=-1e9;for(const e of sm){if(e<a)a=e;if(e>b)b=e;}const h=Math.max(40,b-a);let p='M0 84';for(let i=0;i<=96;i++)p+='L'+(i*5)+' '+(74-(sm[Math.min(sm.length-1,Math.round(i/96*(sm.length-1)))]-a)/h*70).toFixed(1);$('prAlti').setAttribute('d',p+'L480 84z');
@@ -2274,7 +2306,7 @@ function prepTick(){if(!PREP.on)return;PREP.cad=realLive()?(cadReal()||(watt>25?
       else if(s==='va')t=RL.dev?'Mi collego…':'Lo cerco da solo: fai due giri di pedale';else if(s==='ok'){t=n(RL.dev)||'Obbligatorio';v=Math.round(RL.w)+'<small>W</small>';}else{b='Il rullo non manda i numeri';t='Fai due giri di pedale. Chiudi Zwift, Rouvy e le altre app del rullo.';c='Riprova';}}
     if(k==='hr'){if(s==='ok'){t=coreDev?'Battito dal CORE':n(hrDev)||'Facoltativa';v=hrNow+'<small>bpm</small>';}else if(s==='ko'){b='La fascia non manda i battiti';t='Bagnala e stringila bene. Se resta giallo, cambia la pila.';c='Riprova';}else t=s==='va'?(hrDev?'Aspetto i battiti…':'La cerco da sola: indossala'):'Facoltativa'+(giu(k)||', per vedere i battiti');}
     if(k==='pm'){if(s==='ok'){const w=pmTot();v=Math.round(w!=null?w:(fresh(PM)?PM:PM2).w)+'<small>W</small>';t=PM.dev&&PM2.dev?'Sinistro e destro':n(PM.dev||PM2.dev)||'Facoltativi';if(pmManca()){al=true;t='Mandano metà dei watt: collega l’altro lato';c='Altro lato';}}else if(s==='ko'){b='I pedali non mandano i watt';t='Girali per 5 secondi. Se resta giallo, cambia la pila. Se parti così, uso i watt del rullo.';c='Riprova';}else t=s==='va'?(PM.dev||PM2.dev?'Gira i pedali…':'Li cerco da solo: gira i pedali'):'Facoltativi'+(giu(k)||', senza uso i watt del rullo');}
-    if(k==='cm'){if(s==='ok'){v='<small>marcia</small>'+MRC.n;t=CM.alt?'Sinistro e destro':n(CM.dev)||'Facoltativi';if(cmManca()){al=true;t='Ne manca uno: collega l’altro';c='L’altro';}}else t=s==='va'?'Li cerco da solo: premi un tasto':'Facoltativi'+(giu(k)||', senza cambi con la bici');}
+    if(k==='cm'){if(s==='ok'){v='<small>marcia</small>'+MRC.n;t=CM.alt?'Sinistro e destro':n(CM.dev)||'Facoltativi';if(cmManca()){al=true;t='Ne manca uno: collega l’altro';c='L’altro';}PREP.sce=0;}else if(TEL.dorme){t='Il telecomando si è addormentato: premi un suo tasto';}else if(PREP.sce&&s==='no'){S='sce';b='Con cosa cambi marcia?';c='Comandini Zwift';t=TEL.msg||'Click e Play: scegli i comandini. Il telecomando prima va collegato al Bluetooth del computer.';}else t=s==='va'?'Li cerco da solo: premi un tasto':'Facoltative'+(leggi('rulli.tel')==='1'?', mi ricordo il telecomando: basta un clic':mem('cm')?', mi ricordo i comandini: basta un clic':', senza cambi con la bici');scr(e,'.x',S==='sce'?'Telecomando':'Oggi senza');}
     if(e.dataset.s!==S)e.dataset.s=S;if(al)e.dataset.altro='1';else delete e.dataset.altro;scr(e,'.t b',b);scr(e,'.t span',t);scr(e,'.v',v);scr(e,'.c',s==='va'&&!({rl:RL.dev,hr:hrDev,pm:PM.dev||PM2.dev}[k])?'Collega':s==='va'?'Aspetta…':c);$('pu'+k[0].toUpperCase()+k[1]).dataset.s=S;}
   const pr=!!(RL.dev&&RL.live),chi=PRK.filter(([k])=>mem(k)||st[k]==='ok'),verdi=pr&&chi.every(([k])=>st[k]==='ok')&&(!CM.dev||!cmManca())&&!pmManca(),tutti=verdi&&!PREP.mano,quattro=PRK.every(([k])=>st[k]==='ok')&&verdi,ko=PRK.find(([k])=>k!=='rl'&&st[k]==='ko'),V=$('prVia');
   const T=tutti||quattro?'Tutto pronto':pr?'Puoi partire':'Prepara la bici',S2=tutti&&AUTO?'Pedala e si parte da soli, oppure premi PARTI.':tutti||quattro?'Premi PARTI.':pr?(ko?'Il rullo va bene. Un sensore facoltativo non manda i numeri.':'Il rullo c’è. Se vuoi, collega anche il resto.'):'Serve solo il rullo. Il resto è facoltativo.';
@@ -2325,7 +2357,7 @@ function sensUi(){const set=(id,dev,live,nm)=>{const [lb,k]=SNLBL[id],bp=dev?BAT
   $('hrBtn').textContent=hrDev?'♥ Scollega fascia cardio'+(hrDev.name?' «'+hrDev.name+'»':'')+(BAT.hr!=null?' · '+BAT.hr+'%':''):'♥ Collega fascia cardio';$('hrBtn').setAttribute('aria-pressed',!!hrDev);
   set('snRl',RL.dev,fresh(RL)&&RL.live,'Rullo');set('snPm',PM.dev||PM2.dev,fresh(PM)||fresh(PM2),'Misuratore di potenza');if(pmManca()){const c=$('snPm');c.innerHTML='⚡ Collega l’altro lato';c.title='I pedali mandano solo metà dei watt: clic, poi scegli l’altro lato';}
   $('snCs').hidden=!CS.dev&&!SM.has('cs');set('snCs',CS.dev,fresh(CS),'Sensore di cadenza');
-  set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');set('snCm',CM.dev,!!CM.dev,'Comandini');if(cmManca()){const c=$('snCm');c.innerHTML='🎮 Collega l’altro';c.title='Si collegano tutti e due: clic, poi scegli l’altro';}$('cmBtn').textContent=CM.dev?'🎮 Scollega comandini «'+(CM.dev.name||'')+'»'+(BAT.cm!=null?' · '+BAT.cm+'%':''):'🎮 Collega comandini Zwift';$('cmBtn').setAttribute('aria-pressed',!!CM.dev);mrcUi();}
+  set('snHr',hrDev,hrNow>0&&performance.now()-hrLast<5000,'Fascia cardio');set('snCm',CM.dev,!!CM.dev,'Comandini');if(cmManca()){const c=$('snCm');c.innerHTML='🎮 Collega l’altro';c.title='Si collegano tutti e due: clic, poi scegli l’altro';}{const t=CM.dev&&CM.dev.tel;if(!CM.dev&&TEL.dorme){const c=$('snCm');c.innerHTML='🎮 Premi un tasto';c.title='Il telecomando si è addormentato: premi un suo tasto';c.classList.add('wait');}$('telBtn').textContent=t?'🎮 Scollega telecomando «'+CM.dev.name+'»':'🎮 Collega telecomando';$('telBtn').setAttribute('aria-pressed',!!t);$('telBtn').classList.toggle('on',!!t);if(t)$('cmBtn').classList.remove('on');}$('cmBtn').textContent=CM.dev&&!CM.dev.tel?'🎮 Scollega comandini «'+(CM.dev.name||'')+'»'+(BAT.cm!=null?' · '+BAT.cm+'%':''):'🎮 Collega comandini Zwift';$('cmBtn').setAttribute('aria-pressed',!!CM.dev&&!CM.dev.tel);mrcUi();}
 setInterval(sensUi,1000);
 function gFit(){const g=$('gline');if(!g)return;const el=[$('gv'),$('alt'),...g.querySelectorAll('small')];el.forEach(e=>e.style.fontSize='');
   const need=g.scrollWidth,have=g.clientWidth;if(need>have+1){const k=Math.max(0.55,have/need);el.forEach(e=>{e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*k)+'px';});}}
@@ -2669,8 +2701,10 @@ setTimeout(()=>SM.auto(),1200);
 $('rlBtn').addEventListener('click',connectRullo);
 {const b=$('autoBtn'),u=()=>{b.textContent='Partenza e pausa automatiche: '+(AUTO?'sì':'no');b.setAttribute('aria-pressed',AUTO);};u();
  b.addEventListener('click',()=>{AUTO=!AUTO;salva('rulli.auto',AUTO?'1':'0');if(!AUTO&&AU.cd)cdStop();log(AUTO?'Partenza e pausa automatiche accese (coi sensori veri)':'Partenza e pausa automatiche spente');u();});}
-$('snCm').addEventListener('click',e=>{e.stopPropagation();if(!CM.dev)connectCm(SM.has('cm')?'mem':null);else if(cmManca())connectCm();});
-$('cmBtn').addEventListener('click',()=>{if(!CM.dev){connectCm();return;}const d=CM.dev,d2=CM.alt;CM.man=true;CM.dev=null;CM.alt=null;CM.v1=false;CM.pal={};CM.giu={};batOff('cm');SM.forget('cm');SM.forget('cm2');if(d2)try{d2.gatt.disconnect();}catch(e){}MRC.on=false;MRC.n=12;RL.sent=null;mrcUi();try{d.gatt.disconnect();}catch(e){}});
+$('snCm').addEventListener('click',e=>{e.stopPropagation();if(!CM.dev){if(leggi('rulli.tel')==='1'&&navigator.hid)connectTel();else connectCm(SM.has('cm')?'mem':null);}else if(cmManca())connectCm();});
+$('telBtn').addEventListener('click',()=>{if(CM.dev&&CM.dev.tel)cmVia();else connectTel();});$('telAiu').addEventListener('click',()=>{if(window.CicloAiuto)CicloAiuto.apri('tele');});if(!navigator.hid)$('telBox').hidden=$('telBtn').hidden=true;
+$('cmBtn').addEventListener('click',()=>{if(CM.dev&&CM.dev.tel){cmVia();connectCm();}else if(!CM.dev)connectCm();else cmVia();});
+function cmVia(){const d=CM.dev,d2=CM.alt;CM.man=true;CM.dev=null;CM.alt=null;CM.v1=false;CM.pal={};CM.giu={};batOff('cm');SM.forget('cm');SM.forget('cm2');if(d2)try{d2.gatt.disconnect();}catch(e){}MRC.on=false;MRC.n=12;RL.sent=null;mrcUi();try{d.gatt.disconnect();}catch(e){}sensUi();}
 $('snRl').addEventListener('click',e=>{e.stopPropagation();if(!RL.dev)connectRullo(SM.has('rl')?'mem':null);});$('snPm').addEventListener('click',e=>{e.stopPropagation();if(!PM.dev&&!PM2.dev)connectSens('pm',SM.has('pm')?'mem':null);else if(pmManca())pmAltro();});$('snCs').addEventListener('click',e=>{e.stopPropagation();if(!CS.dev&&SM.has('cs'))connectSens('cs','mem');});$('snHr').addEventListener('click',e=>{e.stopPropagation();if(!hrDev)connectHR(SM.has('hr')?'mem':null);});$('pmBtn').addEventListener('click',()=>{if(!PM.dev&&!PM2.dev)return connectSens('pm');for(const k of['pm','pm2'])if(SK(k).dev)connectSens(k);else SM.forget(k);});$('pm2Btn').addEventListener('click',pmAltro);$('csBtn').addEventListener('click',()=>connectSens('cs'));
 $('wSrc').addEventListener('change',e=>{SRC.w=e.target.value;log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore di potenza':'rullo'));srcSave();applyW();});
 $('cSrc').addEventListener('change',e=>{SRC.c=e.target.value;log('🔌 Cadenza da: '+{rl:'rullo',pm:'misuratore di potenza',cs:'sensore di cadenza'}[SRC.c]);srcSave();});$('pw').querySelector('.p').addEventListener('click',()=>{if(!RL.dev)connectRullo();});
@@ -2894,7 +2928,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-28-2130"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-28-2230"></script>
 <script src="cicloapp-diretta.js?v=2026-12-27-1700"></script>
 </body>
 </html>
