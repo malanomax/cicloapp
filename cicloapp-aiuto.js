@@ -235,9 +235,9 @@ const TEMI={
   ['Non lo trovi? Tieni premuto un suo tasto finché la lucina lampeggia.'],
   ['Torna su RULLIN. In <b>Prepara la bici</b>, su Marce, premi <b>Collega</b> e poi <b>Telecomando</b>.','#prCm'],
   ['Stai già pedalando? Lo trovi in <b>Menu</b>, poi <b>Sensori</b>: <b>Collega telecomando</b>.','#telBtn'],
-  ['Si apre una finestrella: clicca il telecomando, <b>non la tastiera</b>. Poi conferma.'],
+  ['Premi <b>⏭</b> sul telecomando. Diventa <b>verde</b>: è collegato.'],
   ['<b>⏭</b> marcia più dura. <b>⏮</b> marcia più leggera. Gli altri tasti lasciali stare.']],
-  n:'<b>Non risponde?</b> Forse si è addormentato: premi un suo tasto e aspetta due secondi. <b>Ascolti musica sullo stesso computer?</b> Può cambiare canzone. <b>I comandini Zwift no:</b> quelli non vanno mai collegati dalle impostazioni del computer.',v:['marce']},
+  n:'<b>Non risponde?</b> Se non lo usi si addormenta: premi ancora, si riprende da solo. <b>Chiudi Spotify e YouTube</b>, se no i tasti vanno a loro. <b>I comandini Zwift no:</b> quelli non vanno mai collegati dalle impostazioni del computer.',v:['marce']},
  tasti:{t:'I tasti dei comandini',p:[
   ['<b>+</b> marcia più dura.'],
   ['<b>−</b> marcia più leggera.'],
