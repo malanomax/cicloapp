@@ -832,7 +832,12 @@
   // ---------- LARGHEZZA DELLA STRADA secondo il tipo (OpenFreeMap, livello transportation), 25/12/2026 ----------
   const ROADG = { pos: null, geo: null, st: [] };
   function nor(i) { const n = RX.length, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = RX[b] - RX[a], dz = RZ[b] - RZ[a], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; }
-  function roadFill() { const p = ROADG.pos; for (let i = 0; i < RX.length; i++) { const [nx, nz] = nor(i), w = hwOf(i), y = RY[i] + 0.04; let o = i * 18; for (const q of [-w, -w + 0.36, -0.18, 0.18, w - 0.36, w]) { p[o++] = RX[i] + nx * q; p[o++] = y; p[o++] = RZ[i] + nz * q; } } }
+  let _sovra = null, _sovK = '';
+  function sovra() { const n = RX.length, k = n + '/' + RX[0] + '/' + RX[n >> 1] + '/' + RZ[n - 1]; if (_sovra && k === _sovK) return _sovra; _sovK = k; const O = new Uint8Array(n), C = new Map(), c = (x, z) => x * 100003 + z;
+    for (let i = n - 1; i >= 0; i--) { if (DUP[i]) continue; const a = Math.floor(RX[i] / 10), b = Math.floor(RZ[i] / 10), w = hwOf(i); let q = 0;
+      for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const L = C.get(c(a + u, b + v)); if (L) for (const j of L) { if (j - i < 4 && nor(i)[0] * nor(j)[0] + nor(i)[1] * nor(j)[1] > 0.3) continue; if (O[j] >= q && Math.abs(RY[i] - RY[j]) < 0.06 && Math.hypot(RX[i] - RX[j], RZ[i] - RZ[j]) < w + hwOf(j) + 0.5) q = O[j] + 1; } }
+      O[i] = Math.min(3, q); const kk = c(a, b), L = C.get(kk); if (L) L.push(i); else C.set(kk, [i]); } return _sovra = O; }
+  function roadFill() { const p = ROADG.pos, SO = L2 ? sovra() : null; for (let i = 0; i < RX.length; i++) { const [nx, nz] = nor(i), w = hwOf(i), y = RY[i] + 0.04 - (SO ? SO[i] * 0.015 : 0); let o = i * 18; for (const q of [-w, -w + 0.36, -0.18, 0.18, w - 0.36, w]) { p[o++] = RX[i] + nx * q; p[o++] = y; p[o++] = RZ[i] + nz * q; } } }
   function stripFill(p, sd) { for (let i = 0; i < RX.length; i++) { const [nx, nz] = nor(i), w = hwOf(i) * sd, v = (hwOf(i) + 3.5) * sd; p.set([RX[i] + nx * w, RY[i] - 0.02, RZ[i] + nz * w, RX[i] + nx * v, RY[i] - 0.24, RZ[i] + nz * v], i * 6); } }
   // larghezza (m) per tipo: superstrada 10,5 · statale 9 · provinciale 7,5 · comunale importante 6,5 · via 5,5 · stradine 4,5
   const HWC = { motorway: 11, trunk: 10.5, primary: 9, secondary: 7.5, tertiary: 6.5, minor: 5.5, service: 4.5, track: 4.5, path: 4.5 }, HWP = { service: 3, track: 4, path: 6 };
@@ -1159,7 +1164,7 @@ let gJob = null;
       [-1, 1].forEach(sd => { const P = (off, u) => [RX[i] + nx * sd * off + dx * (u || 0), RZ[i] + nz * sd * off + dz * (u || 0)];
         if (townSide(i, sd)) {
           if (i + 1 < RX.length && !zpPark(i, sd) && offRoad(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 0.3) && !onSide(RX[i] + nx * sd * (w + 0.9), RZ[i] + nz * sd * (w + 0.9), 1.0)) { const [ex, ez] = dirAt(i + 1), mx = -ez, mz = ex, y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, a0 = [RX[i] + nx * sd * w, RZ[i] + nz * sd * w], a1 = [RX[i + 1] + mx * sd * w1, RZ[i + 1] + mz * sd * w1], b0 = [RX[i] + nx * sd * (w + 1.8), RZ[i] + nz * sd * (w + 1.8)], b1 = [RX[i + 1] + mx * sd * (w1 + 1.8), RZ[i + 1] + mz * sd * (w1 + 1.8)];
-            walk.push([a0, a1, b1, b0, y0, y1, RD[i]]); }
+            if (!L2 || ![[a0, -0.35], [a1, -0.35], [b0, 0.1], [b1, 0.1], [[(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2], 0.1]].some(([p, m]) => !offRoad(p[0], p[1], m))) walk.push([a0, a1, b1, b0, y0, y1, RD[i]]); }
           if (Math.round(RD[i]) % 30 < 3 && (Math.floor(RD[i] / 30) % 2 ? 1 : -1) === sd) { const p = P(w + 1.3); if (!zpPark(i, sd) && offRoad(p[0], p[1], 0.8) && !onSide(p[0], p[1], 0.8)) lamps.push([p[0], RY[i] + 0.16, p[1], nx * sd, nz * sd]); }
           return; }
         const sg = Math.floor(RD[i] / 70), hv = hsh(sg * 2 + (sd > 0 ? 1 : 0) + 0.5);
@@ -1357,6 +1362,9 @@ let gJob = null;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); return _tr = g; }
   const GE = new Set();   // gruppi con distanza: [mesh, da, a]
   function gePrendi(o, da, a) { const L = [o.instanceMatrix]; if (o.instanceColor) L.push(o.instanceColor); Object.values(o.geometry.attributes).forEach(x => { if (x.isInstancedBufferAttribute) L.push(x); }); o.userData.ge = { da, a, n: o.count, S: L.map(x => [x, x.array.slice(), x.itemSize]) }; GE.add(o); return o; }
+  let _of = null;
+  function ombreFerme() { if (!_of) { const z = new T.Vector3(-160, 140, 90).normalize(), x = new T.Vector3(0, 1, 0).cross(z).normalize(); _of = [x, new T.Vector3().crossVectors(z, x)]; }
+    const t = sun.target.position, s2 = sun.shadow.camera, p = (s2.right - s2.left) / sun.shadow.mapSize.x; _of.forEach(a => { const d = t.dot(a), k = Math.round(d / p) * p - d; t.addScaledVector(a, k); sun.position.addScaledVector(a, k); }); }
   function geTick() { const cx = cam.position.x, cz = cam.position.z; GE.forEach(o => { let ra = o; while (ra.parent) ra = ra.parent; if (ra !== sc) { if (o.userData.visto) GE.delete(o); return; } o.userData.visto = 1; const g = o.userData.ge, M = g.S[0][1]; let k = 0, cam2 = '';
       for (let i = 0; i < g.n; i++) { const d = Math.hypot(M[i * 16 + 12] - cx, M[i * 16 + 14] - cz); if (d < g.da || d >= g.a) continue; if (g.v && g.v[k] === i) { k++; continue; } g.S.forEach(([x, s, z]) => { for (let j = 0; j < z; j++) x.array[k * z + j] = s[i * z + j]; }); (g.v = g.v || [])[k] = i; k++; cam2 = 1; }
       if (cam2) g.S.forEach(([x]) => { x.needsUpdate = true; }); o.count = k; o.visible = k > 0; }); }
@@ -1595,7 +1603,7 @@ let gJob = null;
     { const PA = [], SW = [], LN = [], q4 = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d), qU = [], sU = [];
       const deep = i => { const [dx, dz] = segDir(i), x = RX[i] - dz * (w + 5.6), z = RZ[i] + dx * (w + 5.6); return nearBldPoly(x, z) > 0.6 && !onSide(x, z, 0.5) ? 5.2 : 2.4; };
       for (let i = Math.max(0, i0 - 2); i <= Math.min(RX.length - 2, i0 + 16); i++) { const [dx, dz] = segDir(i), [ex, ez] = segDir(i + 1), P = (k, o, y) => [RX[k] - (k === i ? dz : ez) * o, y, RZ[k] + (k === i ? dx : ex) * o];
-        const y0 = RY[i] + 0.04, y1 = RY[i + 1] + 0.04, D = Math.min(deep(i), deep(i + 1));
+        const y0 = RY[i] + 0.022, y1 = RY[i + 1] + 0.022, D = Math.min(deep(i), deep(i + 1));
         q4(PA, P(i, w - 0.05, y0), P(i + 1, w - 0.05, y1), P(i + 1, w + D, y1), P(i, w + D, y0));
         q4(SW, P(i, w + D, y0 + 0.15), P(i + 1, w + D, y1 + 0.15), P(i + 1, w + D + 1.8, y1 + 0.15), P(i, w + D + 1.8, y0 + 0.15)); [RD[i] / 1.6, 0, RD[i + 1] / 1.6, 0, RD[i + 1] / 1.6, 1.4, RD[i] / 1.6, 0, RD[i + 1] / 1.6, 1.4, RD[i] / 1.6, 1.4].forEach(u => sU.push(u));
         q4(SW, P(i, w + D, y0 - 0.05), P(i + 1, w + D, y1 - 0.05), P(i + 1, w + D, y1 + 0.15), P(i, w + D, y0 + 0.15)); [0, 0, 1, 0, 1, 0.12, 0, 0, 1, 0.12, 0, 0.12].forEach(u => sU.push(u));
@@ -1607,7 +1615,7 @@ let gJob = null;
             const dd = t - RD[i0], slot = [15, 27.5, 40].some(v => Math.abs(dd - v) < 1.2) && !cars.some(c => Math.abs(c[5] - dd) < 8);
             if (slot && Math.hypot(xc - RX[0], zc - RZ[0]) > 12 && !onSide(xc, zc, 1.0) && nearBldPoly(xc, zc) > 2.4) cars.push([xc, y, zc, Math.atan2(-dz, dx), Math.floor(hsh(t * 1.3) * 6), dd]); } } }
       const mesh = (A, U, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, mat); ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); };
-      mesh(PA, null, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      mesh(PA, null, new T.MeshLambertMaterial({ color: 0x55585b, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.6, polygonOffsetUnits: -1.6 }));
       mesh(SW, sU, walkMat()); if (LN.length) mesh(LN, null, new T.MeshBasicMaterial({ color: 0xe9e9e2, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
     if (cars.length) { const CG = carGeos(), CC = [0xd6d6d3, 0xf2f2ef, 0x2a2c30, 0x9ea3a8, 0x6d7278, 0x2b3a55, 0xe9e7e1, 0x7a1f22];
       cars.forEach(([x, y, z, yaw, c], n) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; const bm = new T.MeshPhongMaterial({ color: CC[Math.floor(hsh(x * 0.37 + z * 1.1) * CC.length)], shininess: 80, specular: 0x666666 });
@@ -2200,7 +2208,7 @@ let gJob = null;
     C3.pos = { x: bx, z: bz }; plan(false); pump();
     if (bias != null && (!horAt || Math.hypot(bx - horAt.x, bz - horAt.z) > 9000)) buildHorizon(bx, bz);
     if (!draw) return;
-    { const q = L2 ? 44 : 0; sun.position.set(bx + fx * q - 160, by + 140, bz + fz * q + 90); } if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; { const q = L2 ? 44 : 0; sun.target.position.set(bx + fx * q, by, bz + fz * q); }
+    { const q = L2 ? 44 : 0; sun.position.set(bx + fx * q - 160, by + 140, bz + fz * q + 90); } if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; { const q = L2 ? 44 : 0; sun.target.position.set(bx + fx * q, by, bz + fz * q); if (L2) ombreFerme(); }
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
     grassTick(dist); dvTick(dist); decoTick(); monTick(); if (!C3.senzaMonumenti) try { mcTick(dist); } catch (e) { if (!MC.ko) { MC.ko = 1; log('3D: monumenti: ' + e.message); } } figoRender();
   };
