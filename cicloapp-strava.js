@@ -95,9 +95,9 @@
   }
 
   // Iscritti (26/12/2026): elenco, attiva, disattiva, rifiuta. Il ponte risponde solo allo Strava di Max.
-  async function iscritti(fai, id) {
+  async function iscritti(fai, id, fino) {
     const tk = await token();
-    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'iscritti', access_token: tk, fai: fai || '', id: id || '' }) });
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'iscritti', access_token: tk, fai: fai || '', id: id || '', fino: fino }) });
     return r.json();
   }
 
@@ -164,7 +164,7 @@
   // Chi è già stato riconosciuto non vede niente: il controllo si rifà in sottofondo.
   // Sui file aperti in locale (file://) e su localhost il cancello non c'è, per le prove.
   const AKEY = 'cicloapp.ammesso';
-  const INVITO = 'Accesso solo su invito: la CICLOAPP per ora è riservata.';
+  const INVITO = 'Accesso solo su invito: RULLIN per ora è riservato.';
   function cancello() {
     if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
     const leggiA = () => { try { return JSON.parse(localStorage.getItem(AKEY) || 'null'); } catch (e) { return null; } };
@@ -203,7 +203,7 @@
       try { await chiavi(); segna(); apri(); return true; }
       catch (e) {
         const m = String((e && e.message) || '');
-        if (/invito/i.test(m)) { fuori(INVITO, true); return false; }
+        if (/invito/i.test(m)) { fuori(/scaduto|sospeso/i.test(m) ? m.slice(m.indexOf('Il tuo invito')) : INVITO, true); return false; }
         if (!leggi()) { fuori(''); return false; }
         if (silenzioso) return true; // problema di rete: chi era già ammesso continua
         chiudi('Non riesco a controllare l’accesso: controlla la connessione e ricarica la pagina.', true);

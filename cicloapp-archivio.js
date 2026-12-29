@@ -50,7 +50,7 @@
   function gpx(r){
     var e = function(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
     var pts = (r.raw || []).map(function(p){ return '<trkpt lat="' + p[1] + '" lon="' + p[2] + '"><ele>' + p[3] + '</ele></trkpt>'; }).join('\n');
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MALANOMAX CICLOAPP" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + e(r.nome || 'Percorso') + '</name><trkseg>\n' + pts + '\n</trkseg></trk>\n</gpx>\n';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MALANOMAX RULLIN" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + e(r.nome || 'Percorso') + '</name><trkseg>\n' + pts + '\n</trkseg></trk>\n</gpx>\n';
   }
   async function scriviPercorso(r){
     if (A.stato !== 'ok' || !A.cartella) return;
@@ -90,7 +90,7 @@
     if (!A.puoCartella) throw new Error('questo browser non permette di scegliere una cartella: usa Chrome o Edge');
     var h = await window.showDirectoryPicker({ id: 'cicloapp-archivio', mode: 'readwrite', startIn: 'documents' });
     // se la cartella scelta non è già quella dell'archivio, ne creo una dentro
-    if (!/archivio/i.test(h.name)) h = await h.getDirectoryHandle('CICLOAPP archivio', { create: true });
+    if (!/archivio/i.test(h.name)) { try { h = await h.getDirectoryHandle('CICLOAPP archivio'); } catch(e){ h = await h.getDirectoryHandle('RULLIN archivio', { create: true }); } }   // chi ha già la cartella col nome vecchio tiene quella
     A.cartella = h; A.nomeCartella = h.name; A.stato = await perm(h, true);
     await idbSet('cartella', h);
     if (A.stato === 'ok') { await leggiCartella(); await allineaCartella(); }

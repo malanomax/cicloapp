@@ -1635,7 +1635,7 @@ let gJob = null;
     flags.forEach(([x, y, z, a, i]) => { const po = new T.Mesh(shared().spole, shared().grey); po.scale.y = 1.9; po.position.set(x, y + 2.25, z); po.castShadow = true; add(po);
       const fg = new T.Mesh(new T.PlaneGeometry(1.2, 0.8, 8, 1), flagMat().clone()); fg.material.map = flagTex(Math.floor(hsh(i) * 60)); fg.material.onBeforeCompile = flagMat().onBeforeCompile;
       fg.geometry.translate(0.6, 0, 0); fg.position.set(x, y + 4.0, z); fg.rotation.y = a; fg.userData.own = true; add(fg); });
-    arcs.forEach(({ i, t }) => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx, y = RY[i], span = 2 * hwOf(i) + 2.2, txt = t === 'cima' ? 'GPM · MALANOMAX | CICLOAPP' : '⭐ FINE SEGMENTO · CICLOAPP';
+    arcs.forEach(({ i, t }) => { const [dx, dz] = dirAt(i), nx = -dz, nz = dx, y = RY[i], span = 2 * hwOf(i) + 2.2, txt = t === 'cima' ? 'GPM · MALANOMAX | RULLIN' : '⭐ FINE SEGMENTO · RULLIN';
       const red = new T.MeshLambertMaterial({ color: 0xc8102e }); [-1, 1].forEach(sd => { const p = new T.Mesh(new T.BoxGeometry(0.7, 5.2, 0.7), red); p.position.set(RX[i] + nx * sd * span / 2, y + 2.6, RZ[i] + nz * sd * span / 2); p.castShadow = true; p.userData.own = true; add(p); });
       const bm = new T.MeshLambertMaterial({ map: bannerTex(txt, '#111111', '#ffffff') }), beam = new T.Mesh(new T.BoxGeometry(span + 0.7, 1.1, 0.5), [red, red, red, red, bm, bm]);
       beam.position.set(RX[i], y + 5.6, RZ[i]); beam.rotation.y = Math.atan2(-nz, nx); beam.castShadow = true; beam.userData.own = true; add(beam); });
@@ -1656,7 +1656,7 @@ let gJob = null;
   // Qui: quali servono al giro, quando costruirli (uno alla volta, solo da vicino), quota, lato della strada, compagni di strada. Se il file non arriva il 3D va avanti senza.
   const MC = { L: [], V: [], C: [], t: 0, ms: 0, n: 0 }; C3.monumenti = MC;
   async function mcInit() { try {
-      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2026-12-28-2500'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
+      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2026-12-29-1000'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
       const K = window.MonumentiCime; if (!K) return; K.avvia(T); const N = RX.length, vic = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i++) { const q = (RX[i] - x) ** 2 + (RZ[i] - z) ** 2; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
       for (const o of K.LISTA) { let x = X(o.lo), z = Z(o.la); if (Math.abs(x - RX[0]) > 80000 || Math.abs(z - RZ[0]) > 80000) continue; const [d, i] = vic(x, z); if (d > Math.min(o.far * 0.6, 1800)) continue;
         const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if (o.filo && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
@@ -1980,6 +1980,8 @@ let gJob = null;
     const cx = Math.floor(x / 20), cz = Math.floor(z / 20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = JX.cell.get((cx + a) + ',' + (cz + b)); if (l) for (const q of l) if (Math.hypot(x - q[0], z - q[1]) < q[2] + m) return true; }
     return false; }
   function jxSoon() { clearTimeout(JX.t); JX.t = setTimeout(() => { try { jxBuild(); } catch (e) { log('3D incroci: ' + e.message); } }, 1500); }
+  const jxP = c => srY(c.jx + c.sx * (c.hw + 9), c.jz + c.sz * (c.hw + 9));
+  function jxCtl(dist) { const now = performance.now(); if (now - (JX.ct || 0) < 2500 || !JX.grp) return; JX.ct = now; const k = dist / 3; for (const c of JX.c) if (c.yq !== undefined && c.i > k - 30 && c.i < k + 350 && Math.abs(jxP(c) - c.yq) > 0.2) { jxSoon(); return; } }
   function jxCand(mx, mz, ux, uz, hw, kind) { const w = ROAD_W / 2, i = segNearIdx(mx, mz, w + hw + 6); if (i < 0 || DUP[i] || BR[i]) return; const [dx, dz] = segDir(i), nx = -dz, nz = dx;
     const sd = ((mx - RX[i]) * nx + (mz - RZ[i]) * nz) >= 0 ? 1 : -1; let sx = ux, sz = uz; if ((sx * nx + sz * nz) * sd < 0) { sx = -sx; sz = -sz; } if (Math.abs(sx * dx + sz * dz) > 0.75) return;
     for (const c of JX.c) if (c.sd === sd && Math.abs(c.i - i) < 6 && Math.hypot(RX[c.i] - RX[i], RZ[c.i] - RZ[i]) < 10) { if (hw > c.hw) { c.hw = hw; c.kind = kind; } return; }
@@ -2010,7 +2012,7 @@ let gJob = null;
     const free = (x, z) => !signs.some(p => Math.hypot(p[0] - x, p[1] - z) < 25);
     const inRing = (x, z, e) => JX.rings.some(r => Math.hypot(x - r.cx, z - r.cz) < r.R + 3.5 + e);
     // --- sbocchi delle strade laterali ---
-    const P = [[], []];
+    const P = [[], []]; for (const c of JX.c) c.yq = jxP(c);
     for (const c of JX.c) { if (BR[c.i] || BR[c.i - 2] || BR[c.i + 2]) { why.saltati++; continue; } if (inRing(c.jx, c.jz, c.hw + 6)) { why.saltati++; continue; }
       w = hwOf(c.i); const i = c.i, [dx, dz] = segDir(i), nx = -dz * c.sd, nz = dx * c.sd, sx = c.sx, sz = c.sz, px = -sz, pz = sx, hw = c.hw, Rc = Math.min(4, 1.5 + hw * 0.6), det = -sx * dz + dx * sz; if (Math.abs(det) < 0.3) { why.saltati++; continue; }
       const cor = sg => { const rx = nx * w - px * hw * sg, rz = nz * w - pz * hw * sg, b = (rx * -dz + dx * rz) / det, a = (sx * rz - sz * rx) / det; return { a, b, x: c.jx + nx * w + dx * a, z: c.jz + nz * w + dz * a }; };
@@ -2035,6 +2037,10 @@ let gJob = null;
           if (offRoad(x, z, 0.4) && free(x, z)) place(x, RY[k], z, Math.atan2(-ex, -ez), [[M.inc, 2.1, 0.85]]); } } } }
     P.forEach((pp, k) => { if (!pp.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); const uv = []; for (let j = 0; j < pp.length; j += 3) uv.push(pp[j] / 4, pp[j + 2] / 4); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
       const ms = new T.Mesh(g, M.mouth[k]); ms.userData.own = true; ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); });
+    // 29/12/2026: il giro finisce (o parte) su un'altra strada: slargo d'asfalto, così tra le due non restano buchi. Sta sotto la strada del giro e le sue righe.
+    { const n = RX.length - 1, C = Math.hypot(RX[n] - RX[0], RZ[n] - RZ[0]) < 60 ? [] : JX.c.filter(c => c.kind === 0 && c.hw >= 2.4 && !BR[c.i] && (c.i >= n - 4 || c.i <= 4)); const V = [], U = [], y = (x, z) => { const q = nearRoad(x, z, 6); return q && q.r < q.w + 0.6 ? q.y - 0.06 : srY(x, z) + 0.07; };
+      for (const c of C) { const R = c.hw + 5, p = (j, k) => { const a = k / 36 * 6.2832, x = c.jx + Math.cos(a) * R * j / 6, z = c.jz + Math.sin(a) * R * j / 6; return [x, y(x, z), z]; }; for (let j = 0; j < 6; j++) for (let k = 0; k < 36; k++) { const a = p(j, k), b = p(j, k + 1), d = p(j + 1, k), e = p(j + 1, k + 1); for (const q of j ? [a, b, d, b, e, d] : [a, e, d]) { V.push(...q); U.push(q[0] / 4, q[2] / 4); } } }
+      if (V.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); const ms = new T.Mesh(g, srMats()[0]); ms.userData.own = true; ms.receiveShadow = true; ms.frustumCulled = false; G.add(ms); } }
     // --- rotonde ---
     for (const r of JX.rings) { let ys = 0, n = 0, first = -1; for (let i = 0; i < RX.length; i += 1) { const d = Math.hypot(RX[i] - r.cx, RZ[i] - r.cz); if (d < r.R + 4) { ys += RY[i]; n++; if (first < 0) first = i; } } if (!n) { why.saltati++; continue; }
       // 25/12/2026 sera: le misure sono quelle vere, ma la traccia GPS taglia la curva e passava sopra l'aiuola. L'aiuola ora è il cerchio più grande che sta nell'anello senza toccare la strada del giro (spostata di lato se serve);
@@ -2484,7 +2490,7 @@ let gJob = null;
     if (!draw) return;
     { const q = L2 ? 44 : 0; sun.position.set(bx + fx * q - 160, by + 140, bz + fz * q + 90); } if (C3.sky && C3.sky.material.uniforms) C3.sky.material.uniforms.time.value = performance.now() / 1000; { const q = L2 ? 44 : 0; sun.target.position.set(bx + fx * q, by, bz + fz * q); if (L2) ombreFerme(); }
     if (_water) { wt += 1 / 60; _water.map.offset.set(Math.sin(wt * 0.21) * 0.3, wt * 0.012); }
-    grassTick(dist); dvTick(dist); decoTick(); monTick(); if (!C3.senzaMonumenti) try { mcTick(dist); } catch (e) { if (!MC.ko) { MC.ko = 1; log('3D: monumenti: ' + e.message); } } figoRender();
+    grassTick(dist); dvTick(dist); decoTick(); jxCtl(dist); monTick(); if (!C3.senzaMonumenti) try { mcTick(dist); } catch (e) { if (!MC.ko) { MC.ko = 1; log('3D: monumenti: ' + e.message); } } figoRender();
   };
   { const tk = C3.tick; C3.tick = function (d, h, dr) { const t0 = performance.now(); if (C3._lt && t0 - C3._lt > 50 && t0 - C3._lt < 2000) pf('scatto: tra due fotogrammi', t0 - C3._lt); C3._lt = t0;
       const r = tk.call(this, d, h, dr); pf('fotogramma 3D (calcolo + invio al disegno)', performance.now() - t0); return r; }; }

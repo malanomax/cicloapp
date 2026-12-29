@@ -127,6 +127,7 @@ const TEMI={
  erg:{t:'Allenamento in ERG',p:[
   ['Tu pedala. Ai watt ci pensa il rullo.'],
   ['Troppo duro? Premi <b>−</b>.','#wm'],
+  ['Sopra il grafico, in <b>giallo</b>, i km che mancano alla fine del percorso.','#wkHead'],
   ['Ti blocchi? Spegni <b>ERG</b>, riparti e riaccendilo.','#ergBtn']]},
  prep:{t:'Prepara la bici',p:[
   ['Si apre dopo che hai scelto il percorso. Serve a collegare tutto <b>prima</b> di pedalare.'],
@@ -135,6 +136,7 @@ const TEMI={
   ['Vuoi cambiare marcia? Su <b>Marce</b> premi <b>Collega</b>. Poi scegli <b>Comandini Zwift</b> o <b>Telecomando</b>.','#prCm'],
   ['<b>Verde</b>: funziona. <b>Giallo</b>: è collegato ma non manda i numeri.'],
   ['Premi <b>PARTI</b>.','#prVia'],
+  ['<b>Tempo previsto</b>: quanto ci metti a fare tutto il giro. Cambia i watt con <b>−</b> e <b>+</b>. È una stima, senza soste.','#prTp'],
   ['Percorso sbagliato? Premi <b>‹ Cambia percorso</b>, in alto a sinistra.','#prInd']],
   n:'Se i sensori si collegano da soli non premere niente: pedala e si parte. Per riaprirla: <b>Menu</b>, poi <b>Sensori</b>, poi <b>Prepara la bici</b>.',v:['sen','marce','tele','lati','problemi','auto']},
  sen:{t:'Collegare il rullo',p:[
@@ -147,6 +149,7 @@ const TEMI={
   ['Alcuni misuratori hanno <b>due sensori</b>, uno per gamba (per esempio i 4iiii). Vanno collegati <b>tutti e due</b>.'],
   ['Collega il primo con il pulsante <b>Pedali</b> ⚡.','#snPm,#pmBtn'],
   ['Compare <b>Collega l’altro lato</b> (o <b>+1</b> giallo)? Premi lì e scegli l’altro. L’app fa la somma da sola.','#pm2Btn,#snPm'],
+  ['Se il sensore dice da che parte sta, leggi il nome: per esempio <b>Collega il pedale destro</b>.'],
   ['L’altro non si trova? Fai girare i pedali per svegliarlo e riprova.'],
   ['Hai i <b>4iiii</b>? Puoi anche aprire la loro app e accendere la <b>compatibilità con altri apparecchi</b> (Third-party compatibility mode): unisce i due lati.']],
   n:'Se manca un lato e il rullo è collegato, l’app usa i watt del rullo: non perdi niente.'},
@@ -366,7 +369,7 @@ if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#
   if(clic){ricN++;const t=q('#ricS');if(t)t.textContent=j.error?'Internet non risponde. Riprova tra un minuto.':ricN>2?'Stiamo ancora elaborando la richiesta. Non serve premere di nuovo: controlla l’app da sola.':'Stiamo ancora elaborando la richiesta. Non devi fare niente.';}};
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#iSt')&&ente()){e.preventDefault();e.stopImmediatePropagation();ricVedi(true);}},true);
  setInterval(()=>{if(!document.hidden)ricVedi();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ricVedi();});
- const nota=()=>{const cc=q('#ccNota');if(cc&&/^Richiesta/.test(cc.textContent)){sc(RK,Date.now());ricUi();}else if(cc&&!cc.textContent&&ente()&&q('#iSt')){ricUi();ricVedi();}ricBott();const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){const sos=/sospeso/i.test(n.textContent);n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">'+(sos?'Accesso sospeso':'Ci sei quasi!')+'</div>'+(sos?'Per riattivarlo scrivi ad assistenza@malanomax.it.':'Non hai sbagliato niente. Manca solo l’invito di Max.')+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come funziona?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
+ const nota=()=>{const cc=q('#ccNota');if(cc&&/^Richiesta/.test(cc.textContent)){sc(RK,Date.now());ricUi();}else if(cc&&!cc.textContent&&ente()&&q('#iSt')){ricUi();ricVedi();}ricBott();const n=q('#ccNota.inv');if(n&&!n.querySelector('.aiuOk')&&/invito/i.test(n.textContent)){const sca=/scaduto/i.test(n.textContent),sos=sca||/sospeso/i.test(n.textContent);n.innerHTML='<div class="aiuOk" style="font-size:22px;font-weight:800;margin-bottom:4px">'+(sca?'Il tuo periodo è finito':sos?'Accesso sospeso':'Ci sei quasi!')+'</div>'+(sca?'Non hai sbagliato niente. Per continuare scrivi ad assistenza@malanomax.it.':sos?'Per riattivarlo scrivi ad assistenza@malanomax.it.':'Non hai sbagliato niente. Manca solo l’invito di Max.')+(''+'<br><button type="button" style="all:unset;cursor:pointer;color:#ffc400;text-decoration:underline;font-weight:800;margin-top:8px">Come funziona?</button>');const b=n.querySelector('button');if(b)b.onclick=e=>{e.stopPropagation();apri('invito');};}riga();};
  new MutationObserver(nota).observe(I,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});nota();}
 // browser o apparecchio sbagliato: lo dice subito, nella schermata iniziale
 const FUORI=/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
