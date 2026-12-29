@@ -1,10 +1,18 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<meta charset="utf-8">
+<script>
+/* BROWSER TROPPO VECCHIO (29/12/2026, Max col vecchio tablet): si ferma qui, prima di tutto il resto. Scritto apposta all'antica: lo deve capire anche un Chrome di dieci anni fa.
+   Senza questo la schermata iniziale non copriva la pagina e sotto si vedeva la ricerca vuota. Il <plaintext> nascosto si mangia tutto quello che viene dopo: niente altro parte. */
+(function(){var ok=true;try{new Function('var a=async function(){};var b={};return b?.c??1');ok=!!(window.CSS&&CSS.supports&&CSS.supports('inset','0')&&CSS.supports('display','grid'));}catch(e){ok=false;}
+if(ok)return;var m=/Chrome\/(\d+)/.exec(navigator.userAgent),an=/Android/.test(navigator.userAgent);
+document.write('<meta name="viewport" content="width=device-width,initial-scale=1"><title>RULLIN<\/title><style>html,body{margin:0;height:100%;background:#0b0c0c;color:#fff;font:19px/1.45 Arial,Helvetica,sans-serif}.v{max-width:600px;margin:0 auto;padding:44px 24px}.v img{height:64px;display:block;margin-bottom:34px}.v h1{font-size:33px;line-height:1.15;margin:0 0 16px}.v p{margin:0 0 14px;color:#e2e8e6}.v .b{border-left:4px solid #f43316;padding:12px 16px;background:#1a1f1f;margin:24px 0}.v small{color:#aab3b1;font-size:15px}<\/style><div class="v"><img src="immagini/rullin-logo.svg" alt="RULLIN"><h1>Questo '+(an?'dispositivo':'browser')+' &egrave; troppo vecchio.<\/h1><p>RULLIN qui non pu&ograve; funzionare'+(m?': hai Chrome '+m[1]+', ne serve uno molto pi&ugrave; nuovo':'')+'.<\/p><p>Prova ad aggiornare <b>Google Chrome<\/b>'+(an?' dal Play Store':'')+'. Se non si aggiorna, usa un computer'+(an?' o un tablet':'')+' pi&ugrave; recente.<\/p><div class="b">Ti &egrave; comparso un <b>avviso di sicurezza<\/b>? Non scrivere password su questo dispositivo, neanche quella di Strava.<\/div><small>Serve aiuto? assistenza@malanomax.it<\/small><\/div><plaintext style="display:none">');})();
+</script>
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1830-v173';
+var CICLOAPP_BUILD='2026-12-29-1845-v174';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var ISC_LINK=/[?&]iscritti=1/.test(location.search);
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
@@ -390,7 +398,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.7.3 · 29 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.7.4 · 29 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
@@ -1119,7 +1127,7 @@ drawIntro();if(CicloStrava.stato())leggiProfilo();
 {let el=/[?&]elenco=1/.test(location.search);try{const t=+sessionStorage.getItem('cicloapp.elenco')||0;if(el)sessionStorage.setItem('cicloapp.elenco',String(Date.now()));else if(t&&Date.now()-t<15000)el=true;}catch(e){}
  if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1815"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1845"></script>
 <script>/* 27/12/2026: avviso una volta sola: le statistiche dicono anche chi ha pedalato (ID Strava). Finché non si preme «Ho capito» restano senza nome */
 (function(){var K='rullin.avviso1',lg=function(k){try{return localStorage.getItem(k);}catch(e){return null;}},sc=function(k,v){try{localStorage.setItem(k,v);}catch(e){}};
   if(lg(K)||lg('rulli.diretta')==='0')return;

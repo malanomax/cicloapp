@@ -37,7 +37,7 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola tra Pieno, Leggero e Minimo.',v:['ipad','auto','tv']},
+  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Se il dispositivo è troppo vecchio, RULLIN te lo dice subito e non si apre. Computer lento? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola tra Pieno, Leggero e Minimo.',v:['ipad','auto','tv']},
  ipad:{t:'Con l’iPad',p:[
   ['Scarica <b>Bluefy</b> dall’App Store. È gratis.<br><a href="'+BLUEFY+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:11px 16px;border-radius:9px;background:#ffc400;color:#111;font-weight:800;text-decoration:none">Scarica Bluefy</a>'],
   ['Copia questo indirizzo.',0,location.origin+'/'],
