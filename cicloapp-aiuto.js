@@ -191,8 +191,19 @@ const TEMI={
   ['Premi <b>Marce</b> 🎮.','#snCm,#cmBtn'],
   ['Si apre una finestrella: clicca un Zwift Click, <b>non importa quale</b>, e premi <b>Abbina</b>.'],
   ['Compare <b>Collega l’altro</b> (o <b>+1</b> giallo)? Premi lì e scegli l’altro. Così funzionano tutti e due.','#snCm'],
-  ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.']],
-  n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['tasti','play','ride','tele']},
+  ['Si parte dalla <b>marcia 12</b>. Premi <b>+</b> per indurire, <b>−</b> per alleggerire.'],
+  ['Il comandino si spegne? Compare <b>PREMI UN TASTO</b>: premi e aspetta qualche secondo, si ricollega da solo.'],
+  ['Vuoi usarne <b>uno solo</b>? Leggi qui sotto <b>Marce solo col destro</b>.']],
+  n:'Cambia solo da un lato? Collega anche l’altro, oppure ha la pila scarica. Il numero della marcia è accanto alla mappa piccola: se diventa giallo, il rullo è già al suo limite.',v:['solo','tasti','play','ride','tele']},
+ solo:{t:'Marce solo col destro',p:[
+  ['Serve a cambiare con una mano sola, col comandino <b>destro</b> dello Zwift Click.'],
+  ['Premi un tasto <b>solo sul destro</b>. Il sinistro lascialo spento.'],
+  ['Premi <b>Marce</b> 🎮 e collega lo Zwift Click.','#prCm,#snCm,#cmBtn'],
+  ['In <b>Prepara la bici</b> premi <b>Solo questo</b>. Oppure apri <b>Menu</b>, poi <b>Sensori</b>: <b>Uso solo il destro</b>.','#cmSoloB'],
+  ['<b>A</b>, <b>B</b> e <b>+</b>: marcia più dura.'],
+  ['<b>Y</b> e <b>Z</b>: marcia più facile.'],
+  ['Boost, ERG, pausa e vista si usano dallo <b>schermo</b>.']],
+  n:'Compare <b>È IL SINISTRO</b>? Hai scelto l’altro: premi <b>Scollega comandini</b> nel Menu e rifai col destro. Il sinistro può fermarsi dopo un minuto, perché Zwift lo blocca.',v:['marce','tasti']},
  segn:{t:'📍 A cosa serve «Segnala»',p:[
   ['Serve a dire a Max <b>cosa manca o cosa è sbagliato</b> lungo la strada: un monumento, un ponte, un canale, la strada storta.'],
   ['Mentre pedali premi il pulsante giallo <b>Segnala</b>. <b>Il punto è già salvato</b>, non serve fermarsi.','#segB'],
@@ -248,8 +259,9 @@ const TEMI={
   ['<b>Y</b> Boost: salite più facili, sì o no.'],
   ['<b>A</b> ERG: il rullo tiene i watt, sì o no.'],
   ['<b>B</b> pausa. Premi ancora e riparti.'],
-  ['<b>Z</b> cambia vista. Funziona solo in pausa.']],
-  n:'Con l’ERG acceso le marce non servono. Dopo un minuto i tasti non vanno più? Alcuni comandini sono bloccati da Zwift: premi <b>Scollega comandini</b> nel Menu e cambia sulla bici.'},
+  ['<b>Z</b> cambia vista. Funziona solo in pausa.'],
+  ['Usi <b>solo il destro</b>? Allora <b>A</b>, <b>B</b> e <b>+</b> fanno la marcia più dura, <b>Y</b> e <b>Z</b> più facile.']],
+  n:'Con l’ERG acceso le marce non servono. Dopo un minuto i tasti non vanno più? Alcuni comandini sono bloccati da Zwift: prova a usare <b>solo il destro</b>.',v:['solo']},
  cic:{t:'Il ciclista',p:[
   ['Premi <b>Cambia ciclista</b>.','#avCambia'],
   ['Clicca quello che ti piace.']],
@@ -282,7 +294,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','tele','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','solo','tele','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console
