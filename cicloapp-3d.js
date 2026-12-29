@@ -2479,6 +2479,8 @@ let gJob = null;
   function roadAt(d) { // punto e altezza della strada alla distanza d (interpolati)
     const i = Math.max(0, Math.min(RD.length - 2, Math.floor(d / 3))), t = Math.max(0, Math.min(1, (d - RD[i]) / 3));
     return { x: RX[i] + (RX[i + 1] - RX[i]) * t, z: RZ[i] + (RZ[i + 1] - RZ[i]) * t, y: RY[i] + (RY[i + 1] - RY[i]) * t, w: hwOf(i) + (hwOf(i + 1) - hwOf(i)) * t }; }
+  C3.posto = function (d, lato, contro) { const a = roadAt(Math.max(0, d - 1.5)), b = roadAt(d + 1.5), p = roadAt(d), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l, o = contro ? -(p.w - RIDE_BD) : Math.max(-(p.w - 0.6), p.w - RIDE_BD - (lato || 0)), s = contro ? -1 : 1;
+    return { x: p.x + rx * o, z: p.z + rz * o, y: p.y + 0.04, h: Math.atan2(dx * s, -dz * s), p: Math.atan2((b.y - a.y) * s, l) }; };
   // stessa telecamera dell'avatar: (0.75, 1.75, 5.6) che guarda (0.05, 1.25, -3) nel sistema del ciclista
   let wt = 0;
   C3.tick = function (dist, head, draw) {

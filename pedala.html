@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1300-v153';
+var CICLOAPP_BUILD='2026-12-29-1400-v160';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -600,7 +600,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-29-1200"></script>
+<script src="cicloapp-3d.js?v=2026-12-29-1400"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
@@ -610,6 +610,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script src="cicloapp-voci.js?v=2026-12-26-1400" defer></script>
+<script src="cicloapp-insieme.js?v=2026-12-29-1400"></script>
 <script type="text/plain" id="mainJS">
 // ==================== PEDALATA: INDICE ====================
 // (pulizia del 24/12/2026; da ora si modifica direttamente questo file, non più gli script in strumenti-prova)
@@ -1899,6 +1900,22 @@ function mettiAvatar(){const my=++avSeq,prima=AVC,vecchio=$('av');let c=vecchio;
 if(window.THREE){mettiAvatar();
   $('avBtn').addEventListener('click',()=>{avOn=!avOn;$('avBtn').textContent='Avatar: '+(avOn?'sì':'no');$('avBtn').setAttribute('aria-pressed',String(avOn));});
 }else{$('avBtn').disabled=true;$('avBtn').textContent='Avatar non caricato';}
+// ---------- pedalare insieme (29/12/2026) ----------
+// creaAvatar legge velocità, watt, schermo e comandi della pagina: qui la si riesegue con nomi uguali ma valori dell'altro ciclista, e il disegno lo fa il 3D.
+function creaOspite(chi,rdVero){
+  const niente=()=>{},finto=()=>({classList:{contains:()=>false,toggle:niente,add:niente,remove:niente},style:{},addEventListener:niente,remove:niente,getBoundingClientRect:()=>({width:0,height:0,left:0,top:0}),offsetHeight:0,clientWidth:1,clientHeight:1});
+  let muto=false,scena=null;const ombre={enabled:true,type:0},no={setSize:1,setPixelRatio:1,dispose:1,forceContextLoss:1};
+  const rdF=new Proxy(rdVero,{get:(o,k)=>k==='shadowMap'?ombre:no[k]||(muto&&(k==='render'||k==='clear'))?niente:typeof o[k]==='function'?o[k].bind(o):o[k],set:(o,k,x)=>{o[k]=x;return true;}});
+  const veri=THREE,corpo=window.cicloAvatarCorpo,dbg=window.__avDbg;let v=0,dist=0,h0=0;const R={root:new veri.Group(),pronto:false,rotto:false};
+  const A=(()=>{const THREE=Object.assign(Object.create(veri),{WebGLRenderer:function(){return rdF;},Scene:function(){const s=new veri.Scene();if(!scena)scena=s;return s;}}),$=finto,ResizeObserver=function(){this.observe=this.disconnect=niente;},PREP={on:false},SEGS=[],avWho=()=>chi,realLive=()=>false,headAt=()=>h0,tagWk=niente,log=niente,REG=niente,rifaiAvatar=niente;
+    let running=true,avP=0,avIntro=0,avOn=true,watt=170,AVGP=null,AVLAT=0,V3D=true;
+    const fatto=()=>{const amb=scena.environment;scena.children.filter(o=>o.isGroup&&o.visible).forEach(o=>R.root.add(o));R.root.traverse(o=>{if(!o.isMesh)return;[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial&&!m.envMap&&amb){m.envMap=amb;m.needsUpdate=true;}});});R.pronto=true;};
+    return eval('('+creaAvatar.toString()+')')(finto(),fatto);})();
+  window.cicloAvatarCorpo=corpo;if(dbg)window.__avDbg=dbg;
+  R.passo=(dt,s)=>{v=s.v;h0=s.h;muto=true;try{A.tick(dt);}finally{muto=false;}};
+  R.libera=()=>{A.libera();R.root.traverse(o=>{if(o.geometry)o.geometry.dispose();[].concat(o.material||[]).forEach(m=>m.dispose());});};
+  return R;}
+if(window.CicloInsieme)CicloInsieme.avvia({map,LEN,at,headAt,giro:()=>mmRot,zoom:z=>{mmZ=z;map.setZoom(z);},stato:()=>({dist,v,time,corre:running&&!avIntro,v3d:V3D,liv:d3Livello(),av:avWho(),finita:!$('fin').hidden&&time>0}),ospite:creaOspite});
 // ---------- Schermo sempre acceso (Wake Lock) mentre si pedala ----------
 let wakeLock=null,wakeBusy=false;
 async function wakeSync(){const want=running&&document.visibilityState==='visible';
@@ -2570,7 +2587,7 @@ function motore(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,v
   if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}
   prot('rullo',rlTick);return[vero,dt];}
 function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const mi=minOn();if(mi&&t-(ULT.m||0)<45&&t>=(ULT.m||0))return;ULT.m=t;const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
-  prot('vista',render);if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)prot('3D',()=>Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01));
+  prot('vista',render);if(window.CicloInsieme)prot('insieme',()=>CicloInsieme.tick(dt));if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)prot('3D',()=>Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01));
   if(!mi||t-(ULT.u||0)>190||t<ULT.u){ULT.u=t;prot('cruscotto',ui);}prot('gara',raceUi);prot('allenamento a schermo',wkUi);prot('avatar',()=>avTick(dt));}
 // dal 3D alla mappa senza fermare la pedalata; la scelta dell'atleta non si cambia: la prossima volta si riapre in 3D
 function via3D(perche){if(performance.now()-ULT.d3<3000&&ULT.d3)return;const era=V3D;if(!V3D&&!G3D)return;ULT.d3=performance.now();REG('3D','tolto: '+perche+' · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
