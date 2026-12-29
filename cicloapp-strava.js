@@ -79,7 +79,7 @@
     const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'chiavi', access_token: tk }) });
     const j = await r.json();
     if (!j.mapillary && !j.google) throw new Error(j.error || 'il ponte non ha chiavi');
-    try { if (j.mapillary) localStorage.setItem('rulli.mly', j.mapillary); if (j.google) localStorage.setItem('rulli.gkey', j.google); } catch (e) {}
+    try { if (j.mapillary) localStorage.setItem('rulli.mly', j.mapillary); if (j.google) localStorage.setItem('rulli.gkey', j.google); if (j.insieme) localStorage.setItem('rullin.strada', j.insieme); } /* codice per vedersi sulla strada, solo iscritti */ catch (e) {}
     return { mapillary: j.mapillary || '', google: j.google || '' };
   }
 

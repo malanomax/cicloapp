@@ -205,6 +205,15 @@ const TEMI={
   ['<b>Y</b> e <b>Z</b>: marcia più facile.'],
   ['Boost, ERG, pausa e vista si usano dallo <b>schermo</b>.']],
   n:'Compare <b>È IL SINISTRO</b>? Hai scelto l’altro: premi <b>Scollega comandini</b> nel Menu e rifai col destro. Il sinistro può fermarsi dopo un minuto, perché Zwift lo blocca.',v:['marce','tasti']},
+ assieme:{t:'👥 Pedalare insieme agli altri',p:[
+  ['Se un altro iscritto pedala <b>vicino a te</b>, lo vedi sulla mappa: un pallino col suo nome. Non devi fare niente.'],
+  ['Se è <b>davanti a te o di fianco</b>, vedi anche il suo ciclista sulla strada, col nome sopra.'],
+  ['In fondo alla mappa piccola leggi <b>quanto sono lontani i 3 più vicini</b>. «12 s avanti» vuol dire che è davanti a te di 12 secondi. «12 s dietro» vuol dire che è dietro di te.'],
+  ['Vuoi vedere chi è più lontano? Premi <b>Allarga</b> sulla mappa piccola in alto a destra. Per tornare come prima premi <b>Chiudi</b>.','#insG'],
+  ['Ognuno va al <b>suo passo</b>. Gli altri non ti rallentano e non ti aiutano.'],
+  ['Ognuno vede <b>solo i suoi watt</b>. I tuoi watt e i tuoi battiti gli altri non li vedono.'],
+  ['Vuoi trovarti con un amico? Scegliete <b>la stessa strada</b> e partite alla stessa ora.'],
+  ['Non vuoi farti vedere? Apri <b>Menu</b>, poi <b>Altro</b>, e metti su <b>no</b> «Condividi col mio coach».','#dirBtn']]},
  segn:{t:'📍 A cosa serve «Segnala»',p:[
   ['Serve a dire a Max <b>cosa manca o cosa è sbagliato</b> lungo la strada: un monumento, un ponte, un canale, la strada storta.'],
   ['Mentre pedali premi il pulsante giallo <b>Segnala</b>. <b>Il punto è già salvato</b>, non serve fermarsi.','#segB'],
@@ -296,7 +305,7 @@ const TEMI={
   ['Torna qui e collega il rullo ancora una volta.']],
   n:'Sono impostazioni di prova di Chrome. Se qualcosa va storto, rimetti <b>Default</b>.'}};
 if(PED)TEMI.inizio.p[0]=['Usa un <b>computer</b> con <b>Google Chrome</b>.'];
-const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','solo','tele','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
+const INDICE=[['Per cominciare',[...(PED?[]:['verifica']),'inizio','invito','serve','percorso','pedalata','guarda','fine','cade','ipad','tv']],['Rullo e sensori',['prep','sen','marce','solo','tele','tasti','lati','problemi','auto','tara']],['Scegliere la strada',['sal','att','per','arc','mie']],['Mentre pedali',['comandi','salto','assieme','segn','erg','vis','d3','cose','cic','voc','alt','dire']],['I tuoi dati',['io','col']]];
 const invitoUrl=()=>CONTATTO.wa?'https://wa.me/'+CONTATTO.wa+'?text='+encodeURIComponent(CIAO):CONTATTO.mail?'mailto:'+CONTATTO.mail+'?subject='+encodeURIComponent('Invito per l’app')+'&body='+encodeURIComponent(CIAO):'';
 const invitoBtn=()=>invitoUrl()?`<a class="aiuInv" href="${invitoUrl()}" target="_blank" rel="noopener">${CONTATTO.wa?'Scrivi su WhatsApp':'Scrivi la mail'}</a>`:'';
 // REGOLA DI MAX (27/12/2026): ogni funzione nuova va anche qui, in TEMI e in INDICE. Una voce che nessuno può aprire si vede nella Console

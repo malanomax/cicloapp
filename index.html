@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1500-v161';
+var CICLOAPP_BUILD='2026-12-29-1700-v170';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var ISC_LINK=/[?&]iscritti=1/.test(location.search);
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
@@ -390,7 +390,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.6.1 · 29 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.7.0 · 29 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
@@ -490,7 +490,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="cicloapp-strava.js?v=2026-12-29-1000"></script>
+<script src="cicloapp-strava.js?v=2026-12-29-1700"></script>
 <script src="cicloapp-archivio.js?v=2026-12-29-1000"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
 <script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
@@ -1117,7 +1117,7 @@ drawIntro();if(CicloStrava.stato())leggiProfilo();
 {let el=/[?&]elenco=1/.test(location.search);try{const t=+sessionStorage.getItem('cicloapp.elenco')||0;if(el)sessionStorage.setItem('cicloapp.elenco',String(Date.now()));else if(t&&Date.now()-t<15000)el=true;}catch(e){}
  if(el){$('intro').style.transition='none';closeIntro();if(/[?&]elenco=1/.test(location.search))history.replaceState(null,'',location.pathname);}}
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1300"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1700"></script>
 <script>/* 27/12/2026: avviso una volta sola: le statistiche dicono anche chi ha pedalato (ID Strava). Finché non si preme «Ho capito» restano senza nome */
 (function(){var K='rullin.avviso1',lg=function(k){try{return localStorage.getItem(k);}catch(e){return null;}},sc=function(k,v){try{localStorage.setItem(k,v);}catch(e){}};
   if(lg(K)||lg('rulli.diretta')==='0')return;
