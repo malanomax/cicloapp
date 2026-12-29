@@ -283,7 +283,8 @@ const TEMI={
   ['Stacca la spina del rullo. Aspetta 10 secondi. Riattaccala.'],
   ['Fai due pedalate.'],
   ['Guarda se il Bluetooth del computer è acceso.'],
-  ['Chiudi Chrome, riaprilo e riprova.']],
+  ['Chiudi Chrome, riaprilo e riprova.'],
+  ['<b>Si stacca mentre pedali?</b> La pedalata va in pausa e RULLIN lo cerca da solo. Quando torna, pedala e si riparte.']],
   n:'<b>Hai un Mac?</b> Apri Impostazioni di Sistema, Privacy e sicurezza, Bluetooth: Google Chrome deve essere acceso.',v:['cade']},
  auto:{t:'Il rullo si collega da solo',p:[
   ['Si fa <b>una volta sola</b>. Dopo, il rullo si collega da solo.'],

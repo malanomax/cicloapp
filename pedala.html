@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1230-v152';
+var CICLOAPP_BUILD='2026-12-29-1300-v153';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2198,8 +2198,8 @@ async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)re
       optionalServices:['fitness_machine','cycling_power','device_information','battery_service',U.wah]});
     RL.dev=d;RL.name=d.name||'';RL.man=false;RL.rc=0;$('rlBtn').textContent='Collego '+(d.name||'il rullo')+'…';
     if(!d.__rl){d.__rl=1;d.addEventListener('gattserverdisconnected',rlLost);}
-    await rlAttach(d);SM.save('rl',d);
-  }catch(e){if(auto){log('🚴 Rullo: collegamento automatico non riuscito ('+e.message+')');if(RL.dev&&!RL.dev.gatt.connected)RL.dev=null;rlUi();throw e;}
+    await rlAttach(d);SM.save('rl',d);if(RL.perso){RL.perso=false;wkMsg('<b>Il rullo è tornato.</b>'+(running?'':AUTO?' Pedala e si riparte.':' Premi <b>Pedala</b>.'),6000);}
+  }catch(e){if(auto){if(!RL.perso)log('🚴 Rullo: collegamento automatico non riuscito ('+e.message+')');if(RL.dev&&!RL.dev.gatt.connected)RL.dev=null;rlUi();throw e;}
     if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);if(e.notTrainer){try{RL.dev&&RL.dev.gatt.disconnect();}catch(x){}RL.man=true;RL.dev=null;alert('Questo non è un rullo.\n\n'+e.message+'.\n\nPremi di nuovo «Rullo» e scegli il nome del tuo rullo dall’elenco (per esempio «Zwift Hub», «KICKR», «D100»).');}else alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
     if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
 async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
@@ -2207,7 +2207,12 @@ async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.b
   rlUi();log('🚴 Rullo: collegamento perso, riprovo…');
   while(RL.dev&&!RL.man&&RL.rc<5){RL.rc++;await new Promise(r=>setTimeout(r,1500*RL.rc));
     try{await rlAttach(RL.dev);RL.rc=0;log('🚴 Rullo ricollegato');return;}catch(e){log('🚴 Rullo: tentativo '+RL.rc+' non riuscito ('+e.message+')');}}
-  log('🚴 Rullo: non riesco a ricollegarmi. Torno alla potenza simulata.');RL.dev=null;rlUi();setW(200);SM.auto('rl');}
+  if(RL.man)return;const d=RL.dev;log('🚴 Rullo: non riesco a ricollegarmi, lo cerco ancora');RL.dev=null;RL.perso=true;rlUi();senzaWatt('Il rullo si è staccato');if(d)SM.auto('rl',d);}
+// 29/12/2026: rullo o pedali persi a pedalata in corso. Prima si andava avanti a 200 W simulati, che finivano nel giro salvato. Ora: se resta un'altra fonte vera si continua,
+// se no pausa; quando il sensore torna e si pedala riparte la partenza automatica (o Pedala, se è spenta). Senza pedalata in corso resta la potenza simulata come prima.
+function senzaWatt(chi){if(realLive()){wkMsg('<b>'+chi+'.</b> Lo sto cercando.<br>Tu continua a pedalare.',8000);return;}
+  if(!(time>0&&recW>0)){setW(200);return;}watt=0;if(running){$('play').click();log('⏸ Pausa: '+chi.toLowerCase()+' e non ci sono altri watt veri');}AU.armed=true;AU.on=0;
+  wkMsg('<b>'+chi+'.</b> Pedalata in pausa, non perdi niente.<br>Lo sto cercando: '+(AUTO?'quando torna, pedala e si riparte.':'quando torna, premi <b>Pedala</b>.'),20000);rlUi();}
 // --- misuratore di potenza e sensore di cadenza separati (17/12/2026, come Zwift: watt e cadenza da sorgenti scelte a parte) ---
 // Il rullo resta quello che fa la resistenza; i watt possono venire dai pedali/pedivella, la cadenza da pedali o da un sensore.
 var PM={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0,seen:false},CS={dev:null,name:'',cad:0,last:0,crank:null,hasCad:true,man:false,rc:0,seen:false};
@@ -2267,9 +2272,9 @@ async function connectSens(kind,pre){const S=SK(kind),nm=SNM(kind),auto=!!(pre&&
     if(isPm(kind)||!d.__kind)d.__kind=kind;
     S.dev=d;S.name=d.name||'';S.man=false;S.rc=0;if(!d.__sn){d.__sn=1;d.addEventListener('gattserverdisconnected',()=>{const k=d.__kind;if(SK(k).dev===d)sensLost(k);});}
     await sensAttach(kind);SM.save(kind,d);
-    if(isPm(kind)){SRC.w='pm';if(SRC.c==='rl')SRC.c='pm';if(pmManca())latiDi();}else SRC.c='cs';
+    if(isPm(kind)){SRC.w='pm';if(SRC.c==='rl')SRC.c='pm';if(pmManca())latiDi();}else SRC.c='cs';if(auto&&S.perso){SRC.w=S.perso.w;SRC.c=S.perso.c;}S.perso=null;
     log('🔌 Watt da: '+(SRC.w==='pm'?'misuratore':'rullo')+' · cadenza da: '+{rl:'rullo',pm:'misuratore',cs:'sensore'}[SRC.c]);srcSave();
-  }catch(e){if(auto){log('🔌 '+nm+': collegamento automatico non riuscito ('+e.message+')');if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();throw e;}
+  }catch(e){if(auto){if(!S.perso)log('🔌 '+nm+': collegamento automatico non riuscito ('+e.message+')');if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();throw e;}
     if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
     if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();}}
 async function sensLost(kind){const S=SK(kind),nm=SNM(kind);if(isPm(kind))S.last=0;S.w=0;S.cad=0;batOff(kind);
@@ -2277,7 +2282,7 @@ async function sensLost(kind){const S=SK(kind),nm=SNM(kind);if(isPm(kind))S.last
   log('🔌 '+nm+': collegamento perso, riprovo…'+(isPm(kind)&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
   while(S.dev&&!S.man&&S.rc<5){S.rc++;await new Promise(r=>setTimeout(r,1500*S.rc));
     try{await sensAttach(kind);S.rc=0;log('🔌 '+nm+' ricollegato');return;}catch(e){log('🔌 '+nm+': tentativo '+S.rc+' non riuscito ('+e.message+')');}}
-  log('🔌 '+nm+': non riesco a ricollegarmi.');S.dev=null;rlUi();if(!realLive())setW(200);}
+  if(S.man)return;const d=S.dev;log('🔌 '+nm+': non riesco a ricollegarmi, lo cerco ancora');S.dev=null;S.perso={w:SRC.w,c:SRC.c};rlUi();if(!realLive())senzaWatt('I pedali si sono staccati');if(d)SM.auto(kind,d);}
 const pmAltro=()=>connectSens(PM.dev?'pm2':'pm');
 function srcSave(){try{localStorage.setItem('rulli.wsrc',SRC.w);localStorage.setItem('rulli.csrc',SRC.c);}catch(e){}rlUi();}
 // − + e cursore in alto: allenamento = intensità; ERG = watt da tenere (anche senza rullo, per provare); rullo in pendenza = difficoltà; senza sensori = watt simulati
@@ -2968,7 +2973,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1230"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1300"></script>
 <script src="cicloapp-diretta.js?v=2026-12-29-1230"></script>
 </body>
 </html>
