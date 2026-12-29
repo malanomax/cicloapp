@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1130-v150';
+var CICLOAPP_BUILD='2026-12-29-1200-v151';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -534,7 +534,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     </div>
     <div class="mbox" data-s="vis"><b class="d">👁 Come lo vedi?</b>
       <div class="seg" id="mVista"><button data-v="foto">📷 Foto</button><button data-v="sat">🛰 Satellite</button><button data-v="3d">🏔 3D</button></div>
-      <div id="mD3Opt"><span class="ml">Grafica del 3D</span><div class="seg" id="mD3"><button data-q="auto">Automatica</button><button data-q="pieno">3D Pieno</button><button data-q="leggero">3D Leggero</button></div><div id="mD3N" role="status" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>
+      <div id="mD3Opt"><span class="ml">Grafica del 3D</span><div class="seg" id="mD3"><button data-q="auto">Automatica</button><button data-q="pieno">3D Pieno</button><button data-q="leggero">3D Leggero</button><button data-q="minimo">3D Minimo</button></div><div id="mD3N" role="status" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>
       <div id="mFotoOpt"><span class="ml">Fonte delle foto</span><div class="seg" id="mFonte"><button data-f="auto">Google</button><button data-f="mapillary">Mapillary</button></div><span class="ml">Dove mancano le foto</span><div class="seg" id="mBuchi"><button data-b="sat">🛰 Satellite</button><button data-b="3d">🏔 3D</button></div>
       <span class="ml">Qualità delle foto</span><div class="seg" id="mFq"><button data-q="auto">Automatica</button><button data-q="big">Grandi</button><button data-q="small">Leggere</button></div></div>
     </div>
@@ -600,7 +600,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-29-1000"></script>
+<script src="cicloapp-3d.js?v=2026-12-29-1200"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
@@ -1464,7 +1464,7 @@ function ui(){hrUi();
   $('gv').textContent=(gr>0?'+':'')+it(gr);$('altV').textContent=Math.round(sm[Math.max(0,Math.min(sm.length-1,Math.round(dist)))]).toLocaleString('it-IT');$('rv').textContent=rlLive()&&RL.ctrl?(RL.mode==='erg'&&RL.ctrl?'ERG '+RL.target+' W':it(rlGradeOut())+'%'+(running&&tarOk&&RL.kmh?' · ruota '+Math.round(RL.kmh)+' km/h'+(ariaGr()>=0.05?' · aria +'+it(ariaGr())+'%':''):'')):it(Math.max(-10,Math.min(20,trainerGrade())))+'%';asUi();
   $('dv').textContent=fmtKm(dist);$('left').textContent=fmtKm(LEN);$('manca').textContent=fmtKm(Math.max(0,LEN-dist));{const mv=time>0&&Math.abs(dist-rideDist)>50;$('dv2').textContent=mv?'pedalati '+fmtKm(rideDist)+' · ':'';}$('gup').textContent=it(cum[Math.round(dist)],1)+' m';$('gtot').textContent=it(GAIN,1)+' m';
   rider.setLatLng([p.lat,p.lon]);miniGrade();
-  if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>800){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:true,duration:.6});}}
+  if(mmFollow&&(running||dist>0)){const nw=performance.now();if(nw-mmT>(minOn()?2000:800)){mmT=nw;map.setView([p.lat,p.lon],mmZ,{animate:!minOn(),duration:.6});}}
   const dstp=Math.max(2,Math.round(LEN/1500)),dm=Math.round(dist/dstp)*dstp;if(dm!==doneM){doneM=dm;doneLine.setLatLngs(S.slice(0,dm+1).filter((q,k)=>k%dstp===0).map(q=>[q.lat,q.lon]));}
   const svg=$('elev');if(svg._x){const X=svg._x(dist),Y=svg._y(sm[Math.round(dist)]);const c=$('eCur'),d=$('eDot'),dr=$('doneR'),pn=$('ePin');if(c){c.setAttribute('x1',X);c.setAttribute('x2',X);d.setAttribute('cx',X);d.setAttribute('cy',Y);dr.setAttribute('width',X);pn.setAttribute('transform',`translate(${X},12)`);}}
 }
@@ -2564,9 +2564,9 @@ function motore(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,v
   if(running&&!avIntro&&!holdTick()){for(let r=Math.min(5,vero);r>1e-6&&running;r-=0.1){const h=Math.min(0.1,r);prot('pedalata',()=>step(h));prot('allenamento',()=>wkTick(h));prot('registrazione',recTick);prot('segmenti',segTick);}}
   if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}
   prot('rullo',rlTick);return[vero,dt];}
-function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
+function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const mi=minOn();if(mi&&t-(ULT.m||0)<45&&t>=(ULT.m||0))return;ULT.m=t;const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
   prot('vista',render);if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)prot('3D',()=>Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01));
-  prot('cruscotto',ui);prot('gara',raceUi);prot('allenamento a schermo',wkUi);prot('avatar',()=>avTick(dt));}
+  if(!mi||t-(ULT.u||0)>190||t<ULT.u){ULT.u=t;prot('cruscotto',ui);}prot('gara',raceUi);prot('allenamento a schermo',wkUi);prot('avatar',()=>avTick(dt));}
 // dal 3D alla mappa senza fermare la pedalata; la scelta dell'atleta non si cambia: la prossima volta si riapre in 3D
 function via3D(perche){if(performance.now()-ULT.d3<3000&&ULT.d3)return;const era=V3D;if(!V3D&&!G3D)return;ULT.d3=performance.now();REG('3D','tolto: '+perche+' · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
   log('🖥 3D fermato ('+perche+'): passo al satellite');if(era)VISTA='sat';BUCHI='sat';if(perche!=='fermo')M3D='ko';avviaVista(true);
@@ -2845,12 +2845,14 @@ queueMicrotask(mDraw);
 // rulli.d3liv = scelta dal Menu (auto, pieno, leggero); rulli.d3auto = livello deciso dal test dell'Aiuto, dalla misura qui sotto o perché il 3D andava a scatti.
 // Pedalando si può solo scendere (Pieno → Leggero → Satellite), mai risalire da soli.
 const D3PIENO=20; // millesimi del test (cicloapp-verifica.js): fino a qui 3D Pieno, sopra 3D Leggero
-const d3Scelta=()=>{const q=leggi('rulli.d3liv');return q==='pieno'||q==='leggero'?q:'auto';};
+const d3Scelta=()=>{const q=leggi('rulli.d3liv');return q==='pieno'||q==='leggero'||q==='minimo'?q:'auto';};
+// 29/12/2026: il Minimo c'è solo se scelto dal Menu. Al massimo 20 disegni al secondo, cruscotto 5 volte al secondo, mappa piccola senza animazione. Tempo, watt e rullo contano sul tempo vero come sempre.
+let D3MIN=false;const minOn=()=>V3D&&D3MIN;
 function d3Auto(){const a=leggi('rulli.d3auto');if(a==='pieno'||a==='leggero')return a;const ms=(leggiJ('cicloapp.verifica',{}).gr||{}).ms;if(ms>0&&ms<9999){const q=ms<=D3PIENO?'pieno':'leggero';salva('rulli.d3auto',q);return q;}return null;}
 const d3Livello=()=>d3Scelta()==='auto'?d3Auto()||'pieno':d3Scelta();
-function d3Applica(){if(window.Ciclo3D&&Ciclo3D.livello)Ciclo3D.livello(d3Livello());LEN3.t=LEN3.n=LEN3.da=0;d3Ui();}
-function d3Ui(){const s=d3Scelta();mSeg('mD3','q',s);$('mD3Opt').hidden=!(VISTA==='3d'||(VISTA==='foto'&&BUCHI==='3d'));
-  $('mD3N').textContent=s==='auto'?(d3Livello()==='pieno'?'Adesso: 3D Pieno. Questo computer ce la fa.':'Adesso: 3D Leggero, più adatto a questo computer.'):s==='pieno'?'Ombre, erba ed effetti. Se va a scatti torna su Automatica.':'Stessa strada, grafica più semplice: va più fluido.';}
+function d3Applica(){D3MIN=d3Livello()==='minimo';if(window.Ciclo3D&&Ciclo3D.livello)Ciclo3D.livello(d3Livello());LEN3.t=LEN3.n=LEN3.da=0;d3Ui();}
+function d3Ui(){const s=d3Scelta();D3MIN=s==='minimo';mSeg('mD3','q',s);$('mD3Opt').hidden=!(VISTA==='3d'||(VISTA==='foto'&&BUCHI==='3d'));
+  $('mD3N').textContent=s==='auto'?(d3Livello()==='pieno'?'Adesso: 3D Pieno. Questo computer ce la fa.':'Adesso: 3D Leggero, più adatto a questo computer.'):s==='pieno'?'Ombre, erba ed effetti. Se va a scatti torna su Automatica.':s==='minimo'?'Il più leggero: case semplici e meno mondo lontano. Per tablet e computer vecchi.':'Stessa strada, grafica più semplice: va più fluido.';}
 document.querySelectorAll('#mD3 button').forEach(b=>b.addEventListener('click',()=>{salva('rulli.d3liv',b.dataset.q);d3Applica();log('3D: '+b.dataset.q+' → '+d3Livello());}));
 // chi non ha mai fatto il test: la prima volta che si apre il 3D, da fermo, misuro la grafica (pochi secondi)
 let d3Mis=null;function d3Misura(){if(d3Auto()||d3Scelta()!=='auto'||running)return Promise.resolve();
@@ -2963,7 +2965,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1130"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1200"></script>
 <script src="cicloapp-diretta.js?v=2026-12-29-1000"></script>
 </body>
 </html>

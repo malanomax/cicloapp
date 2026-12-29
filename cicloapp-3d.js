@@ -367,7 +367,7 @@
     const o = c.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(k, 0, 0, size, size);
     const f = size / CH, a = Math.floor(lon2tx(LON(x0), VTZ)), b = Math.floor(lon2tx(LON(x0 + CH), VTZ)), e = Math.floor(lat2ty(LAT(z0), VTZ)), h = Math.floor(lat2ty(LAT(z0 + CH), VTZ));
     for (let tx = Math.min(a, b); tx <= Math.max(a, b); tx++) for (let ty = Math.min(e, h); ty <= Math.max(e, h); ty++) for (const [t, P] of await lcTile(tx, ty)) { await ctY(); o.beginPath(); P.forEach(R => R.forEach((p, i) => o[i ? 'lineTo' : 'moveTo']((p[0] - x0) * f, (p[1] - z0) * f))); o.fillStyle = t === 'acqua' ? 'rgb(70,140,170)' : 'rgb(' + CPAL[t].join(',') + ')'; o.fill('evenodd'); } }
-  async function chunkTexture(x0, z0, zoom, size) { if (L2 && size === 1024) { size = 512; zoom = SAT_NEAR - 1; }
+  async function chunkTexture(x0, z0, zoom, size) { if (L2 && size === 1024) { size = MIN ? 256 : 512; zoom = SAT_NEAR - 1; }
     const la0 = LAT(z0), la1 = LAT(z0 + CH), lo0 = LON(x0), lo1 = LON(x0 + CH);
     const gx0 = lon2tx(lo0, zoom) * 256, gx1 = lon2tx(lo1, zoom) * 256, gy0 = lat2ty(la0, zoom) * 256, gy1 = lat2ty(la1, zoom) * 256;
     const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = '#6f7d4e'; g.fillRect(0, 0, size, size);
@@ -638,8 +638,8 @@
       for (const [G, m] of [[W, wallMat()], ...WS.map((G, k) => [G, wallMatS(k)]), ...GS.map((G, k) => [G, shopMat(k)]), [R, roofMat()], [Gd, groundMat()], [Xd, detailMat()]]) { if (!G.P.length) continue; const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); g.computeVertexNormals();
         const ms = new T.Mesh(g, m); ms.castShadow = ms.receiveShadow = true; NEW.push(ms); yield; }
-      for (const q of CE.values()) for (const [G, m, fine] of [[q.c, detailMat(), 0], [q.r, roofMat(), 0], [q.m, detailMat(), 2], [q.f, detailMat(), 1]]) { if (!G.P.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); if (m !== detailMat()) g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); yield; g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); yield; g.computeVertexNormals(); g.computeBoundingSphere();
-        const ms = new T.Mesh(g, m); ms.receiveShadow = true; ms.castShadow = !fine; if (fine) { ms.userData[fine === 2 ? 'medio' : 'fine'] = true; ms.visible = false; } NEW.push(ms); yield; }
+      for (const q of CE.values()) for (const [G, m, fine] of [[q.c, detailMat(), 0], [q.r, roofMat(), 0], [q.m, detailMat(), 2], [q.f, detailMat(), 1]]) { if (!G.P.length || (MIN && fine === 1)) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(G.P, 3)); if (m !== detailMat()) g.setAttribute('uv', new T.Float32BufferAttribute(G.U, 2)); yield; g.setAttribute('color', new T.Float32BufferAttribute(G.C, 3)); yield; g.computeVertexNormals(); g.computeBoundingSphere();
+        const ms = new T.Mesh(g, m); ms.receiveShadow = true; ms.castShadow = !fine; if (!fine && m === detailMat()) ms.userData.base = true; if (fine) { ms.userData[fine === 2 ? 'medio' : 'fine'] = true; ms.visible = false; } NEW.push(ms); yield; }
     }
     ch._NEW = null;
     if (chunks.get(ch.ci + ',' + ch.cj) !== ch) { NEW.forEach(o => { if (o.geometry) o.geometry.dispose(); }); return; } // pezzo tolto intanto
@@ -1179,10 +1179,14 @@
   // ======== 3D FIGO (18/12/2026): effetti, erba 3D, terreno con dettaglio, alberi a foglie, siepi, vigneti, case da paese, arredo della strada ========
   const FX = { comp: null, time: { value: 0 }, t0: performance.now(), cw: 0, ch: 0 };
   // 25/12/2026: livello Leggero (deciso da Max): stesso mondo, disegno più povero. Si cambia al volo, senza ricostruire niente.
-  let LEG = false; const LP = { pr: 0.75, min: 0.5, det: 420, alb: 1100, vista: 2300, erba: 0, ombre: 0, fx: 0 };
-  C3.livello = q => { if (q !== undefined) { LEG = q === 'leggero'; if (sun) sun.castShadow = !LEG || !!LP.ombre; if (LEG && !LP.erba) { gJob = null; grassP.forEach(im => { if (im) { sc.remove(im); im.dispose(); } }); grassP.clear(); }
-      if (rd) { FX.pr = LEG ? LP.pr : Math.min(1.3, devicePixelRatio || 1); rd.setPixelRatio(FX.pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(FX.pr); } if (rd && !LEG) figoFX(); FX.cw = 0; FX.ft = 0; FX.fc = 0; lodT = 0; } return LEG ? 'leggero' : 'pieno'; };
+  let LEG = false, MIN = false; const LP = { pr: 0.75, min: 0.5, det: 420, alb: 1100, vista: 2300, erba: 0, ombre: 0, fx: 0, vic: 450, fine: 28, medio: 60, base: 1e9, cose: 1e9 }, LP0 = Object.assign({}, LP);
+  // 29/12/2026 (Max, tablet OT5 e PC di papà): livello Minimo. Mondo tenuto fino a 1,5 km invece di 3,2 (meno memoria), foto del terreno a metà, case senza particolari, niente pubblico, bordi non lisciati.
+  // La strada, le quote, i monumenti e i cartelli restano. I 20 disegni al secondo li decide pedala.html.
+  const LP1 = { pr: 0.6, min: 0.45, det: 110, alb: 450, vista: 1500, vic: 260, fine: 0, medio: 14, base: 90, cose: 750 };
+  C3.livello = q => { if (q !== undefined) { const era = MIN; MIN = q === 'minimo'; LEG = MIN || q === 'leggero'; Object.assign(LP, LP0, MIN ? LP1 : {}); if (era && !MIN && C3.ready) rifaiVicini(); if (sun) sun.castShadow = !LEG || !!LP.ombre; if (LEG && !LP.erba) { gJob = null; grassP.forEach(im => { if (im) { sc.remove(im); im.dispose(); } }); grassP.clear(); }
+      if (rd) { FX.pr = LEG ? LP.pr : Math.min(1.3, devicePixelRatio || 1); rd.setPixelRatio(FX.pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(FX.pr); } if (rd && !LEG) figoFX(); FX.cw = 0; FX.ft = 0; FX.fc = 0; lodT = 0; } return MIN ? 'minimo' : LEG ? 'leggero' : 'pieno'; };
   C3.LP = LP;
+  function rifaiVicini() { [...chunks.keys()].forEach(k => { if (k.endsWith('…')) vtRedo.add(k.slice(0, -1)); else if (chunks.get(k).near) dropChunk(k); }); plan(true); }   // dal Minimo agli altri livelli: si rifanno i pezzi con tutti i particolari
   const J3 = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
   const hsh = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
   function loadJS(u) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => rej(new Error('non carico ' + u)); document.head.appendChild(s); }); }
@@ -1214,12 +1218,12 @@
     const now = performance.now(), doLod = now - lodT > 400; if (doLod) lodT = now;
     chunks.forEach(ch => { if (!ch.grp) return; if (!ch.box) ch.box = new T.Box3(new T.Vector3(ch.ci * CH, -1e4, ch.cj * CH), new T.Vector3(ch.ci * CH + CH, 1e4, ch.cj * CH + CH));
       const d = Math.hypot((ch.ci + 0.5) * CH - cam.position.x, (ch.cj + 0.5) * CH - cam.position.z);
-      ch.grp.visible = d < 450 || ((!LEG || d < LP.vista) && FX.fr.intersectsBox(ch.box));
-      if (doLod && ch.decoObjs) { const near = d < (LEG ? LP.det : 420), sh = d < 300; ch.decoObjs.forEach(o => { if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near && (!LEG || d < LP.alb); else if (o.userData.fine) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? 28 : 55); } else if (o.userData.medio) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? 60 : 95); } }); } });
+      ch.grp.visible = d < (LEG ? LP.vic : 450) || ((!LEG || d < LP.vista) && FX.fr.intersectsBox(ch.box));
+      if (doLod && ch.decoObjs) { const near = d < (LEG ? LP.det : 420), sh = d < 300; ch.decoObjs.forEach(o => { if (MIN && d > LP.cose) { if (o.visible) { o.visible = false; o.userData.mv = 1; } return; } if (o.userData.mv) { o.userData.mv = 0; o.visible = true; } if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near && (!LEG || d < LP.alb); else if (o.userData.fine) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.fine : 55); } else if (o.userData.medio) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.medio : 95); } else if (o.userData.base) { const b = o.geometry.boundingSphere; o.visible = !MIN || Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < LP.base; } }); } });
   }
   function figoPerf() { FX.fc = (FX.fc || 0) + 1; const now = performance.now(); if (!FX.ft) { FX.ft = now; FX.pr = rd.getPixelRatio(); return; }
     if (now - FX.ft < 2500) return; const fps = FX.fc * 1000 / (now - FX.ft); FX.fc = 0; FX.ft = now; FX.fps = Math.round(fps);
-    let pr = FX.pr; const max = Math.min(1.3, devicePixelRatio || 1); if (LEG) { if (fps < 27 && pr > LP.min) pr = Math.max(LP.min, pr - 0.05); else if (fps > 50 && pr < LP.pr) pr = Math.min(LP.pr, pr + 0.05); } else if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
+    let pr = FX.pr; const max = Math.min(1.3, devicePixelRatio || 1); if (MIN) { if (fps < 14 && pr > LP.min) pr = Math.max(LP.min, pr - 0.05); else if (fps > 18 && pr < LP.pr) pr = Math.min(LP.pr, pr + 0.05); } else if (LEG) { if (fps < 27 && pr > LP.min) pr = Math.max(LP.min, pr - 0.05); else if (fps > 50 && pr < LP.pr) pr = Math.min(LP.pr, pr + 0.05); } else if (fps < 50 && pr > 1) pr = Math.max(1, pr - 0.1); else if (fps > 58.5 && pr < max) pr = Math.min(max, pr + 0.1);
     if (Math.abs(pr - FX.pr) > 0.01) { FX.pr = pr; rd.setPixelRatio(pr); if (FX.comp && FX.comp.setPixelRatio) FX.comp.setPixelRatio(pr); FX.cw = 0; } }
   C3.perf = () => ({ fps: FX.fps, risoluzione: FX.pr });
   let geT = 0;
@@ -1525,7 +1529,7 @@ let gJob = null;
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += iWave.x * max(0., sin(uT * 5. + iWave.y * 9.)) * .06;'); };
     return _hm = m; }
   // 0 uomo braccia giù, 1 uomo mani sui fianchi, 2-3 donna, 4-5 saluto (uomo/donna), 6-7 esulta
-  function crowdMeshes(L) { if (!VITA.geo) return [crowdMesh(L)]; const by = VITA.geo.map(() => []);
+  function crowdMeshes(L) { if (MIN) return []; if (!VITA.geo) return [crowdMesh(L)]; const by = VITA.geo.map(() => []);
     L.forEach(p => { const r = hsh(p.x * 0.53 + p.z * 0.29), sx = hsh(r * 41) < 0.5 ? 1 : 0, wave = hsh(r * 31) < p.wave;
       const k = wave ? (hsh(r * 17) < 0.55 ? 4 : 6) + sx : sx * 2 + (hsh(r * 23) < 0.7 ? 0 : 1); by[k].push({ x: p.x, y: p.y, z: p.z, a: p.a, wave: wave ? 1 : 0 }); });
     if (L2) { const O = []; by.forEach((l, k) => { if (!l.length) return; O.push(gePrendi(crowdMesh(l, VITA.geo[k], humanMat()), 0, LEG ? 16 : 30)); const b = gePrendi(crowdMesh(l), LEG ? 16 : 30, 230); b.castShadow = false; O.push(b); }); return O; } return by.map((l, k) => l.length ? crowdMesh(l, VITA.geo[k], humanMat()) : null).filter(Boolean); }
@@ -2439,7 +2443,7 @@ let gJob = null;
       let nfix = 0; for (let i = 0; i < N; i++) { let d = 9; if (M[i]) vicini(CX[i], CZ[i], i, q => { if (q < d) d = q; }); DUP[i] = d < 0.6 ? 1 : 0; nfix += DUP[i]; RX[i] = CX[i]; RZ[i] = CZ[i]; RY[i] = CY[i]; }
       if (nfix || giri) { hash.clear(); hashC.clear(); for (let i = 0; i < N; i++) { hAdd(hash, HC, null, i); if (i % 10 === 0) hAdd(hashC, HCC, null, i); }
         log('3D: strada unita dove il percorso ripassa (' + (nfix * 3 / 1000).toFixed(1) + ' km, ' + (giri + 1) + ' giri, ' + Math.round(performance.now() - t0) + ' ms)'); } }
-    rd = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: !L2, alpha: true }); rd.setPixelRatio(Math.min(1.3, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = L1 ? 0.92 : 0.8;
+    rd = new T.WebGLRenderer({ canvas: cv, antialias: !MIN, powerPreference: 'high-performance', logarithmicDepthBuffer: !L2, alpha: true }); rd.setPixelRatio(Math.min(1.3, devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = L1 ? 0.92 : 0.8;
     rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
     sc = new T.Scene(); sc.fog = L1 ? new T.Fog(0xb4d6f4, 500, 34000) : new T.Fog(0xc3d4e6, 250, 55000);
     sH = new T.Scene(); sH.fog = sc.fog; sH.add((L1 ? new T.HemisphereLight(0xbcd8ff, 0x7a7048, 0.72) : new T.HemisphereLight(0xc6dcff, 0x4e4a34, 0.55))); { const d = new T.DirectionalLight(L1 ? 0xffe0a8 : 0xffe2bc, L1 ? 1.75 : 1.55); d.position.set(-160, 140, 90); sH.add(d); }
@@ -2461,12 +2465,12 @@ let gJob = null;
   };
   function plan(force) { // pezzi da costruire e da togliere attorno alla bici
     const now = performance.now(); if (!force && now - lastPlan < 500) return; lastPlan = now;
-    const { x, z } = C3.pos, ci = Math.floor(x / CH), cj = Math.floor(z / CH), n = Math.ceil(VIEW / CH), want = new Set();
+    const { x, z } = C3.pos, ci = Math.floor(x / CH), cj = Math.floor(z / CH), VW = MIN ? 1500 : VIEW, n = Math.ceil(VW / CH), want = new Set();
     queue.length = 0;
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const cx = (ci + i + 0.5) * CH - x, cz = (cj + j + 0.5) * CH - z, d = Math.hypot(cx, cz); if (d > VIEW + CH * 0.7) continue;
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const cx = (ci + i + 0.5) * CH - x, cz = (cj + j + 0.5) * CH - z, d = Math.hypot(cx, cz); if (d > VW + CH * 0.7) continue;
       const k = (ci + i) + ',' + (cj + j); want.add(k); if (!chunks.has(k) && !chunks.has(k + '…')) queue.push({ i: ci + i, j: cj + j, d }); }
     queue.sort((a, b) => a.d - b.d);
-    chunks.forEach((ch, k) => { if (!k.endsWith('…') && !want.has(k)) { const cx = (ch.ci + 0.5) * CH - x, cz = (ch.cj + 0.5) * CH - z; if (Math.hypot(cx, cz) > VIEW + CH * 2) dropChunk(k); } });
+    chunks.forEach((ch, k) => { if (!k.endsWith('…') && !want.has(k)) { const cx = (ch.ci + 0.5) * CH - x, cz = (ch.cj + 0.5) * CH - z; if (Math.hypot(cx, cz) > VW + CH * 2) dropChunk(k); } });
   }
   function pump() { while (building < 3 && queue.length) { const q = queue.shift(), k = q.i + ',' + q.j; if (chunks.has(k) || chunks.has(k + '…')) continue;
       chunks.set(k + '…', { pending: true }); building++;
@@ -2494,6 +2498,6 @@ let gJob = null;
   };
   { const tk = C3.tick; C3.tick = function (d, h, dr) { const t0 = performance.now(); if (C3._lt && t0 - C3._lt > 50 && t0 - C3._lt < 2000) pf('scatto: tra due fotogrammi', t0 - C3._lt); C3._lt = t0;
       const r = tk.call(this, d, h, dr); pf('fotogramma 3D (calcolo + invio al disegno)', performance.now() - t0); return r; }; }
-  C3.salute = () => ({ geo: rd.info.memory.geometries, tex: rd.info.memory.textures, prog: rd.info.programs ? rd.info.programs.length : 0, pezzi: chunks.size, sat: sat.size, dem: dem.size, fps: FX.fps });
+  C3.salute = () => ({ liv: C3.livello(), geo: rd.info.memory.geometries, tex: rd.info.memory.textures, prog: rd.info.programs ? rd.info.programs.length : 0, pezzi: chunks.size, sat: sat.size, dem: dem.size, fps: FX.fps });
   C3.stato = () => ({ pezzi: [...chunks.keys()].filter(k => !k.endsWith('…')).length, in_coda: queue.length, in_costruzione: building, dem: dem.size, sat: sat.size, bias, alberi_case: [...decoBy.values()].reduce((a, b) => [a[0] + b.trees.length, a[1] + b.bld.length], [0, 0]) });
 })();

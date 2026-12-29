@@ -37,7 +37,7 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero.',v:['ipad','auto','tv']},
+  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero. Su un tablet o un computer vecchio prova <b>3D Minimo</b>.',v:['ipad','auto','tv']},
  ipad:{t:'Con l’iPad',p:[
   ['Scarica <b>Bluefy</b> dall’App Store. È gratis.<br><a href="'+BLUEFY+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:11px 16px;border-radius:9px;background:#ffc400;color:#111;font-weight:800;text-decoration:none">Scarica Bluefy</a>'],
   ['Copia questo indirizzo.',0,location.origin+'/'],
@@ -163,7 +163,7 @@ const TEMI={
  vis:{t:'Come vedere la strada',p:[
   ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
   ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]'],
-  ['<b>3D</b>: come un videogioco. Può essere Pieno o Leggero.','#mVista [data-v="3d"]']],v:['cru','d3']},
+  ['<b>3D</b>: come un videogioco. Può essere Pieno, Leggero o Minimo.','#mVista [data-v="3d"]']],v:['cru','d3']},
  cru:{t:'Il cruscotto a cerchio',p:[
   ['<b>Sopra</b>: i watt. <b>In mezzo</b>: velocità, pedalate al minuto e tempo. <b>Sotto</b>: il cuore.','#cruL'],
   ['Il trattino bianco dice in che <b>zona</b> sei: grigio piano, rosso forte.','#cruL'],
@@ -172,11 +172,12 @@ const TEMI={
   ['In basso il <b>disegno delle salite</b>: i colori accesi sono la strada da fare, quella scura è già fatta. Sotto, in giallo, i <b>km che mancano</b>.','#elevBox'],
   ['Lo vuoi più grande? Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>Grande</b>.','#mCru']],
   n:'Passa col mouse su un’icona per leggere il nome. Se la finestra è piccola resta il cruscotto di prima.',v:['sen','marce']},
- d3:{t:'3D Pieno o 3D Leggero',p:[
+ d3:{t:'3D Pieno, Leggero o Minimo',p:[
   ['Apri <b>Menu</b>, poi <b>Vista</b>, e scegli <b>3D</b>.','#mVista [data-v="3d"]'],
   ['<b>Automatica</b>: sceglie l’app. Lascia questa.','#mD3 [data-q=auto]'],
   ['<b>3D Pieno</b>: ombre, erba, più bello. Serve un computer veloce.','#mD3 [data-q=pieno]'],
-  ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]']],
+  ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]'],
+  ['<b>3D Minimo</b>: il più leggero di tutti. Per tablet e computer vecchi. Parte solo se lo scegli tu.','#mD3 [data-q=minimo]']],
   n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.',v:['cose']},
  cose:{t:'Cosa vedi nel 3D',p:[
   ['Le <b>case</b>, le chiese e le strade sono al loro posto vero. I colori e la forma sono inventati.'],
