@@ -37,7 +37,7 @@ const TEMI={
   ['<b>Google Chrome</b>. Safari e Firefox non vanno bene.'],
   ['<b>Un rullo smart</b> con Bluetooth.'],
   ['<b>Internet</b> che arrivi bene dove pedali.']],
-  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola se Pieno o Leggero. Su un tablet o un computer vecchio prova <b>3D Minimo</b>.',v:['ipad','auto','tv']},
+  n:'<b>Hai un iPad?</b> Si può provare con l’app gratuita <b>Bluefy</b>. <b>iPhone no.</b> Con un telefono Android si può provare, meglio con la TV. Computer vecchio? Scegli <b>Satellite</b>, è la vista più leggera. Il 3D va anche sui computer normali: l’app sceglie da sola tra Pieno, Leggero e Minimo.',v:['ipad','auto','tv']},
  ipad:{t:'Con l’iPad',p:[
   ['Scarica <b>Bluefy</b> dall’App Store. È gratis.<br><a href="'+BLUEFY+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:11px 16px;border-radius:9px;background:#ffc400;color:#111;font-weight:800;text-decoration:none">Scarica Bluefy</a>'],
   ['Copia questo indirizzo.',0,location.origin+'/'],
@@ -177,8 +177,8 @@ const TEMI={
   ['<b>Automatica</b>: sceglie l’app. Lascia questa.','#mD3 [data-q=auto]'],
   ['<b>3D Pieno</b>: ombre, erba, più bello. Serve un computer veloce.','#mD3 [data-q=pieno]'],
   ['<b>3D Leggero</b>: stessa strada, disegno più semplice. Va più fluido.','#mD3 [data-q=leggero]'],
-  ['<b>3D Minimo</b>: il più leggero di tutti. Per tablet e computer vecchi. Parte solo se lo scegli tu.','#mD3 [data-q=minimo]']],
-  n:'Va a scatti mentre pedali? L’app passa da sola al Leggero. Se non basta, passa alla mappa. Tu continua a pedalare.',v:['cose']},
+  ['<b>3D Minimo</b>: il più leggero di tutti. Per tablet e computer vecchi.','#mD3 [data-q=minimo]']],
+  n:'Va a scatti mentre pedali? L’app passa da sola al Leggero, poi al Minimo. Se non basta, passa alla mappa. Tu continua a pedalare.',v:['cose']},
  cose:{t:'Cosa vedi nel 3D',p:[
   ['Le <b>case</b>, le chiese e le strade sono al loro posto vero. I colori e la forma sono inventati.'],
   ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>. Sulla collina di Torino e al Valentino sono i <b>toret</b> verdi.'],
@@ -352,7 +352,7 @@ function entra(){POI=false;chiudi();const b=q('#iSt');if(b)b.click();}
 if(!PED&&q('#intro'))q('#intro').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#iSt');if(!b)return;let gia=true;try{gia=['cicloapp.verifica','cicloapp.ammesso','cicloapp.verVista'].some(k=>localStorage.getItem(k));if(!gia)localStorage.setItem('cicloapp.verVista','1');}catch(x){}
  if(gia)return;e.preventDefault();e.stopImmediatePropagation();POI=true;apri('verifica');},true);
 function verifica(){const via=()=>CicloVerifica.monta(q('#aiuVer'),{entra:POI?entra:null,vai:k=>{fisso=k;disegna(k);P.querySelector('.c').scrollTop=0;},avanti:()=>{fisso=null;disegna(dove());P.querySelector('.c').scrollTop=0;}});if(window.CicloVerifica)return via();
- const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-26-1800';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
+ const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-29-1230';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
 function chiudi(){spegni();POI=false;P.hidden=true;fisso=null;ora='';clearInterval(tm);document.body.classList.remove('aiuP');if(PED)dispatchEvent(new Event('resize'));B.setAttribute('aria-expanded','false');}

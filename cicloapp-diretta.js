@@ -84,7 +84,7 @@
     var j = JSON.stringify(o); if (j === ultS) return; ultS = j; zitto(riga.set(o));
     // il Registro parte solo se qualcosa è andato storto: ogni 5 minuti e alla fine
     if (no && riga.key && (o.er > 0 || o.cd > 0 || o.co === 1 || o.f3 || E.length) && (D.finita || !stat.r || Date.now() - stat.r > 300000)) { stat.r = Date.now(); zitto(db.ref('reg/' + riga.key).set({ x: xx, g: stat.g, t: pulito(R.slice(0, 60).join('\n')).slice(0, 5000) })); } }
-  function conta(){ var D = dati(); if (!D) return; if (D.core > (S.co || 0)) S.co = D.core; if (D.corre && window.cicloFPS && !document.hidden) { var fq = window.cicloFPS().fps; FP[0]++; FP[1] += fq; if (fq < 25) FP[2]++; } if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) { S.bo = 1; S.bp = num(D.boostP); } if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
+  function conta(){ var D = dati(); if (!D) return; if (D.core > (S.co || 0)) S.co = D.core; if (D.corre && window.cicloFPS && !document.hidden) { var fq = window.cicloFPS().fps; FP[0]++; FP[1] += fq; if (fq < (D.liv === 'minimo' ? 14 : 25)) FP[2]++; } if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) { S.bo = 1; S.bp = num(D.boostP); } if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
     if (conta.v === '3d' && D.vista === 'sat' && D.corre) S.f3 = 1; conta.v = D.vista; }
 
   // ---------- pulsanti ----------

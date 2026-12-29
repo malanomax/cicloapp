@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1200-v151';
+var CICLOAPP_BUILD='2026-12-29-1230-v152';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2578,7 +2578,7 @@ setInterval(()=>{const now=performance.now();if(document.hidden){ULT.f=now;retur
   if(running&&avIntro)avIntro=0;motore(now);prot('cruscotto',ui);if(f>5000)via3D('fermo');},250);
 document.addEventListener('visibilitychange',()=>{ULT.f=performance.now();});
 // scheda grafica persa (memoria finita o driver riavviato): il 3D lascia il posto alla mappa, l'avatar si rifà da capo
-$('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());via3D('scheda grafica persa');M3D='ko';});
+$('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());if(d3Scelta()==='auto')salva('rulli.d3auto',d3Livello()==='pieno'?'leggero':'minimo');via3D('scheda grafica persa');M3D='ko';});
 let avRif=0;function rifaiAvatar(perche){REG('avatar',perche+' · km '+(dist/1000).toFixed(2));avIntro=0;
   if(++avRif>3){avTick=()=>{};$('av').style.visibility='hidden';log('Avatar tolto: '+perche);return;}
   try{mettiAvatar();log('Avatar rifatto: '+perche);}catch(e){avTick=()=>{};$('av').style.visibility='hidden';REG('avatar','non si rifà: '+e.message);}}
@@ -2593,6 +2593,9 @@ function lentoTick(vero){if(!V3D||!running||avIntro||document.hidden||vero>5||!w
   if(d3Livello()==='pieno'){if(f>=25||d3Scelta()==='pieno')return; // chi ha scelto Pieno dal Menu lo tiene
     salva('rulli.d3auto','leggero');REG('3D','a scatti ('+f.toFixed(1)+' fps): passo al Leggero');log('🖥 3D a scatti ('+f.toFixed(1)+' fotogrammi al secondo): passo al 3D Leggero');d3Applica();
     wkMsg('Il 3D andava a scatti.<br>Ho messo il <b>3D Leggero</b>. Tu continua a pedalare.',7000);return;}
+  // 29/12/2026 (Max, dopo l'OT5): dal Leggero si passa al Minimo, e solo se non basta al satellite. Chi ha scelto il Leggero a mano lo tiene finché regge (sotto 12)
+  if(d3Livello()==='leggero'){const a=d3Scelta()==='auto';if(f>=(a?16:12))return;salva(a?'rulli.d3auto':'rulli.d3liv','minimo');REG('3D','a scatti ('+f.toFixed(1)+' fps): passo al Minimo');log('🖥 3D a scatti ('+f.toFixed(1)+' fotogrammi al secondo): passo al 3D Minimo');d3Applica();
+    wkMsg('Il 3D andava a scatti.<br>Ho messo il <b>3D Minimo</b>. Tu continua a pedalare.',7000);return;}
   if(f>=12||leggi('rulli.d3voluto')==='1')return;
   log('🖥 3D troppo lento ('+f.toFixed(1)+' fotogrammi al secondo): passo al satellite');salva('rulli.vista','sat');salva('rulli.d3lento','1');VISTA='sat';avviaVista(true);
   wkMsg('Il tuo computer fa fatica col 3D.<br>Ti ho messo la <b>mappa</b>. Tu continua a pedalare.',9000);}
@@ -2842,23 +2845,23 @@ document.querySelectorAll('#mAv button,#mAv2 button').forEach(b=>b.addEventListe
 $('gvBtn').addEventListener('click',e=>{e.currentTarget.blur();gVia('chieste con il pulsante');});
 queueMicrotask(mDraw);
 // ---------- 3D Pieno e Leggero (25/12/2026, deciso da Max) ----------
-// rulli.d3liv = scelta dal Menu (auto, pieno, leggero); rulli.d3auto = livello deciso dal test dell'Aiuto, dalla misura qui sotto o perché il 3D andava a scatti.
-// Pedalando si può solo scendere (Pieno → Leggero → Satellite), mai risalire da soli.
-const D3PIENO=20; // millesimi del test (cicloapp-verifica.js): fino a qui 3D Pieno, sopra 3D Leggero
+// rulli.d3liv = scelta dal Menu (auto, pieno, leggero, minimo); rulli.d3auto = livello deciso dal test dell'Aiuto, dalla misura qui sotto o perché il 3D andava a scatti.
+// Pedalando si può solo scendere (Pieno → Leggero → Minimo → Satellite), mai risalire da soli.
+const D3PIENO=20,D3LEG=40,d3Da=(ms,sw)=>sw?'minimo':ms<=D3PIENO?'pieno':ms<=D3LEG?'leggero':'minimo'; // millesimi del test, uguali a SOGLIE in cicloapp-verifica.js (OT5 46: col Leggero cedeva, col Minimo va a 20 al secondo)
 const d3Scelta=()=>{const q=leggi('rulli.d3liv');return q==='pieno'||q==='leggero'||q==='minimo'?q:'auto';};
-// 29/12/2026: il Minimo c'è solo se scelto dal Menu. Al massimo 20 disegni al secondo, cruscotto 5 volte al secondo, mappa piccola senza animazione. Tempo, watt e rullo contano sul tempo vero come sempre.
+// 29/12/2026, Minimo: al massimo 20 disegni al secondo, cruscotto 5 volte al secondo, mappa piccola senza animazione. Tempo, watt e rullo contano sul tempo vero come sempre.
 let D3MIN=false;const minOn=()=>V3D&&D3MIN;
-function d3Auto(){const a=leggi('rulli.d3auto');if(a==='pieno'||a==='leggero')return a;const ms=(leggiJ('cicloapp.verifica',{}).gr||{}).ms;if(ms>0&&ms<9999){const q=ms<=D3PIENO?'pieno':'leggero';salva('rulli.d3auto',q);return q;}return null;}
+function d3Auto(){const a=leggi('rulli.d3auto');if(a==='pieno'||a==='leggero'||a==='minimo')return a;const ms=(leggiJ('cicloapp.verifica',{}).gr||{}).ms;if(ms>0&&ms<9999){const q=d3Da(ms);salva('rulli.d3auto',q);return q;}return null;}
 const d3Livello=()=>d3Scelta()==='auto'?d3Auto()||'pieno':d3Scelta();
 function d3Applica(){D3MIN=d3Livello()==='minimo';if(window.Ciclo3D&&Ciclo3D.livello)Ciclo3D.livello(d3Livello());LEN3.t=LEN3.n=LEN3.da=0;d3Ui();}
-function d3Ui(){const s=d3Scelta();D3MIN=s==='minimo';mSeg('mD3','q',s);$('mD3Opt').hidden=!(VISTA==='3d'||(VISTA==='foto'&&BUCHI==='3d'));
-  $('mD3N').textContent=s==='auto'?(d3Livello()==='pieno'?'Adesso: 3D Pieno. Questo computer ce la fa.':'Adesso: 3D Leggero, più adatto a questo computer.'):s==='pieno'?'Ombre, erba ed effetti. Se va a scatti torna su Automatica.':s==='minimo'?'Il più leggero: case semplici e meno mondo lontano. Per tablet e computer vecchi.':'Stessa strada, grafica più semplice: va più fluido.';}
+function d3Ui(){const s=d3Scelta();D3MIN=d3Livello()==='minimo';mSeg('mD3','q',s);$('mD3Opt').hidden=!(VISTA==='3d'||(VISTA==='foto'&&BUCHI==='3d'));
+  $('mD3N').textContent=s==='auto'?({pieno:'Adesso: 3D Pieno. Questo computer ce la fa.',leggero:'Adesso: 3D Leggero, più adatto a questo computer.',minimo:'Adesso: 3D Minimo, il più adatto a questo dispositivo.'}[d3Livello()]):s==='pieno'?'Ombre, erba ed effetti. Se va a scatti torna su Automatica.':s==='minimo'?'Il più leggero: case semplici e meno mondo lontano. Per tablet e computer vecchi.':'Stessa strada, grafica più semplice: va più fluido.';}
 document.querySelectorAll('#mD3 button').forEach(b=>b.addEventListener('click',()=>{salva('rulli.d3liv',b.dataset.q);d3Applica();log('3D: '+b.dataset.q+' → '+d3Livello());}));
 // chi non ha mai fatto il test: la prima volta che si apre il 3D, da fermo, misuro la grafica (pochi secondi)
 let d3Mis=null;function d3Misura(){if(d3Auto()||d3Scelta()!=='auto'||running)return Promise.resolve();
   return d3Mis||(d3Mis=(async()=>{$('msg').hidden=false;$('msg').textContent='Provo la grafica del computer: pochi secondi…';
-    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-26-1800';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
-      const g=await CicloVerifica.grafica();if(g.ms>0&&g.ms<9999){salva('rulli.d3auto',g.ms<=D3PIENO&&!g.sw?'pieno':'leggero');log('3D: per disegnare ci mette '+g.ms+' ms → '+d3Livello());REG('3D','misura '+g.ms+' ms · '+g.n+' → '+d3Livello());}
+    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-29-1230';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
+      const g=await CicloVerifica.grafica();if(g.ms>0&&g.ms<9999){salva('rulli.d3auto',d3Da(g.ms,g.sw));log('3D: per disegnare ci mette '+g.ms+' ms → '+d3Livello());REG('3D','misura '+g.ms+' ms · '+g.n+' → '+d3Livello());}
     }catch(e){log('3D: misura non riuscita ('+(e&&e.message||e)+')');}
     $('msg').hidden=true;d3Mis=null;d3Ui();})());}
 // il mondo 3D si costruisce una volta sola: dopo, si mostra e si nasconde
@@ -2965,7 +2968,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1200"></script>
-<script src="cicloapp-diretta.js?v=2026-12-29-1000"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1230"></script>
+<script src="cicloapp-diretta.js?v=2026-12-29-1230"></script>
 </body>
 </html>
