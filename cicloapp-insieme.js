@@ -1,12 +1,12 @@
 /* RULLIN · pedalare insieme (29/12/2026).
    Decisioni di Max: si vede chiunque sia in quel punto; ognuno va al suo passo; ognuno vede solo i propri watt; pallini sulla mappa, che si può allargare;
-   avatar al massimo 3 (il proprio e i 2 più vicini) e solo a distanza davvero visibile. Avatar solo nel 3D, mai nel 3D Minimo.
+   avatar al massimo 3 (il proprio e i 2 più vicini) e solo a distanza davvero visibile. Nel 3D stanno dentro il mondo; in Foto e Satellite nel riquadro del proprio avatar (1.6.1, Max 29/12: papà pedala in Foto). Nel 3D Minimo e sui PC lenti uno solo.
    Per ora acceso solo per Max e papà (PROVA, dall'ID Strava): prima di aprirlo a tutti va nascosta la zona di casa.
    Rete: Firebase, nodo qui/<riquadro>/<codice>, lo stesso collegamento di cicloapp-diretta.js. Watt e battiti non partono mai. Chi arriva passa da arriva({id,n,a,la,lo,h,v,t}): nome, avatar, posto, direzione in gradi, velocità in m/s, ora.
    La pagina della pedalata dà mappa, percorso e avatar con window.cicloPonte. */
 (function(){
   'use strict';
-  var P = null, G = {}, POOL = [], MOSTRA = [], RD = null, LENTI = { via: 120, tieni: 135, dietro: -5 }, SCADE = 15000;
+  var P = null, G = {}, POOL = [], MOSTRA = [], LENTI = { via: 120, tieni: 135, dietro: -5, foto: 60 }, SC = null, SONDA = null, SCADE = 15000;
   var rad = Math.PI / 180, clamp = function(x, a, b){ return Math.max(a, Math.min(b, x)); }, ang = function(a, b){ return ((a - b) % 360 + 540) % 360 - 180; };
 
   // ---------- dove sono gli altri ----------
@@ -33,23 +33,36 @@
   function togliTutti(){ POOL.forEach(function(o){ if (o.g) { o.g.osp = null; o.g = null; } o.W.visible = false; }); }
   function targa(n){ var T = THREE, c = document.createElement('canvas'), x = c.getContext('2d'), f = 'italic 800 52px "Barlow Condensed",Arial,sans-serif'; x.font = f; var w = Math.ceil(x.measureText(n).width) + 48; c.width = w; c.height = 76; x.font = f; x.fillStyle = 'rgba(12,15,15,.82)'; if (x.roundRect) { x.beginPath(); x.roundRect(0, 0, w, 76, 18); x.fill(); } else x.fillRect(0, 0, w, 76); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(n, 24, 41);
     var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; var s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.userData.r = w / 76; s.position.y = 2.02; return s; }
-  function prendi(g, D){ var o = POOL.find(function(q){ return !q.g && q.a === g.a; }); if (!o) { if (POOL.length >= 3) { var i = POOL.findIndex(function(q){ return !q.g; }); if (i < 0) return null; var v = POOL.splice(i, 1)[0]; D.sc.remove(v.W); v.A.libera(); }
+  function butta(o){ try { if (o.W.parent) o.W.parent.remove(o.W); o.A.libera(); } catch(e){} }
+  function prendi(g){ var o = POOL.find(function(q){ return !q.g && q.a === g.a; }); if (!o) { if (POOL.length >= 3) { var i = POOL.findIndex(function(q){ return !q.g; }); if (i < 0) return null; butta(POOL.splice(i, 1)[0]); }
       if (POOL.some(function(q){ return !q.A.pronto && !q.A.rotto; })) return null;   // uno alla volta: due caricamenti insieme farebbero scattare l'immagine
-      o = { a: g.a, W: new THREE.Group() }; o.W.rotation.order = 'YXZ'; o.W.visible = false; o.A = P.ospite(g.a, D.rd); o.W.add(o.A.root); D.sc.add(o.W); POOL.push(o); }
+      o = { a: g.a, W: new THREE.Group() }; o.W.rotation.order = 'YXZ'; o.W.visible = false; o.A = P.ospite(g.a, SC.rd); o.W.add(o.A.root); SC.sc.add(o.W); POOL.push(o); }
     if (o.n !== g.n) { if (o.S) { o.W.remove(o.S); o.S.material.map.dispose(); o.S.material.dispose(); } o.S = targa(g.n); o.W.add(o.S); o.n = g.n; } o.g = g; g.osp = o; g.lat = null; return o; }
+  // dove si disegnano gli altri: nel mondo 3D, oppure (Foto e Satellite) nella scena del proprio avatar
+  function scena(S){ var C = window.Ciclo3D, D, m; if (S.v3d) { if (!C || !C.ready || !C.posto) return null; D = C.dbg(); return { t: '3d', rd: D.rd, sc: D.sc, cam: D.cam }; } m = P.mio(); return m && m.scena && S.avOn ? { t: S.nav > .5 ? 'sat' : 'foto', rd: m.rd, sc: m.scena, cam: m.cam } : null; }
+  // Foto e Satellite: da vicino accanto a me in metri veri, da lontano dove la foto o la mappa fanno vedere quel punto della strada
+  function postoVista(g, S, W){ var T = THREE, cam = SC.cam, h = S.hs * rad, p0 = P.at(S.dist), p = P.at(g.s), kx = 111320 * Math.cos(p0.lat * rad), dx = (p.lon - p0.lon) * kx, dz = (p.lat - p0.lat) * 110540, f = dx * Math.sin(h) + dz * Math.cos(h), r = dx * Math.cos(h) - dz * Math.sin(h) - (g.contro ? 2.6 : 0), hg = (P.headAt(g.s) + (g.contro ? 180 : 0)) * rad, dy = P.quota(g.s) - P.quota(S.dist);
+    if (f < -3 || Math.abs(r) > (f + 5) * .8) return false; var q, k, vic = new T.Vector3(r, clamp(dy, -.15 * Math.abs(f), .15 * Math.abs(f)), -f), nx, ny, z;
+    if (SC.t === 'foto') { var fz = f + 4, asp = cam.aspect || 1.8; nx = r / fz; ny = (dy - 2.4) / fz * asp; z = fz / (Math.tan(cam.fov * Math.PI / 360) * asp); k = clamp((f - 5) / 10, 0, 1); }
+    else { var nv = P.nav(); if (!nv) return false; if (!SONDA || SONDA.m !== nv) { SONDA = L.marker([p.lat, p.lon], { icon: L.divIcon({ html: '', className: '', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(nv); SONDA.m = nv; } SONDA.setLatLng([p.lat, p.lon]); var e = SONDA.getElement().getBoundingClientRect(), c = SC.rd.domElement.getBoundingClientRect(); if (!c.width) return false; nx = (e.left - c.left) / c.width * 2 - 1; ny = 1 - (e.top - c.top) / c.height * 2; z = 5.6 + Math.max(0, f) * .3; k = clamp((f - 2) / 8, 0, 1); }
+    q = new T.Vector3(nx, ny, .5).unproject(cam).sub(cam.position).normalize(); q.multiplyScalar(z / Math.max(.2, q.dot(cam.getWorldDirection(new T.Vector3())))).add(cam.position); W.position.copy(vic).lerp(q, k); /* se sullo schermo finisce dietro di me si sposta di lato quanto basta per vederlo */
+    { var zc = q.copy(W.position).sub(cam.position).dot(cam.getWorldDirection(new T.Vector3())), lar = Math.max(3, zc) * Math.tan(cam.fov * Math.PI / 360) * (cam.aspect || 1.8), sx = q.copy(W.position).setY(W.position.y + 1).project(cam).x, mio = new T.Vector3(0, 1, 0).project(cam).x, d = sx - mio, serve = .09 + .5 / lar; if (!g.lato) g.lato = d > .06 ? 1 : -1; else if (d > .12) g.lato = 1; else if (d < -.12) g.lato = -1;
+      var vuole = g.contro ? 0 : g.lato * Math.max(0, serve - d * g.lato); g.sx = g.sx == null ? vuole : g.sx + (vuole - g.sx) * .06; W.position.x += g.sx * lar; }
+    W.rotation.y = -(hg - h); W.rotation.x = clamp(dy / Math.max(8, Math.abs(f)), -.15, .15); return true; }
   // chi mi incrocia passa in pochi secondi: prima chi va nella mia direzione; chi è già disegnato non si cambia per pochi metri
   function conto(g){ return Math.abs(g.gap) - (g.osp ? 4 : 0) + (g.contro ? 60 : 0); }
-  function avatar(dt, ora){ var C = window.Ciclo3D, S = P.stato(); if (!S.v3d || !C || !C.ready || !C.posto || S.liv === 'minimo') { if (MOSTRA.length) { togliTutti(); MOSTRA = []; } return; }
-    var D = C.dbg(); if (RD !== D.rd) { POOL = []; RD = D.rd; for (var k in G) G[k].osp = null; }
-    for (k in G) { var g = G[k]; g.vis = false; if (g.s == null) continue; g.gap = g.s - S.dist; var lim = g.osp ? LENTI.tieni : LENTI.via; g.vis = g.gap > LENTI.dietro && g.gap < lim; }
-    MOSTRA = Object.keys(G).map(function(k){ return G[k]; }).filter(function(g){ return g.vis; }).sort(function(a, b){ return conto(a) - conto(b); }).slice(0, 2);
+  function avatar(dt, ora){ var S = P.stato(), N = scena(S), k; if (!N) { if (MOSTRA.length) { togliTutti(); MOSTRA = []; } return; }
+    if (SC && SC.sc !== N.sc) { POOL.forEach(function(o){ if (o.g) o.g.osp = null; butta(o); }); POOL = []; MOSTRA = []; } SC = N;
+    var quanti = S.liv === 'minimo' || (SC.t !== '3d' && S.liv !== 'pieno') ? 1 : 2;
+    for (k in G) { var g = G[k]; g.vis = false; if (g.s == null) continue; g.gap = g.s - S.dist; var lim = SC.t !== '3d' ? LENTI.foto + (g.osp ? 8 : 0) : g.osp ? LENTI.tieni : LENTI.via; g.vis = g.gap > LENTI.dietro && g.gap < lim; }
+    MOSTRA = Object.keys(G).map(function(k){ return G[k]; }).filter(function(g){ return g.vis; }).sort(function(a, b){ return conto(a) - conto(b); }).slice(0, quanti);
     POOL.forEach(function(o){ if (o.g && MOSTRA.indexOf(o.g) < 0) { o.g.osp = null; o.g = null; o.W.visible = false; } });
     var pre = MOSTRA.slice().sort(function(a, b){ return a.gap - b.gap; });
-    MOSTRA.forEach(function(g){ var o = g.osp || prendi(g, D); if (!o) return; if (!o.A.pronto) { o.W.visible = false; return; }
+    MOSTRA.forEach(function(g){ var o = g.osp || prendi(g); if (!o) return; if (!o.A.pronto) { o.W.visible = false; return; }
       // accanto e mai uno dentro l'altro: chi mi affianca si sposta a sinistra, il secondo ancora di più se è attaccato al primo
       var me = .3 + clamp(1 - Math.max(0, Math.abs(g.gap) - 14) / 16, 0, 1) * .8, alt = pre[0] !== g && pre[0] ? clamp(1 - Math.max(0, g.gap - pre[0].gap - 2.6) / 3, 0, 1) * .85 : 0, vuoi = g.contro ? 0 : me + alt; g.lat = g.lat == null ? vuoi : g.lat + clamp(vuoi - g.lat, -.7 * dt, .7 * dt);
-      var p = C.posto(g.s, g.lat, g.contro), h = p.h; o.W.position.set(p.x, p.y, p.z); o.W.rotation.y = -h; o.W.rotation.x = p.p; o.W.visible = true;
-      var dc = Math.max(4, o.W.position.distanceTo(D.cam.position)), q = clamp(dc * .030, .2, 1.5); o.S.scale.set(q * o.S.userData.r, q, 1); o.S.position.y = 1.86 + q * .7; o.S.center.x = g.contro ? .5 : .5 + .5 * clamp((16 - g.gap) / 4, 0, 1);   // da vicino il nome va a sinistra, se no finisce sotto il mio
+      var h; if (SC.t === '3d') { var p = Ciclo3D.posto(g.s, g.lat, g.contro); h = p.h; o.W.position.set(p.x, p.y, p.z); o.W.rotation.y = -h; o.W.rotation.x = p.p; o.W.visible = true; } else { h = (P.headAt(g.s) + (g.contro ? 180 : 0)) * rad; o.W.visible = postoVista(g, S, o.W); if (!o.W.visible) return; }
+      var dc = Math.max(4, o.W.position.distanceTo(SC.cam.position)), q = clamp(dc * .030, .2, 1.5); o.S.scale.set(q * o.S.userData.r, q, 1); o.S.position.y = 1.86 + q * .7; o.S.center.x = g.contro ? .5 : SC.t !== '3d' ? (g.lato > 0 ? .1 : .9) : .5 + .5 * clamp((16 - g.gap) / 4, 0, 1);   // da vicino il nome va a sinistra, se no finisce sotto il mio
       o.A.passo(dt, { v: g.v, h: h / rad }); });
   }
 
@@ -59,7 +72,7 @@
     document.head.appendChild(s); var b = document.createElement('button'); b.type = 'button'; b.id = 'insG'; document.getElementById('mmZ').appendChild(b); b.addEventListener('click', function(e){ e.stopPropagation(); grande(!document.getElementById('mapBox').classList.contains('grande')); b.blur(); }); b.textContent = '⤢'; b.title = 'Mappa grande: vedi chi pedala attorno a te'; b.setAttribute('aria-label', 'Mappa grande'); b.setAttribute('aria-pressed', 'false'); }
 
   // ---------- rete ----------
-  var PROVA = ['692379', '859297'], app = null, db = null, uid = null, mia = null, ASC = {}, mand = 0, nTent = 0, scarto = 0, ultimo = null;
+  var PROVA = ['692379', '859297'], app = null, db = null, uid = null, mia = null, ASC = {}, mand = 0, nTent = 0, scarto = 0, ultimo = null, mosso = Date.now();
   function leggi(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
   function chi(){ try { return (JSON.parse(leggi('cicloapp.strava') || '{}') || {}).athlete || {}; } catch(e){ return {}; } }
   function acceso(){ return PROVA.indexOf(String(chi().id || '')) >= 0; }
@@ -71,10 +84,10 @@
     Object.keys(vuoi).forEach(function(c){ if (ASC[c]) return; var r = ASC[c] = db.ref('qui/' + c), su = function(s){ var o = s.val(), id = s.key; if (!o || id === uid || typeof o.la !== 'number') return; var t = o.u - scarto; if (Date.now() - t > SCADE) return; arriva({ id: id, n: String(o.n || '').slice(0, 20), a: String(o.a || 'max'), la: o.la, lo: o.lo, h: +o.h || 0, v: +o.v || 0, t: t }); if (G[id]) G[id].c = c; };
       r.on('child_added', su, function(e){ if (window.CicloInsieme) CicloInsieme.errore = e.message; }); r.on('child_changed', su); r.on('child_removed', function(s){ if (G[s.key] && G[s.key].c === c) via(s.key); }); }); }
   function esci(){ if (mia) { zitto(mia.r.onDisconnect().cancel()); zitto(mia.r.remove()); mia = null; } }
-  // si manda ogni 2 s con qualcuno vicino, se no ogni 6; da fermi ogni 6 (dopo 15 s senza notizie si sparisce)
-  function rete(ora){ if (!acceso()) return; collega(); if (!db) return; var S = P.stato(); if (S.finita || (!S.corre && !(S.time > 0))) { esci(); if (S.finita) return; }
+  // si manda ogni 2 s con qualcuno vicino, se no ogni 6; da fermi ogni 6, per 10 minuti, anche prima di partire (dopo 15 s senza notizie si sparisce)
+  function rete(ora){ if (!acceso()) return; collega(); if (!db) return; var S = P.stato(); if (S.corre) mosso = ora; var fermo = !S.corre && ora - mosso > 600000; if (S.finita || fermo) esci(); if (S.finita) return;
     var p = P.at(S.dist), i = Math.floor(p.lat * 20), j = Math.floor(p.lon * 20), c = cella(i, j); if (ultimo !== c) { ultimo = c; ascolta(i, j); }
-    if (!S.corre && !(S.time > 0)) return; if (leggi('rulli.diretta') === '0') { esci(); return; }   // chi non condivide vede gli altri ma non si fa vedere
+    if (fermo || S.prep) return; if (leggi('rulli.diretta') === '0') { esci(); return; }   // chi non condivide vede gli altri ma non si fa vedere
     var vic = Object.keys(G).some(function(k){ var g = G[k]; return Math.hypot((g.la - p.lat) * 110540, (g.lo - p.lon) * 78000) < 1500; }); if (ora - mand < (vic && S.corre ? 1900 : 5900)) return; mand = ora;
     if (!mia || mia.c !== c) { esci(); mia = { c: c, r: db.ref('qui/' + c + '/' + uid) }; zitto(mia.r.onDisconnect().remove()); }
     zitto(mia.r.set({ n: String(chi().firstname || 'Ciclista').slice(0, 20), a: String(S.av || 'max').slice(0, 20), la: +p.lat.toFixed(5), lo: +p.lon.toFixed(5), h: Math.round((P.headAt(S.dist) % 360 + 360) % 360), v: S.corre ? +S.v.toFixed(1) : 0, u: firebase.database.ServerValue.TIMESTAMP })); }

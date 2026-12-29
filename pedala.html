@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1400-v160';
+var CICLOAPP_BUILD='2026-12-29-1500-v161';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -600,7 +600,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-29-1400"></script>
+<script src="cicloapp-3d.js?v=2026-12-29-1500"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
@@ -610,7 +610,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script src="cicloapp-voci.js?v=2026-12-26-1400" defer></script>
-<script src="cicloapp-insieme.js?v=2026-12-29-1400"></script>
+<script src="cicloapp-insieme.js?v=2026-12-29-1500"></script>
 <script type="text/plain" id="mainJS">
 // ==================== PEDALATA: INDICE ====================
 // (pulizia del 24/12/2026; da ora si modifica direttamente questo file, non più gli script in strumenti-prova)
@@ -1888,7 +1888,7 @@ function creaAvatar(avc,pronto){
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,calc(-100% + ${brkPos(tg,cr,(1-hp.y)/2*cr.height).toFixed(1)}px))`;
     $('tagK').textContent=$('pwK').textContent;$('tagBar').style.width=Math.min(100,watt/FTP/1.5*100)+'%';try{tagWk();}catch(e){}
   };
-  return{tick,libera(){morto=true;ro.disconnect();sc.traverse(o=>{if(o.geometry)o.geometry.dispose();[].concat(o.material||[]).forEach(m=>{for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose();});});rd.dispose();rd.forceContextLoss();avc.remove();}};
+  return{tick,scena:sc,cam,rd,libera(){morto=true;ro.disconnect();sc.traverse(o=>{if(o.geometry)o.geometry.dispose();[].concat(o.material||[]).forEach(m=>{for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose();});});rd.dispose();rd.forceContextLoss();avc.remove();}};
 }
 // cambia il ciclista senza ricaricare: quello di prima resta finché il nuovo non è pronto
 let AVC=null,avSeq=0;
@@ -1909,13 +1909,13 @@ function creaOspite(chi,rdVero){
   const veri=THREE,corpo=window.cicloAvatarCorpo,dbg=window.__avDbg;let v=0,dist=0,h0=0;const R={root:new veri.Group(),pronto:false,rotto:false};
   const A=(()=>{const THREE=Object.assign(Object.create(veri),{WebGLRenderer:function(){return rdF;},Scene:function(){const s=new veri.Scene();if(!scena)scena=s;return s;}}),$=finto,ResizeObserver=function(){this.observe=this.disconnect=niente;},PREP={on:false},SEGS=[],avWho=()=>chi,realLive=()=>false,headAt=()=>h0,tagWk=niente,log=niente,REG=niente,rifaiAvatar=niente;
     let running=true,avP=0,avIntro=0,avOn=true,watt=170,AVGP=null,AVLAT=0,V3D=true;
-    const fatto=()=>{const amb=scena.environment;scena.children.filter(o=>o.isGroup&&o.visible).forEach(o=>R.root.add(o));R.root.traverse(o=>{if(!o.isMesh)return;[].concat(o.material).forEach(m=>{if(m.isMeshStandardMaterial&&!m.envMap&&amb){m.envMap=amb;m.needsUpdate=true;}});});R.pronto=true;};
+    const fatto=()=>{const amb=scena.environment;scena.children.filter(o=>o.isGroup&&o.visible).forEach(o=>R.root.add(o));R.root.traverse(o=>{if(!o.isMesh)return;[].concat(o.material).forEach(m=>{const ck=m.onBeforeCompile.toString();m.customProgramCacheKey=()=>ck+'·'+chi;/* se no la scheda grafica riusa la maglia di un altro */if(m.isMeshStandardMaterial&&!m.envMap&&amb){m.envMap=amb;m.needsUpdate=true;}});});R.pronto=true;};
     return eval('('+creaAvatar.toString()+')')(finto(),fatto);})();
   window.cicloAvatarCorpo=corpo;if(dbg)window.__avDbg=dbg;
   R.passo=(dt,s)=>{v=s.v;h0=s.h;muto=true;try{A.tick(dt);}finally{muto=false;}};
   R.libera=()=>{A.libera();R.root.traverse(o=>{if(o.geometry)o.geometry.dispose();[].concat(o.material||[]).forEach(m=>m.dispose());});};
   return R;}
-if(window.CicloInsieme)CicloInsieme.avvia({map,LEN,at,headAt,giro:()=>mmRot,zoom:z=>{mmZ=z;map.setZoom(z);},stato:()=>({dist,v,time,corre:running&&!avIntro,v3d:V3D,liv:d3Livello(),av:avWho(),finita:!$('fin').hidden&&time>0}),ospite:creaOspite});
+if(window.CicloInsieme)CicloInsieme.avvia({map,LEN,at,headAt,giro:()=>mmRot,zoom:z=>{mmZ=z;map.setZoom(z);},stato:()=>({dist,v,time,corre:running&&!avIntro,v3d:V3D,liv:d3Livello(),av:avWho(),finita:!$('fin').hidden&&time>0,prep:PREP.on,avOn,hs:hs==null?headAt(dist):hs,nav:+$('nav').style.opacity||0}),quota:d=>sm[Math.max(0,Math.min(sm.length-1,Math.round(d)))]||0,nav:()=>navMap,mio:()=>AVC,ospite:creaOspite});
 // ---------- Schermo sempre acceso (Wake Lock) mentre si pedala ----------
 let wakeLock=null,wakeBusy=false;
 async function wakeSync(){const want=running&&document.visibilityState==='visible';
