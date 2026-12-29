@@ -4,7 +4,7 @@
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-29-1700-v170';
+var CICLOAPP_BUILD='2026-12-29-1715-v171';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2789,7 +2789,9 @@ new ResizeObserver(()=>{document.documentElement.style.setProperty('--topH',$('t
 function autoSearch(){if(V3D||VISTA==='sat')return;search().catch(e=>{log('Errore: '+e.message);});}
 // ---------- Vista 3D (prova 17/12/2026): mondo costruito da altitudini, satellite e OpenStreetMap, senza foto né Google ----------
 // vista scelta nella partenza o nel Menu: foto (Mapillary/Google, satellite nei buchi), sat (solo satellite inclinato), 3d
-let VISTA=leggi('rulli.vista');if(!['foto','sat','3d'].includes(VISTA))VISTA='foto';
+// chi non ha mai scelto parte in 3D, col livello automatico (Max, 29/12/2026); uguale in index.html
+function vistaPrima(){const u=navigator.userAgent,g=(leggiJ('cicloapp.verifica',{})).gr||{};return /iPad|iPhone|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)||g.sw||g.ms>60?'foto':'3d';}
+let VISTA=leggi('rulli.vista'),VPRIMA=false;if(!['foto','sat','3d'].includes(VISTA)){VISTA=vistaPrima();VPRIMA=VISTA==='3d';}
 let V3D=VISTA==='3d';
 // dove mancano le foto (solo con la vista foto): satellite inclinato o 3D (rulli.buchi)
 let BUCHI=leggi('rulli.buchi')==='3d'?'3d':'sat';
@@ -2882,8 +2884,9 @@ document.querySelectorAll('#mD3 button').forEach(b=>b.addEventListener('click',(
 // chi non ha mai fatto il test: la prima volta che si apre il 3D, da fermo, misuro la grafica (pochi secondi)
 let d3Mis=null;function d3Misura(){if(d3Auto()||d3Scelta()!=='auto'||running)return Promise.resolve();
   return d3Mis||(d3Mis=(async()=>{$('msg').hidden=false;$('msg').textContent='Provo la grafica del computer: pochi secondi…';
-    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-29-1230';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
+    try{if(!window.CicloVerifica)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='cicloapp-verifica.js?v=2026-12-29-1715';s.onload=ok;s.onerror=()=>ko(new Error('non caricato'));document.head.appendChild(s);});
       const g=await CicloVerifica.grafica();if(g.ms>0&&g.ms<9999){salva('rulli.d3auto',d3Da(g.ms,g.sw));log('3D: per disegnare ci mette '+g.ms+' ms → '+d3Livello());REG('3D','misura '+g.ms+' ms · '+g.n+' → '+d3Livello());}
+      if(VPRIMA&&VISTA==='3d'&&(g.sw||!(g.ms<=60))){VISTA='foto';salva('rulli.vista','foto');log('Prima volta: la grafica non regge il 3D, parto con le foto');strati();mDraw();}
     }catch(e){log('3D: misura non riuscita ('+(e&&e.message||e)+')');}
     $('msg').hidden=true;d3Mis=null;d3Ui();})());}
 // il mondo 3D si costruisce una volta sola: dopo, si mostra e si nasconde
@@ -2990,7 +2993,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1700"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-29-1715"></script>
 <script src="cicloapp-diretta.js?v=2026-12-29-1700"></script>
 </body>
 </html>

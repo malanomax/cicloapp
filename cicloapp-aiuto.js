@@ -80,10 +80,10 @@ const TEMI={
   ['Qui ci sono le pedalate fatte con l’app.']],
   n:'Le vedi solo su questo computer.'},
  percorso:{t:'Prima di partire',p:[
-  ['Scegli come vedere la strada.','#vista'],
+  ['Scegli come vedere la strada. La prima volta è già su <b>3D</b>.','#vista'],
   ['Premi <b>Pedala questo percorso</b>.','#goBtn'],
   ['Si apre <b>Prepara la bici</b>: collega il rullo.']],
-  n:'Senza rullo si apre sulla <b>mappa</b>. Quando colleghi il rullo arrivano le foto.'},
+  n:'Con le <b>Foto</b>, senza rullo si apre sulla <b>mappa</b>. Quando colleghi il rullo arrivano le foto.'},
  io:{t:'I tuoi dati',p:[
   ['Scrivi il tuo <b>peso</b>.','#kg'],
   ['Scrivi il <b>peso della bici</b>.','#bici'],
@@ -161,9 +161,10 @@ const TEMI={
   ['Pedala regolare per 10 secondi. Non cambiare marcia.']],
   n:'Si fa una volta sola.'},
  vis:{t:'Come vedere la strada',p:[
+  ['<b>3D</b>: come un videogioco. La prima volta si parte da qui. Quanto disegnare lo sceglie l’app.','#mVista [data-v="3d"]'],
   ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
-  ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]'],
-  ['<b>3D</b>: come un videogioco. Può essere Pieno, Leggero o Minimo.','#mVista [data-v="3d"]']],v:['cru','d3']},
+  ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]']],
+  n:'Cambia quando vuoi: l’app se lo ricorda. Se il computer non regge il 3D, la prima volta parte dalle Foto o dal Satellite.',v:['cru','d3']},
  cru:{t:'Il cruscotto a cerchio',p:[
   ['<b>Sopra</b>: i watt. <b>In mezzo</b>: velocità, pedalate al minuto e tempo. <b>Sotto</b>: il cuore.','#cruL'],
   ['Il trattino bianco dice in che <b>zona</b> sei: grigio piano, rosso forte.','#cruL'],
@@ -362,7 +363,7 @@ function entra(){POI=false;chiudi();const b=q('#iSt');if(b)b.click();}
 if(!PED&&q('#intro'))q('#intro').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#iSt');if(!b)return;let gia=true;try{gia=['cicloapp.verifica','cicloapp.ammesso','cicloapp.verVista'].some(k=>localStorage.getItem(k));if(!gia)localStorage.setItem('cicloapp.verVista','1');}catch(x){}
  if(gia)return;e.preventDefault();e.stopImmediatePropagation();POI=true;apri('verifica');},true);
 function verifica(){const via=()=>CicloVerifica.monta(q('#aiuVer'),{entra:POI?entra:null,vai:k=>{fisso=k;disegna(k);P.querySelector('.c').scrollTop=0;},avanti:()=>{fisso=null;disegna(dove());P.querySelector('.c').scrollTop=0;}});if(window.CicloVerifica)return via();
- const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-29-1230';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
+ const c=document.createElement('script');c.src='cicloapp-verifica.js?v=2026-12-29-1715';c.onload=()=>q('#aiuVer')&&via();c.onerror=()=>{c.remove();const b=q('#aiuVer');if(b)b.textContent='Internet non risponde. Controlla il Wi-Fi e riprova.';};document.head.appendChild(c);}
 function giro(){if(P.hidden||fisso)return;const k=dove();if(k!==ora||segni(k)!==firma)disegna(k);}
 function apri(k){fisso=k||null;P.hidden=false;document.body.classList.add('aiuP');disegna(k||dove());B.setAttribute('aria-expanded','true');clearInterval(tm);tm=setInterval(giro,400);if(PED)dispatchEvent(new Event('resize'));const u=q('#aiu1');if(u)u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}}
 function chiudi(){spegni();POI=false;P.hidden=true;fisso=null;ora='';clearInterval(tm);document.body.classList.remove('aiuP');if(PED)dispatchEvent(new Event('resize'));B.setAttribute('aria-expanded','false');}
