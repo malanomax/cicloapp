@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-31-1345-v183';
+var CICLOAPP_BUILD='2026-12-31-1405-v184';
 // NOME E LOGO della partenza: si cambiano solo qui (stesso blocco in pedala.html)
 var ISC_LINK=/[?&]iscritti=1/.test(location.search);
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
@@ -253,8 +253,8 @@ h3.sec{grid-column:1/-1;margin:14px 0 0;font-size:26px}
 #intro{position:fixed;inset:0;z-index:500;background:#0b0c0c;overflow:hidden;transition:opacity .5s,visibility .5s}
 #intro.out{opacity:0;visibility:hidden}
 #intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;transform:scale(1.08);transform-origin:40% 40%}
-#intro .sh1{position:absolute;inset:0;background:linear-gradient(270deg,rgba(7,8,8,.92) 0%,rgba(7,8,8,.55) 14%,rgba(7,8,8,0) 34%),linear-gradient(90deg,rgba(7,8,8,.96) 0%,rgba(7,8,8,.86) 30%,rgba(7,8,8,.35) 58%,rgba(7,8,8,0) 75%),linear-gradient(0deg,rgba(7,8,8,.85),transparent 30%)}
-#intro .sh2{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 70%,rgba(244,51,22,.9) 70% 71.4%,transparent 71.4% 73.4%,rgba(244,51,22,.5) 73.4% 74.3%,transparent 74.3%);opacity:.85;mix-blend-mode:screen}
+#intro .sh1{position:absolute;inset:0;background:linear-gradient(270deg,rgba(7,8,8,.94) 0%,rgba(7,8,8,.72) 14%,rgba(7,8,8,.3) 24%,rgba(7,8,8,0) 38%),linear-gradient(90deg,rgba(7,8,8,.96) 0%,rgba(7,8,8,.86) 30%,rgba(7,8,8,.35) 58%,rgba(7,8,8,0) 75%),linear-gradient(0deg,rgba(7,8,8,.85),transparent 30%)}
+#intro .sh2{display:none}/* linee rosse tolte il 31/12/2026 (Max): coprivano il video nuovo */
 #intro{display:flex;flex-direction:column}
 #intro .in{position:relative;flex:1 1 0;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(10px,2.6vh,22px);padding:clamp(16px,5vh,60px) 6vw;max-width:min(100%,calc(700px + 12vw));overflow-y:auto;scrollbar-width:none}#intro .in::-webkit-scrollbar{display:none}
 #intro .brand{display:flex;align-items:center;gap:18px}
@@ -401,7 +401,7 @@ button.go:hover,.strava-btn:hover{animation:none}
     <div id="iBox"></div>
     <div id="iMsg" aria-live="polite"></div>
   </div>
-  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.8.3 · 31 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
+  <div class="foot"><div class="f1"><b>MALANOMAX</b> · Biomeccanica e preparazione ciclismo e triathlon</div><div class="f2"><b class="mkNome"></b> · versione 1.8.4 · 31 dicembre 2026</div><div class="f3">Foto stradali: Mapillary (CC BY-SA) · Google Street View · Satellite: Esri</div></div>
 </section>
 <header id="top">
   <div><img class="rl" alt="" title="Torna alla schermata iniziale"><div class="r">Scegli il percorso</div></div>
