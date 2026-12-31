@@ -185,6 +185,7 @@ const TEMI={
   ['Lungo la strada trovi <b>benzinai</b>, <b>supermercati</b> e <b>fontanelle</b>. Sulla collina di Torino e al Valentino sono i <b>toret</b> verdi.'],
   ['<b>Carabinieri</b>, <b>Polizia</b> e <b>Polizia Locale</b> hanno il cartello e l’auto ferma. Servono a farti capire <b>dove sei</b>.'],
   ['Le <b>ferrovie</b> sono al loro posto vero: sotto i cavalcavia, sui ponti e nei <b>passaggi a livello</b>. Le sbarre sono sempre alzate: non devi fermarti.'],
+  ['Se il percorso passa su una <b>ciclabile</b>, la strada diventa una <b>pista rossa</b> con la bici disegnata a terra. Ci sono anche le <b>gallerie</b>. Non devi fare niente.'],
   ['In cima a molte salite trovi il <b>monumento</b> vero, come il Faro della Vittoria alla Maddalena.']],
   n:'Ne manca una? La mappa non la conosce ancora. Premi <b>Segnala</b> 📍 quando ci passi davanti.',v:['segn']},
  marce:{t:'Marce con i comandini',p:[
