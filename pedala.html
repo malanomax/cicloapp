@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-31-1015-v174b';
+var CICLOAPP_BUILD='2026-12-30-1800-v180';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -609,13 +609,14 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-29-1830"></script>
+<script src="cicloapp-3d.js?v=2026-12-30-1800"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
-<script src="cicloapp-strava.js?v=2026-12-29-1700"></script>
+<script src="cicloapp-strava.js?v=2026-12-30-1800"></script>
 <script src="cicloapp-archivio.js?v=2026-12-29-1000"></script>
 <script src="cicloapp-foto.js?v=2026-12-18-1600"></script>
+<script src="cicloapp-quote.js?v=2026-12-30-1800-v180"></script>
 <script src="cicloapp-salva.js?v=2026-12-25-1730"></script>
 <script src="cicloapp-intervals.js?v=2026-12-18-2330"></script>
 <script src="cicloapp-voci.js?v=2026-12-26-1400" defer></script>
@@ -665,7 +666,9 @@ const salvaJ=(k,o)=>salva(k,JSON.stringify(o));
 const DEMO=[[0,44.910659,7.672185,237.0],[36.5,44.910897,7.672138,236.6],[71.8,44.911216,7.672206,236.2],[106.3,44.911161,7.672626,235.6],[145.4,44.910918,7.672984,235.4],[180.9,44.91098,7.673421,235.4],[214.0,44.910937,7.673835,235.4],[254.6,44.910888,7.674345,235.4],[288.0,44.910858,7.674764,235.4]];
 // percorso scelto nella schermata di partenza (?percorso=1), altrimenti la demo
 const PERC=(()=>{if(!/[?&]percorso=1/.test(location.search))return null;const p=window.__PERC;if(p&&p.raw&&p.raw.length>1)return p;return null;})();
-const RAW=PERC?PERC.raw:DEMO;
+// 30/12/2026: via gli scalini falsi dell'altimetro (cicloapp-quote.js); le Grandi salite hanno già quote controllate
+const QUOTE=PERC&&PERC.fonte!=='sal'&&window.CicloQuote?CicloQuote.pulisci(PERC.raw):null;
+const RAW=QUOTE?QUOTE.raw:PERC?PERC.raw:DEMO;
 const NOME=PERC?(PERC.info||PERC.nome):'Carignano gravel · primi 288 m';
 // 18/12/2026: chiave del percorso come nell'archivio (le foto salvate sul PC sono legate a questa)
 const AKEY=PERC&&PERC.key?(/^[ar]/.test(PERC.key)?'s'+PERC.key:String(PERC.key)):'';if(window.CicloFoto)CicloFoto.inUso=AKEY;
@@ -977,9 +980,10 @@ function gOK(ix){if(!gReady[ix])return false;if(gVer[ix])return true;if(performa
 // 18/12/2026 (salita di Pecetto, immagine ferma 60"): carico un panorama e segno l'ora; se è già quello mostrato è subito pronto
 function gSet(ix,id){gReady[ix]=false;gVer[ix]=false;gSetT[ix]=performance.now();try{if(gPano[ix].getPano()===id&&gPano[ix].getStatus()==='OK'){gReady[ix]=true;return;}}catch(e){}gPano[ix].setPano(id);}
 // panorama Google «fermo»: la bici è andata oltre di 30 m (o ~2,5 s di strada) e il prossimo non arriva → si mostra la mappa/3D
-function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>(v>11?Math.max(30,v*2.5):Math.max(80,v*6))&&!(gBk>gIdx&&gOK(1-gFront));} // 18/12 sera: stretto solo sopra ~40 km/h (discese), in pianura/salita si aspetta di più
+function gStale(){if(!gPano||!gList[gIdx])return false;const lag=dist-gList[gIdx].s;return lag>(v>11?Math.max(30,v*2.5):Math.max(80,v*6))&&!(gBk>gIdx&&gOK(1-gFront)&&gList[gBk].s-dist<150);} // 30/12: la foto dopo conta solo se è vicina, se no quella vecchia restava ferma // 18/12 sera: stretto solo sopra ~40 km/h (discese), in pianura/salita si aspetta di più
 function loadG(key){return new Promise((ok,ko)=>{if(window.google&&google.maps)return ok();window.__gInit=ok;const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__gInit&v=weekly`;s.onerror=()=>ko(new Error('script non caricato'));document.head.appendChild(s);});}
-let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0;const GCAP=4000;
+// 30/12/2026 (papà, Roero: foto ferma a fine giro): il tetto fisso di 4000 ricerche finiva dopo 30-40 km. Ora segue la lunghezza del giro (circa 9 ricerche ogni 100 m, più i ritentativi); resta solo come sicurezza
+let gSv=null,gDone=null,gBusy=false,gT=0,gReq=0,gCapV=false;const GCAP=4000,gCap=()=>Math.max(GCAP,Math.ceil(LEN/100)*20);
 // 27/12/2026: ricerche senza risposta (rete o Google): i metri da ricontrollare e quante volte ho già riprovato ogni blocco da 100 m
 let gErrD=[],gRip={};const gScad=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(Object.assign(new Error('nessuna risposta'),{code:'SCADUTO'})),ms))]);
 var covSrc=null,gEst=null;
@@ -1051,7 +1055,7 @@ async function gMore(force){
   const b0=Math.max(0,Math.floor((dist-100)/100)),b1=Math.min(gDone.length-1,Math.floor((dist+4000)/100)),take=[];
   for(let b=b0;b<=b1&&take.length<15;b++)if(!gDone[b])take.push(b);
   if(!take.length)return;
-  if(gReq>=GCAP){take.forEach(b=>gDone[b]=1);log('Google: raggiunto il limite di '+GCAP+' richieste per questa uscita');return;}
+  if(gReq>=gCap()){take.forEach(b=>gDone[b]=1);gBuchi();if(!gCapV){gCapV=true;log('Google: raggiunto il limite di '+gCap()+' ricerche per questa uscita, da qui satellite o 3D');}return;}
   gBusy=true;const my=longRun;
   try{const rng=[];for(const b of take){gDone[b]=1;const A=b*100,B=Math.min(LEN,A+100);for(const[ga,gb]of (mode==='google'?[[0,LEN]]:gaps)){const a=Math.max(A,ga),z=Math.min(B,gb);if(a<=z)rng.push([a,z]);}}
     // 19/12/2026 sera: dopo uno spostamento sull'altimetria (bici ferma, nessun panorama qui) stesso avviso «Carico le foto · %» dell'apertura
@@ -1174,7 +1178,10 @@ function step(dt){const gr=bstGr(gradeAt(dist))/100,th=Math.atan(gr);const vv=Ma
   // (tarata sul Passo Sella del papà: Rouvy 50% del 13/12 contro CICLOAPP Boost 50% del 19/12, scarto ~+0,5%). Senza Boost resta la taratura sul giro vero.
   const RV=AS.b&&!AS.eb,MT=M+(RV?0:KIT)+(AS.eb?15:MB),CR=RV?0.004:CRR; // atleta + vestiti/borracce + bici (e-bike: 15 kg)
   const F=potenza()*ETA/vv-(MT*G*CR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
-  v=Math.max(0,v+F/(MT+2)*dt);if(VPROVA>0)v=VPROVA/3.6;
+  v=Math.max(0,v+F/(MT+2)*dt);
+  // 30/12/2026 (Fontana, 19,2% a 110 W: fermo coi watt): sotto 0,8 m/s la formula sopra frena fino a zero. Se si pedala, la bici sale piano alla velocità giusta per quei watt; sopra 0,8 m/s non cambia niente
+  if(F<0&&v<0.8&&potenza()>0)v=Math.max(v,Math.min(0.8,potenza()*ETA/(MT*G*(CR*Math.cos(th)+Math.sin(th)))));
+  if(VPROVA>0)v=VPROVA/3.6;
   let dec=0;if(FRENO){const lim=vLimite(dist+v*dt);BRK.lim=lim;if(v>lim){const nv=Math.max(lim,v-5*dt);dec=(v-nv)/Math.max(dt,1e-3);v=nv;}}
   const tgt=Math.min(1,dec/4);BRK.lv+= (tgt-BRK.lv)*Math.min(1,dt*(tgt>BRK.lv?10:3));
   dist+=v*dt;rideDist+=v*dt;time+=dt;wsum+=watt*dt;npTick(watt,dt);if(dist>=LEN){dist=LEN;running=false;$('play').textContent='Pedala';log('Fine del percorso ('+fmtD(LEN)+') in '+fmtT(time));showFinish();}}
@@ -1613,7 +1620,7 @@ function creaAvatar(avc,pronto){
   const T=THREE;
   const rd=new T.WebGLRenderer({canvas:avc,alpha:true,antialias:true,powerPreference:'high-performance'});
   let pr=Math.min(1.5,devicePixelRatio||1);rd.setPixelRatio(pr);
-  avc.addEventListener('webglcontextlost',()=>{if(morto)return;REG('grafica','scheda grafica persa nell\'avatar'+salute());setTimeout(()=>{if(!morto)rifaiAvatar('scheda grafica persa');},1500);});
+  avc.addEventListener('webglcontextlost',()=>{if(morto)return;REG('grafica','scheda grafica persa nell\'avatar'+salute());graficaPersa();setTimeout(()=>{if(!morto)rifaiAvatar('scheda grafica persa');},1500);});
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,0.1,400);cam.position.set(0.75,1.75,5.6);cam.lookAt(0.05,1.25,-3);const camQ=cam.quaternion.clone();let camW=0;
   const camLargo=()=>{const w=V3D&&window.Ciclo3D&&Ciclo3D.largo||0;if(Math.abs(w-camW)<0.0005&&(w||!camW))return;camW=w;cam.quaternion.copy(camQ);if(w)cam.rotateX(0.12*w);cam.fov=42+18*w;cam.updateProjectionMatrix();cam.updateMatrixWorld();}; // 23/12: come la telecamera del 3D vicino ai monumenti
  
@@ -2090,7 +2097,10 @@ async function connectCm(pre){const auto=!!(pre&&pre.gatt);if(!navigator.bluetoo
       if(!ver)setTimeout(()=>{if(d.gatt.connected&&!d.__cmN)saluta(nuovo).catch(()=>{});},4000);
     }else await saluta(ciao);
     if(due){CM.alt=d;SM.save('cm2',d);log('🎮 Secondo comandino collegato: '+(d.name||''));mrcDice(MRC.n,'marcia · tutti e due collegati',2500);cmAltro(d);return;}
-    CM.dev=d;CM.rc=0;CM.perso=false;CM.giu={};clearInterval(CM.vivo);if(/ride|sf2/i.test(d.name||''))CM.vivo=setInterval(()=>{if(CM.dev!==d){clearInterval(CM.vivo);return;}w.writeValueWithoutResponse(ciao).catch(()=>{});},3000);if(!MRC.on)MRC.n=12;MRC.on=true;mrcUi();SM.save('cm',d);if(TEL.on)telSpegni();batAttach(d,'cm');
+    CM.dev=d;CM.rc=0;CM.perso=false;CM.giu={};clearInterval(CM.vivo);if(/ride|sf2/i.test(d.name||''))CM.vivo=setInterval(()=>{if(CM.dev!==d){clearInterval(CM.vivo);return;}w.writeValueWithoutResponse(ciao).catch(()=>{});},3000);
+    // 30/12/2026 (papà): il Click destro da solo si addormentava ogni minuto o due e il collegamento cadeva. In pedalata lo salutiamo ogni 10 s; in pausa lunga (oltre 3 minuti) o a fine giro lo lasciamo dormire.
+    // Solo il destro, che non ha il blocco di Zwift: sul sinistro non si fa niente.
+    else if(cmClick(d)){let att=performance.now();CM.vivo=setInterval(()=>{if(CM.dev!==d){clearInterval(CM.vivo);return;}if(running)att=performance.now();if(cmSolo()&&leggi('rulli.clickSx')!==d.id&&performance.now()-att<180000&&$('fin').hidden)w.writeValueWithoutResponse(ciao).catch(()=>{});},10000);}if(!MRC.on)MRC.n=12;MRC.on=true;mrcUi();SM.save('cm',d);if(TEL.on)telSpegni();batAttach(d,'cm');
     log('🎮 Comandini collegati: '+(d.name||''));mrcDice(MRC.n,'marcia');cmSegui(d);cmSxDi(d);sensUi();
   }catch(e){if(e.name!=='NotFoundError'&&!(auto&&CM.perso&&CM.rc>=5))log('🎮 Comandini: '+e.message);if(auto)throw e;}}
 // 29/12/2026: se si spengono si cercano finché tornano. Prima, nel Chrome normale (senza getDevices), dopo 5 tentativi non si cercavano più
@@ -2288,10 +2298,12 @@ async function sensAttach(kind){const S=SK(kind),d=S.dev;const srv=await d.gatt.
       log('⚡ '+SNM(kind)+': '+(LOCN[l]||'lato non detto')+(q===2?', dice di mandare solo la sua gamba':''));S.loc=l;}catch(e){}}}
   if(!ch.__sn){ch.__sn=1;ch.addEventListener('characteristicvaluechanged',e=>{const k=kind==='cs'?'cs':d.__kind||kind;sensData(k,kind==='cs'?par(e.target.value):rlCPM(e.target.value,SK(k)));});}
   await ch.startNotifications();log('🔌 '+SNM(kind)+' collegato: '+(S.name||'senza nome'));batAttach(S.dev,kind);rlUi();}
+// 30/12/2026 (Quarq e Assioma non visti in elenco): oltre al servizio cerco anche per nome, come per il rullo; sensAttach controlla comunque che mandi la potenza
+const PMN=['Quarq','QUARQ','ASSIOMA','Assioma','Favero','Stages','4iiii','Rally','Vector','SRM','LOOK','Look','KEO','ROTOR','INpower','2INpower','power2max','P2M','POWRLINK','Magene','XCADEY','SIGEYI','InfoCrank','Shimano','PowerTap','Pioneer','WatTeam','RED ','FORCE','RIVAL'];
 async function connectSens(kind,pre){const S=SK(kind),nm=SNM(kind),auto=!!(pre&&pre.gatt);if(auto&&S.dev)return;
   if(S.dev){S.man=true;try{S.dev.gatt.disconnect();}catch(e){}return;}
   if(!navigator.bluetooth){alert('Per collegare i sensori serve Google Chrome (o Edge) con il Bluetooth acceso.');return;}
-  try{const d=await SM.pick(kind,pre,isPm(kind)?{filters:[{services:['cycling_power']}],optionalServices:['device_information','battery_service']}
+  try{const d=await SM.pick(kind,pre,isPm(kind)?{filters:[{services:['cycling_power']},...PMN.map(n=>({namePrefix:n}))],optionalServices:['cycling_power','device_information','battery_service']}
       :{filters:[{services:['cycling_speed_and_cadence']},{services:['cycling_power']}],optionalServices:['device_information','battery_service']});
     if(RL.dev&&d.id&&d.id===RL.dev.id){log('🔌 '+nm+': hai scelto il rullo, che è già collegato. Scegli i pedali o la pedivella.');alert('Hai scelto il rullo, che è già collegato.\nPer i watt al pedale scegli i pedali o la pedivella.');return;}
     if(isPm(kind)&&(PM.dev===d||PM2.dev===d)){if(!auto)wkMsg('Questo lato è <b>già collegato</b>.<br>Scegli l’altro.',5000);return;}
@@ -2388,7 +2400,13 @@ var SM={K:'cicloapp.sensori',wait:{},ab:{},
   forget(k){const a=this.all();if(!a[k])return;delete a[k];salvaJ(this.K,a);this.stop(k);log('🔌 '+this.nm(k)+': dimenticato (non mi ricollego più da solo)');if(typeof sensUi==='function')sensUi();},
   nm(k){return{rl:'Rullo',pm:'Misuratore di potenza',pm2:'Misuratore, altro lato',cs:'Sensore di cadenza',hr:'Fascia cardio',cm:'Comandini',cm2:'Secondo comandino'}[k];},
   // dispositivo da usare: già pronto (automatico), solo quello ricordato ('mem'), o la finestrella normale
-  async pick(k,pre,opts){if(pre&&pre.gatt)return pre;const m=pre==='mem'&&this.get(k);
+  no:{}, // 30/12/2026: ora dell'ultimo elenco dei pedali chiuso senza scegliere
+  async pick(k,pre,opts){if(pre&&pre.gatt)return pre;
+    // 30/12/2026 (Quarq visto da Chrome e non da RULLIN): pedali cercati larghi; se non c'erano, il clic dopo mostra tutti i Bluetooth vicini (sensAttach controlla che mandino la potenza)
+    if(k==='pm'||k==='pm2'){const tutti=this.no[k]&&Date.now()-this.no[k]<180000;this.no[k]=0;
+      try{return await navigator.bluetooth.requestDevice(tutti?{acceptAllDevices:true,optionalServices:opts.optionalServices}:opts);}
+      catch(e){if(e.name==='NotFoundError'&&!tutti){this.no[k]=Date.now();wkMsg('Non c’erano i tuoi pedali?<br><b>Premi di nuovo</b>: ti mostro tutti i Bluetooth vicini.',9000);}throw e;}}
+    const m=pre==='mem'&&this.get(k);
     if(m&&m.name){const sv=[];(opts.filters||[]).forEach(f=>(f.services||[]).forEach(s=>sv.push(s)));
       try{return await navigator.bluetooth.requestDevice({filters:[{name:m.name}],optionalServices:[...new Set([...sv,...(opts.optionalServices||[])])]});}
       catch(e){if(e.name!=='NotFoundError')throw e;log('🔌 '+this.nm(k)+' «'+m.name+'» non trovato: scegli dall’elenco');}}
@@ -2602,6 +2620,13 @@ function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const mi=mi
 function via3D(perche){if(performance.now()-ULT.d3<3000&&ULT.d3)return;const era=V3D;if(!V3D&&!G3D)return;ULT.d3=performance.now();REG('3D','tolto: '+perche+' · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
   log('🖥 3D fermato ('+perche+'): passo al satellite');if(era)VISTA='sat';BUCHI='sat';if(perche!=='fermo')M3D='ko';avviaVista(true);
   wkMsg('Il 3D si è bloccato.<br>Ti ho messo la <b>mappa</b>. Tu continua a pedalare.',9000);}
+// 31/12/2026 (papà, km 8,7 in Foto): persa la scheda grafica si fermano anche i riquadri di Google e la foto restava lì. Ora si passa da soli al Satellite, che non la usa.
+let GMORTA=false; // i riquadri Google vanno rifatti se si torna alle Foto
+function graficaPersa(){if(VISTA!=='foto'||!gPano)return false;GMORTA=true;ULT.d3=performance.now();REG('foto','grafica persa: passo al satellite · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
+  log('🖥 Scheda grafica persa: le foto non vanno più, passo al satellite');VISTA='sat';BUCHI='sat';avviaVista(true);
+  wkMsg('La grafica del computer si è bloccata.<br>Ti ho messo il <b>Satellite</b>. Tu continua a pedalare.',9000);return true;}
+function rifaiFoto(){GMORTA=false;GP2=null;gPano=null;if(gList.length)try{gShow(mode==='hybrid');}catch(e){log('Foto Google non riaperte: '+e.message);}}
+$('gsv').addEventListener('webglcontextlost',()=>graficaPersa(),true);
 // guardiano: gira da solo, senza aspettare lo schermo
 let guardT=0;
 setInterval(()=>{const now=performance.now();if(document.hidden){ULT.f=now;return;}const f=now-ULT.f;if(f<3000){guardT=0;return;}
@@ -2609,7 +2634,7 @@ setInterval(()=>{const now=performance.now();if(document.hidden){ULT.f=now;retur
   if(running&&avIntro)avIntro=0;motore(now);prot('cruscotto',ui);if(f>5000)via3D('fermo');},250);
 document.addEventListener('visibilitychange',()=>{ULT.f=performance.now();});
 // scheda grafica persa (memoria finita o driver riavviato): il 3D lascia il posto alla mappa, l'avatar si rifà da capo
-$('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());if(d3Scelta()==='auto')salva('rulli.d3auto',d3Livello()==='pieno'?'leggero':'minimo');via3D('scheda grafica persa');M3D='ko';});
+$('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());if(d3Scelta()==='auto')salva('rulli.d3auto',d3Livello()==='pieno'?'leggero':'minimo');if(G3D)salva('rulli.buchi','sat');if(!graficaPersa())via3D('scheda grafica persa');M3D='ko';});
 let avRif=0;function rifaiAvatar(perche){REG('avatar',perche+' · km '+(dist/1000).toFixed(2));avIntro=0;
   if(++avRif>3){avTick=()=>{};$('av').style.visibility='hidden';log('Avatar tolto: '+perche);return;}
   try{mettiAvatar();log('Avatar rifatto: '+perche);}catch(e){avTick=()=>{};$('av').style.visibility='hidden';REG('avatar','non si rifà: '+e.message);}}
@@ -2848,9 +2873,9 @@ function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b
 function mDraw(){mSeg('mFonte','f',FONTE==='mapillary'?'mapillary':'auto');mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);const k=avScelto();mSeg('mAv','a',k);mSeg('mAv2','a',k);
   $('mFotoOpt').hidden=VISTA!=='foto';if(typeof d3Ui==='function')d3Ui();}
 function mFermo(){if(running){$('avScN').textContent='Metti in pausa per cambiare: poi riparti da dove eri.';$('avScN').hidden=false;mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
-document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||!mFermo())return;if(v==='3d'&&leggi('rulli.d3lento')==='1')salva('rulli.d3voluto','1');salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
+document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||(v!=='sat'&&!mFermo()))return;if(v==='3d'&&leggi('rulli.d3lento')==='1')salva('rulli.d3voluto','1');salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
 document.querySelectorAll('#mFonte button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f,cur=FONTE==='mapillary'?'mapillary':'auto';if(f===cur||!mFermo())return;salva('rulli.fonte',f);FONTE=f;avviaVista(true);}));
-document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;salva('rulli.buchi',v);BUCHI=v;avviaVista(true);}));
+document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;if(v==='3d')salva('rulli.buchiMin','1');salva('rulli.buchi',v);BUCHI=v;avviaVista(true);}));
 document.querySelectorAll('#mFq button').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.q;if(q===FQ)return;FQ=q;salva('rulli.fotoq',FQ);log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
   if(FQ!=='auto')for(const p of photos)if(p.img&&p.s>dist+30&&!!p.small!==(FQ==='small')){p.img.src='';p.img=null;p.ready=false;}lzT=0;mDraw();}));
 // ---- avatar: carta nel Menu, schermata di scelta e poteri (24/12/2026) ----
@@ -2914,13 +2939,15 @@ let vSeq=0;
 async function avviaVista(cambio){const my=++vSeq;strati();
   if(cambio){mDraw();$('msg').hidden=true;holdSince=0;$('buf').hidden=true;navT=0;log('Vista: '+{foto:'foto',sat:'satellite',['3d']:'3D'}[VISTA]);}
   if((V3D||G3D)&&window.Ciclo3D&&!M3D){await d3Misura();if(my!==vSeq)return;if(Ciclo3D.livello)Ciclo3D.livello(d3Livello());}
+  // 31/12/2026: sui computer da 3D Minimo niente mondo 3D sotto le foto. Si cambia una volta sola: chi lo rimette dal Menu lo tiene
+  if(G3D&&d3Livello()==='minimo'&&leggi('rulli.buchiMin')!=='1'){salva('rulli.buchiMin','1');salva('rulli.buchi','sat');BUCHI='sat';strati();mDraw();log('Computer da 3D Minimo: dove mancano le foto metto il satellite');}
   d3Ui();
   if((V3D||G3D)&&!start3D()){if(V3D)VISTA='foto';BUCHI='sat';strati();mDraw();}
   if(V3D)return;
   if(VISTA==='sat'){$('msg').hidden=true;if(!cambio)log('Vista: satellite inclinato (niente foto)');return;}
   while(photoBusy){if(my!==vSeq)return;if(cambio&&!running){$('msg').hidden=false;if(!$('msg').textContent)$('msg').textContent='Carico le foto…';}await new Promise(r=>setTimeout(r,300));} // una ricerca alla volta
   if(my!==vSeq||VISTA!=='foto')return;
-  if(FATTE===FONTE){lzT=0;return;} // foto già cercate: ricompaiono subito
+  if(FATTE===FONTE){if(GMORTA)rifaiFoto();lzT=0;return;} // foto già cercate: ricompaiono subito
   const ha=()=>CHIAVI.mly||CHIAVI.g;
   if(!ha()&&window.CicloStrava&&CicloStrava.stato()){ // PC nuovo ma collegato a Strava: le chiavi arrivano dal ponte
     $('msg').hidden=false;$('msg').textContent='Prendo le chiavi delle foto…';
@@ -3002,7 +3029,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-29-1845"></script>
+<script src="cicloapp-aiuto.js?v=2026-12-31-0930"></script>
 <script src="cicloapp-diretta.js?v=2026-12-29-1700"></script>
 </body>
 </html>

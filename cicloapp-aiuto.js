@@ -164,7 +164,7 @@ const TEMI={
   ['<b>3D</b>: come un videogioco. La prima volta si parte da qui. Quanto disegnare lo sceglie l’app.','#mVista [data-v="3d"]'],
   ['<b>Foto</b>: la strada vera. Senza rullo vedi la mappa.','#mVista [data-v=foto]'],
   ['<b>Satellite</b>: dall’alto. Va su tutti i computer.','#mVista [data-v=sat]']],
-  n:'Cambia quando vuoi: l’app se lo ricorda. Se il computer non regge il 3D, la prima volta parte dalle Foto o dal Satellite.',v:['cru','d3']},
+  n:'Al <b>Satellite</b> passi anche mentre pedali. Per le altre viste premi prima <b>Pausa</b>. L’app si ricorda la scelta. Se il computer non regge il 3D, la prima volta parte dalle Foto o dal Satellite.',v:['cru','d3']},
  cru:{t:'Il cruscotto a cerchio',p:[
   ['<b>Sopra</b>: i watt. <b>In mezzo</b>: velocità, pedalate al minuto e tempo. <b>Sotto</b>: il cuore.','#cruL'],
   ['Il trattino bianco dice in che <b>zona</b> sei: grigio piano, rosso forte.','#cruL'],

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>RULLIN · Accesso</title>
+<style>
+html,body{margin:0;min-height:100%;background:#111414;color:#fff;font:19px/1.5 "Helvetica Neue",Arial,sans-serif}
+main{max-width:460px;margin:0 auto;padding:56px 24px;text-align:center}
+img{height:54px;margin-bottom:34px}
+h1{font-size:28px;line-height:1.2;margin:0 0 12px}
+p{margin:0 0 26px;color:#d5dcda}
+a{display:inline-block;background:#f43316;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:10px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<img src="immagini/rullin-logo.svg" alt="RULLIN">
+<h1 id="t" role="status">Un attimo…</h1>
+<p id="p">Controllo l’accesso.</p>
+<a id="b" href="./" hidden>Torna a RULLIN</a>
+</main>
+<script>
+/* Ritorno da Strava (30/12/2026). Accetta solo l'accesso partito da QUESTO browser: lo «stato» salvato da cicloapp-strava.js deve essere uguale a quello che torna.
+   Vale una volta sola e per 10 minuti. Se non torna, il codice si butta: non va al ponte e non va a nessuno. */
+(function(){
+  'use strict';
+  var PONTE='https://script.google.com/macros/s/AKfycbxXlqrUw-B5blwE1l9OOhx1LsSJPBYLYsmJNoRKb0j5mQEJ2b9ezI1QJ5rb-q3TQiY/exec';
+  var $=function(i){return document.getElementById(i);},q=new URLSearchParams(location.search),code=q.get('code'),state=q.get('state'),negato=q.get('error'),st=null;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  function dico(t,p,b){$('t').textContent=t;$('p').textContent=p||'';$('b').hidden=!b;}
+  try{st=JSON.parse(localStorage.getItem('rullin.stato')||'null');}catch(e){}
+  var eta=st?Date.now()-st.t:-1;
+  if(!st||!state||st.s!==state||eta<0||eta>600000){dico('Accesso non valido','Per entrare apri RULLIN e premi «Accedi con Strava» da lì.',true);return;}
+  try{localStorage.removeItem('rullin.stato');}catch(e){}
+  function esito(o){o.s=st.s;try{localStorage.setItem('rullin.esito',JSON.stringify(o));}catch(e){}}
+  function chiudi(){if(st.fin){setTimeout(function(){window.close();},400);}else location.replace('./');}
+  function male(t,p,e){esito({ok:0,error:e||p});dico(t,p,true);}
+  if(negato||!code){male('Accesso annullato','Non hai dato il permesso a Strava. Puoi riprovare quando vuoi.','accesso annullato');return;}
+  fetch(PONTE,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'entraStrava',code:code})}).then(function(r){return r.json();}).then(function(j){
+    if(j&&j.access_token){
+      localStorage.setItem('cicloapp.strava',JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,athlete:j.athlete||null,app:st.app}));
+      esito({ok:1});dico('Sei dentro ✔','Puoi chiudere questa finestra e tornare a RULLIN.',true);chiudi();return;
+    }
+    var m=(j&&j.error)||'riprova tra un minuto';
+    if(j&&j.chiave){try{localStorage.setItem('cicloapp.richiestaK',j.chiave);}catch(e){}male('Richiesta inviata. Ora aspetta l’ok di Max','Non puoi ancora entrare: Max deve prima attivarti.',m);}
+    else male(j&&j.status===403?'Accesso solo su invito':'Non sei ancora entrato',m,m);
+  }).catch(function(){male('Non sei ancora entrato','Controlla internet e riprova.','connessione non riuscita: riprova');});
+})();
+</script>
+</body>
+</html>

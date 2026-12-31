@@ -594,6 +594,8 @@
       const tr = new T.InstancedMesh(geoTrunk(), new T.MeshLambertMaterial({ color: 0x5a4330 }), all.length);
       all.forEach(([x, y, z, tH, s], i) => { m.compose(new T.Vector3(x, y + tH / 2, z), q, new T.Vector3(s, tH, s)); tr.setMatrixAt(i, m); });
       tr.castShadow = true; tr.frustumCulled = false; tr.userData.hi = true; NEW.push(tr);
+      // 30/12/2026 (papà, Minimo): da lontano la chioma semplice restava per aria. Tronco a 3 lati con le stesse posizioni, si vede quando si vede la chioma semplice
+      const tl = new T.InstancedMesh(loTrunk(), _loGeo.trM || (_loGeo.trM = new T.MeshLambertMaterial({ color: 0x3a2a1d })), all.length); tl.instanceMatrix = tr.instanceMatrix; tl.frustumCulled = false; tl.userData.tl = true; tl.visible = false; NEW.push(tl);
     }
     yield;
     if (b.vines || b.hedge) { const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), col = new T.Color(), V = (b.vines || []).filter(v => offRoad(v.x, v.z, 1)), Hh = (b.hedge || []).filter(v => offRoad(v.x, v.z, 0.7)), S = shared();
@@ -1214,6 +1216,7 @@
   }
   // ---------- leggerezza: si disegna solo ciò che è davanti, alberi semplici da lontano, ombre solo vicino, risoluzione automatica ----------
   let lodT = 0; const _loGeo = {};
+  function loTrunk() { return _loGeo.tr || (_loGeo.tr = new T.CylinderGeometry(0.15, 0.2, 1, 3, 1, true)); }
   function loGeo(k) { const s = k === 'con' ? 'cone' : 'sphere'; return _loGeo[s] || (_loGeo[s] = s === 'cone' ? new T.ConeGeometry(0.75, 1, 7, 1) : new T.IcosahedronGeometry(0.85, 1)); }
   function figoLOD() {
     if (!FX.fr) { FX.fr = new T.Frustum(); FX.pm = new T.Matrix4(); }
@@ -1222,7 +1225,7 @@
     chunks.forEach(ch => { if (!ch.grp) return; if (!ch.box) ch.box = new T.Box3(new T.Vector3(ch.ci * CH, -1e4, ch.cj * CH), new T.Vector3(ch.ci * CH + CH, 1e4, ch.cj * CH + CH));
       const d = Math.hypot((ch.ci + 0.5) * CH - cam.position.x, (ch.cj + 0.5) * CH - cam.position.z);
       ch.grp.visible = d < (LEG ? LP.vic : 450) || ((!LEG || d < LP.vista) && FX.fr.intersectsBox(ch.box));
-      if (doLod && ch.decoObjs) { const near = d < (LEG ? LP.det : 420), sh = d < 300; ch.decoObjs.forEach(o => { if (MIN && d > LP.cose) { if (o.visible) { o.visible = false; o.userData.mv = 1; } return; } if (o.userData.mv) { o.userData.mv = 0; o.visible = true; } if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near && (!LEG || d < LP.alb); else if (o.userData.fine) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.fine : 55); } else if (o.userData.medio) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.medio : 95); } else if (o.userData.base) { const b = o.geometry.boundingSphere; o.visible = !MIN || Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < LP.base; } }); } });
+      if (doLod && ch.decoObjs) { const near = d < (LEG ? LP.det : 420), sh = d < 300; ch.decoObjs.forEach(o => { if (MIN && d > LP.cose) { if (o.visible) { o.visible = false; o.userData.mv = 1; } return; } if (o.userData.mv) { o.userData.mv = 0; o.visible = true; } if (o.userData.hi) { o.visible = near; o.castShadow = sh; } else if (o.userData.lo) o.visible = !near && (!LEG || d < LP.alb); else if (o.userData.tl) o.visible = !near && d < Math.min(LP.alb, 800); else if (o.userData.fine) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.fine : 55); } else if (o.userData.medio) { const b = o.geometry.boundingSphere; o.visible = Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < (LEG ? LP.medio : 95); } else if (o.userData.base) { const b = o.geometry.boundingSphere; o.visible = !MIN || Math.hypot(b.center.x - cam.position.x, b.center.z - cam.position.z) - b.radius < LP.base; } }); } });
   }
   function figoPerf() { FX.fc = (FX.fc || 0) + 1; const now = performance.now(); if (!FX.ft) { FX.ft = now; FX.pr = rd.getPixelRatio(); return; }
     if (now - FX.ft < 2500) return; const fps = FX.fc * 1000 / (now - FX.ft); FX.fc = 0; FX.ft = now; FX.fps = Math.round(fps);

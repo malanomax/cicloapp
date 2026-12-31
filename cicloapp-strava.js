@@ -2,33 +2,37 @@
 // Il ponte tiene nascosto il Client Secret: l'app fa solo il consenso, ritira i codici e li rinnova.
 (function () {
   const PONTE = 'https://script.google.com/macros/s/AKfycbxXlqrUw-B5blwE1l9OOhx1LsSJPBYLYsmJNoRKb0j5mQEJ2b9ezI1QJ5rb-q3TQiY/exec';
-  const CLIENT_ID = '308437';
+  const CLIENT_ID = '34925'; // app Strava di Max (30/12/2026); prima 308437, di papà
   const SCOPE = 'read,read_all,profile:read_all,activity:read_all,activity:write';
   const KEY = 'cicloapp.strava';
   const API = 'https://www.strava.com/api/v3';
 
-  const leggi = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  // un accesso dato alla vecchia app Strava non vale più: è come non essere collegati, così si rientra PRIMA di pedalare e non a metà giro
+  const leggi = () => { try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); return t && t.app === CLIENT_ID ? t : null; } catch (e) { return null; } };
   const scrivi = o => { try { o ? localStorage.setItem(KEY, JSON.stringify(o)) : localStorage.removeItem(KEY); } catch (e) {} };
   const attendi = ms => new Promise(r => setTimeout(r, ms));
 
-  // Apre il consenso di Strava in una finestra e aspetta che il ponte riceva i codici
+  // Apre il consenso di Strava in una finestra. Strava torna su entra.html (stesso sito), che controlla lo «stato» salvato qui,
+  // fa lo scambio col ponte e scrive l'esito nel browser. Chi apre un link preparato da altri non ha lo stato: non entra e non dà niente a nessuno.
   async function collega(onStato) {
     const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    const torna = location.origin + location.pathname.replace(/[^/]*$/, '') + 'entra.html';
     const url = 'https://www.strava.com/oauth/authorize?client_id=' + CLIENT_ID +
       '&response_type=code&approval_prompt=auto&scope=' + encodeURIComponent(SCOPE) +
-      '&redirect_uri=' + encodeURIComponent(PONTE) + '&state=' + state;
+      '&redirect_uri=' + encodeURIComponent(torna) + '&state=' + state;
+    const salva = fin => localStorage.setItem('rullin.stato', JSON.stringify({ s: state, t: Date.now(), app: CLIENT_ID, fin }));
+    try { localStorage.removeItem('rullin.esito'); salva(true); } catch (e) { throw new Error('il browser non salva i dati: esci dalla navigazione in incognito e riprova'); }
     const w = window.open(url, 'strava', 'width=560,height=760');
-    if (!w) location.href = url; // popup bloccato: apro nella stessa scheda
+    if (!w) { salva(false); location.href = url; } // finestra bloccata: apro nella stessa scheda
     onStato && onStato('Accedi a Strava nella finestra che si è aperta e premi «Autorizza»…');
     const fine = Date.now() + 5 * 60 * 1000;
     while (Date.now() < fine) {
-      await attendi(2500);
-      let j;
-      try { j = await (await fetch(PONTE + '?action=get&state=' + state)).json(); } catch (e) { continue; }
-      if (j.pending) continue;
-      if (j.chiave) try { localStorage.setItem('cicloapp.richiestaK', j.chiave); } catch (e) {}
-      if (!j.access_token) throw new Error(j.error || 'collegamento non riuscito');
-      scrivi({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, athlete: j.athlete || null });
+      await attendi(500);
+      let j = null;
+      try { j = JSON.parse(localStorage.getItem('rullin.esito') || 'null'); } catch (e) {}
+      if (!j || j.s !== state) continue;
+      try { localStorage.removeItem('rullin.esito'); } catch (e) {}
+      if (!j.ok || !leggi()) throw new Error(j.error || 'collegamento non riuscito');
       try { w && w.close(); } catch (e) {}
       return leggi();
     }
@@ -41,7 +45,7 @@
     if (!t) throw new Error('non collegato a Strava');
     if (t.expires_at * 1000 > Date.now() + 120000) return t.access_token;
     // text/plain evita la richiesta preliminare (CORS), che Apps Script non gestisce
-    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'refresh', refresh_token: t.refresh_token }) });
+    const r = await fetch(PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'refresh', app: CLIENT_ID, refresh_token: t.refresh_token }) });
     const j = await r.json();
     if (!j.access_token) { if (j.status === 400 || j.status === 401) scrivi(null); throw new Error('rinnovo non riuscito: ' + (j.error || j.status)); }
     scrivi(Object.assign(t, { access_token: j.access_token, refresh_token: j.refresh_token || t.refresh_token, expires_at: j.expires_at }));
