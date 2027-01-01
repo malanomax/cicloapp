@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2027-01-01-1400-v189';
+var CICLOAPP_BUILD='2027-01-01-1500-v189b';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -609,7 +609,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2027-01-01-1400"></script>
+<script src="cicloapp-3d.js?v=2027-01-01-1500"></script>
 <script src="cicloapp-fondo.js?v=2027-01-01-0730"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
@@ -2716,6 +2716,8 @@ function wkTick(dt){if(!wkOn())return;WK.t+=dt;
   if(WK.t>=WK.dur){WK.fine=true;RL.mode='sim';rlSave();wkMsg('🏁 Allenamento finito ✔ · ERG spento: ora pedali sull’altimetria',7000);log('Allenamento «'+WK.nome+'» finito');return;}
   const g=wkTgt();if(g){if(g.i!==WK.i){WK.i=g.i;}RL.target=g.w;}
   const k=Math.floor(WK.t/2);if(k!==WK.tk){WK.tk=k;WK.trace.push([WK.t,Math.round(watt)]);}}
+// 01/01/2027: un monumento del 3D può dire una cosa quando ci si avvicina (Coll de Rates, il controllo dei 30)
+window.addEventListener('rullin3d',e=>{if((V3D||G3D)&&e.detail)wkMsg(String(e.detail),6000);});
 let wkMsgT=0;function wkMsg(h,ms){const el=$('wkT');el.innerHTML=h;el.hidden=false;clearTimeout(wkMsgT);wkMsgT=setTimeout(()=>{el.hidden=true;},ms||3000);}
 // power match: con i pedali collegati il rullo si regola sui watt dei pedali (correzione lenta, al massimo ±60 W).
 // 24/12/2026, ERG più pronto: al cambio di blocco il comando parte 1,5 s prima e per 3 s spinge un po' di più (al massimo 30 W);

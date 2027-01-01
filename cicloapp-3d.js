@@ -1736,7 +1736,7 @@ let gJob = null;
   // Qui: quali servono al giro, quando costruirli (uno alla volta, solo da vicino), quota, lato della strada, compagni di strada. Se il file non arriva il 3D va avanti senza.
   const MC = { L: [], V: [], C: [], t: 0, ms: 0, n: 0 }; C3.monumenti = MC;
   async function mcInit() { try {
-      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2027-01-01-1400'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
+      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2027-01-01-1500'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
       const K = window.MonumentiCime; if (!K) return; K.avvia(T); const N = RX.length, vic = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i++) { const q = (RX[i] - x) ** 2 + (RZ[i] - z) ** 2; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
       for (const o of K.LISTA) { let x = X(o.lo), z = Z(o.la); if (Math.abs(x - RX[0]) > 80000 || Math.abs(z - RZ[0]) > 80000) continue; const [d, i] = vic(x, z); if (d > Math.min(o.far * 0.6, 1800)) continue;
         const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if ((o.filo || o.varco) && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
@@ -1764,12 +1764,13 @@ let gJob = null;
   // niente pubblico, transenne e fiori davanti ai monumenti: varco di una ventina di metri dalla loro parte
   function mcFilo(i, sd) { return MC.L.some(m => m.filo && m.s === sd && i > m.i - 16 && i < m.i + 6); }   // niente guardrail davanti al cippo
   function mcVarco(x, z) { for (const m of MC.L) { const vx = x - m.x, vz = z - m.z; if (!m.picc) { if (Math.hypot(vx, vz) < m.r + 1) return true; continue; } const a = vx * m.dx + vz * m.dz; if (a > -21 && a < 6 && Math.abs(-vx * m.dz + vz * m.dx) < 4 + m.picc) return true; } return false; }
-  function mcQuota(m) { const q = Math.min(10, m.r * 0.5), c = [[0, 0], [q, q], [-q, q], [q, -q], [-q, -q]].map(([a, b]) => terrainY(m.x + a, m.z + b)); return m.picc ? c[0] + (m.su || 0) : c.reduce((a, b) => a + b, 0) / 5; }
-  function mcGira(m) { const j = Math.max(0, m.i - 9), gx = RX[j] - m.x, gz = RZ[j] - m.z; if (m.filo) { const c = Math.cos(0.95), q = Math.sin(0.95); return Math.atan2(m.dz * m.s * c - m.dx * q, -m.dx * m.s * c - m.dz * q); }   // a filo strada, girato verso chi sale
+  function mcQuota(m) { if (m.strada) return RY[m.i] + 0.03; const q = Math.min(10, m.r * 0.5), c = [[0, 0], [q, q], [-q, q], [q, -q], [-q, -q]].map(([a, b]) => terrainY(m.x + a, m.z + b)); return m.picc ? c[0] + (m.su || 0) : c.reduce((a, b) => a + b, 0) / 5; }
+  function mcGira(m) { if (m.strada) { const [dx, dz] = segDir(m.i); return Math.atan2(-dx, -dz); }   // sulla carreggiata, girato verso chi sale
+    const j = Math.max(0, m.i - 9), gx = RX[j] - m.x, gz = RZ[j] - m.z; if (m.filo) { const c = Math.cos(0.95), q = Math.sin(0.95); return Math.atan2(m.dz * m.s * c - m.dx * q, -m.dx * m.s * c - m.dz * q); }   // a filo strada, girato verso chi sale
     if (m.a === undefined) return Math.atan2(gx, gz); const a = m.a * Math.PI / 180, v = m.verso || [gx, gz], s = Math.cos(a) * v[0] + Math.sin(a) * v[1] < 0 ? -1 : 1; return Math.atan2(Math.cos(a) * s, Math.sin(a) * s); }
   function mcTick(dist) { const now = performance.now(), t0 = now; if (!MC.L.length && !MC.C.length) return;
-    if (now - MC.t > 400) { MC.t = now; let fatto = false; for (const m of MC.L) { const d = Math.hypot(m.x - C3.pos.x, m.z - C3.pos.z);
-        if (!m.grp && !fatto && d < m.far && (bias != null || d > 300)) { fatto = true; if (m.picc && !m.filo) for (let p = 0; p < 12 && onSide(m.x, m.z, m.picc); p += 2) mcLato(m, p); m.grp = window.MonumentiCime.crea(m); m.grp.rotation.y = mcGira(m); m.grp.position.set(m.x, m.y = mcQuota(m), m.z); sc.add(m.grp); MC.n++; }
+    if (now - MC.t > 400) { MC.t = now; let fatto = false; for (const m of MC.L) if (m.avviso) { const k = m.i - dist / 3; if (k > 80 || k < -40) m.detto = 0; else if (k < 42 && k > 4 && !m.detto) { m.detto = 1; window.dispatchEvent(new CustomEvent('rullin3d', { detail: m.avviso })); } } for (const m of MC.L) { const d = Math.hypot(m.x - C3.pos.x, m.z - C3.pos.z);
+        if (!m.grp && !fatto && d < m.far && (bias != null || d > 300)) { fatto = true; if (m.picc && !m.filo) for (let p = 0; p < 12 && onSide(m.x, m.z, m.picc); p += 2) mcLato(m, p); m.grp = window.MonumentiCime.crea(m); if (m.strada) { m.x = RX[m.i]; m.z = RZ[m.i]; const a = Math.max(0, m.i - 4), b = Math.min(RX.length - 1, m.i + 4); m.grp.rotation.order = 'YXZ'; m.grp.rotation.x = Math.atan2(RY[b] - RY[a], RD[b] - RD[a]); } m.grp.rotation.y = mcGira(m); m.grp.position.set(m.x, m.y = mcQuota(m), m.z); sc.add(m.grp); MC.n++; }
         if (m.grp) { m.grp.visible = d < m.far * 1.1; if (d < 2500 && m.fermo < 12) { const y = mcQuota(m); m.fermo = Math.abs(y - m.y) < 0.05 ? m.fermo + 1 : 0; m.y = y; m.grp.position.y = y; } } } }
     for (const c of MC.C) mcCompagno(c, dist, now / 1000);
     MC.ms = MC.ms * 0.95 + (performance.now() - t0) * 0.05; }
@@ -2719,7 +2720,9 @@ let gJob = null;
   function roadAt(d) { // punto e altezza della strada alla distanza d (interpolati)
     const i = Math.max(0, Math.min(RD.length - 2, Math.floor(d / 3))), t = Math.max(0, Math.min(1, (d - RD[i]) / 3));
     return { x: RX[i] + (RX[i + 1] - RX[i]) * t, z: RZ[i] + (RZ[i + 1] - RZ[i]) * t, y: RY[i] + (RY[i + 1] - RY[i]) * t, w: hwOf(i) + (hwOf(i + 1) - hwOf(i)) * t }; }
-  C3.posto = function (d, lato, contro) { const a = roadAt(Math.max(0, d - 1.5)), b = roadAt(d + 1.5), p = roadAt(d), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l, o = contro ? -(p.w - RIDE_BD) : Math.max(-(p.w - 0.6), p.w - RIDE_BD - (lato || 0)), s = contro ? -1 : 1;
+  // dove una scena chiude la corsia di sinistra (Coll de Rates) chi pedala con me passa a destra dei coni
+  function scansa(d, o) { for (const m of MC.L) if (m.strada) { const e = Math.abs(RD[m.i] - d); if (e < 32 && o < 0.35) return o + (0.35 - o) * Math.min(1, (32 - e) / 18); } return o; }
+  C3.posto = function (d, lato, contro) { const a = roadAt(Math.max(0, d - 1.5)), b = roadAt(d + 1.5), p = roadAt(d), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l, o = scansa(d, contro ? -(p.w - RIDE_BD) : Math.max(-(p.w - 0.6), p.w - RIDE_BD - (lato || 0))), s = contro ? -1 : 1;
     return { x: p.x + rx * o, z: p.z + rz * o, y: p.y + 0.04, h: Math.atan2(dx * s, -dz * s), p: Math.atan2((b.y - a.y) * s, l) }; };
   // stessa telecamera dell'avatar: (0.75, 1.75, 5.6) che guarda (0.05, 1.25, -3) nel sistema del ciclista
   let wt = 0;
