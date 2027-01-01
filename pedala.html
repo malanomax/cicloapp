@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2027-01-01-0900-v186';
+var CICLOAPP_BUILD='2027-01-01-1000-v187';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -2011,7 +2011,7 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
       cc.addEventListener('characteristicvaluechanged',e=>{const r=coreParse(e.target.value);if(r.t!=null&&r.t>30&&r.t<45){coreT=r.t;coreLast=performance.now();}
         if(r.hr>0&&performance.now()-hrStd>5000){hrNow=r.hr;hrLast=performance.now();}}); // 27/12/2026: battito della fascia dentro il messaggio del CORE, anche quando il servizio normale c'è ma da 5 s non manda battiti
       await cc.startNotifications();coreDev=true;log('🌡 CORE collegato: temperatura corporea'+(hasHR?' e battito':' (battito dalla fascia abbinata al CORE)'));}catch(e){coreDev=false;}
-    if(!hasHR&&!coreDev)throw new Error('questo sensore non manda il battito');
+    if(!hasHR&&!coreDev){if(!auto&&!d.__hr){try{d.gatt.disconnect();}catch(e){}wkMsg('«'+esc(d.name||'Questo sensore')+'» non manda né battito né temperatura.<br>Premi di nuovo e scegli la fascia o il CORE.',9000);}throw new Error('questo sensore non manda il battito');}
     hrDev=d;hrDa=performance.now();hrAvv=0;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
     if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;coreDev=false;coreT=null;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
       if(HRMAN){log('Fascia cardio scollegata');SM.forget('hr');return;}
@@ -2425,9 +2425,16 @@ var SM={K:'cicloapp.sensori',wait:{},ab:{},
       try{return await navigator.bluetooth.requestDevice(tutti?{acceptAllDevices:true,optionalServices:opts.optionalServices}:opts);}
       catch(e){if(e.name==='NotFoundError'&&!tutti){this.no[k]=Date.now();wkMsg('Non c’erano i tuoi pedali?<br><b>Premi di nuovo</b>: ti mostro tutti i Bluetooth vicini.',9000);}throw e;}}
     const m=pre==='mem'&&this.get(k);
-    if(m&&m.name){const sv=[];(opts.filters||[]).forEach(f=>(f.services||[]).forEach(s=>sv.push(s)));
+    // 01/01/2027 (Max: il CORE lo vede Chrome e non RULLIN): il sensore può presentarsi senza dire che è un cardio. Si cerca anche per nome; se non c'era, il clic dopo mostra tutti i Bluetooth vicini (connectHR controlla che mandi battito o temperatura)
+    if(k==='hr'){const tutti=this.no.hr&&Date.now()-this.no.hr<180000;this.no.hr=0;
+      const f=[...opts.filters,{namePrefix:'CORE'},{namePrefix:'Core'},{namePrefix:'core'}];if(m&&m.name)f.unshift({name:m.name});
+      try{return await navigator.bluetooth.requestDevice(tutti?{acceptAllDevices:true,optionalServices:opts.optionalServices}:{filters:f,optionalServices:opts.optionalServices});}
+      catch(e){if(e.name==='NotFoundError'&&!tutti){this.no.hr=Date.now();wkMsg('Non c’era la tua fascia o il CORE?<br><b>Premi di nuovo</b>: ti mostro tutti i Bluetooth vicini.',9000);}throw e;}}
+    // 01/01/2027: chiusa la finestrella col solo sensore ricordato, Chrome dopo 5 s non apre più la seconda: allora il clic dopo mostra l'elenco intero
+    const gia=this.no[k]&&Date.now()-this.no[k]<180000;this.no[k]=0;if(m&&m.name&&!gia){const sv=[];(opts.filters||[]).forEach(f=>(f.services||[]).forEach(s=>sv.push(s)));
       try{return await navigator.bluetooth.requestDevice({filters:[{name:m.name}],optionalServices:[...new Set([...sv,...(opts.optionalServices||[])])]});}
-      catch(e){if(e.name!=='NotFoundError')throw e;log('🔌 '+this.nm(k)+' «'+m.name+'» non trovato: scegli dall’elenco');}}
+      catch(e){if(e.name!=='NotFoundError')throw e;log('🔌 '+this.nm(k)+' «'+m.name+'» non trovato: scegli dall’elenco');
+        try{return await navigator.bluetooth.requestDevice(opts);}catch(e2){if(e2.name!=='SecurityError')throw e2;this.no[k]=Date.now();wkMsg('Non c’era «'+esc(m.name)+'»?<br><b>Premi di nuovo</b>: ti mostro tutti quelli vicini.',9000);const e3=new Error('');e3.name='NotFoundError';throw e3;}}}
     return navigator.bluetooth.requestDevice(opts);},
   conn(k){return{rl:()=>!!RL.dev,pm:()=>!!PM.dev,pm2:()=>!!PM2.dev,cs:()=>!!CS.dev,hr:()=>!!hrDev,cm:()=>!!CM.dev,cm2:()=>!!CM.alt||!CM.dev}[k]();},
   go(k,d){return k==='rl'?connectRullo(d):k==='hr'?connectHR(d):k==='cm'||k==='cm2'?connectCm(d):connectSens(k,d);},
