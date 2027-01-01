@@ -1996,7 +1996,7 @@ let gJob = null;
     for (let n = 0; n < TR.length; n++) { const f = TR.feature(n), pr = f.properties, hw0 = SRW[pr.class]; if (!hw0) continue; if (pr.brunnel === 'tunnel') continue;
       const g = f.toGeoJSON(tx, ty, VTZ).geometry; if (!g) continue; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       if (pr.brunnel === 'bridge') { brMark(lines, pr.class === 'path'); continue; }   // 27/12/2026: anche le passerelle ciclabili, ma solo se il giro ci passa proprio sopra
-      const hw = hw0 / 2, kind = pr.class === 'path' ? 2 : pr.class === 'track' && pr.surface !== 'paved' || pr.surface === 'unpaved' ? 1 : 0;
+      const hw = hw0 / 2, kind = pr.class === 'path' ? 2 : pr.class === 'track' && pr.surface !== 'paved' || pr.surface === 'unpaved' ? 1 : 0, cicL = kind === 2 && isCicla(pr);   // cicL: ciclabile asfaltata che corre di lato (01/01/2027): asfalto largo 2,5 m, non terra
       if (kind === 0) for (const Ln of lines) if (Ln.length > 6) { const ax = X(Ln[0][0]), az = Z(Ln[0][1]), bx = X(Ln[Ln.length - 1][0]), bz = Z(Ln[Ln.length - 1][1]); if (Math.hypot(ax - bx, az - bz) < 1.5) {   // 22/12: anello chiuso = rotonda
         let cx = 0, cz = 0; Ln.forEach(p => { cx += X(p[0]); cz += Z(p[1]); }); cx /= Ln.length; cz /= Ln.length; let rs = 0, mn = 1e9, mxr = 0; Ln.forEach(p => { const r = Math.hypot(X(p[0]) - cx, Z(p[1]) - cz); rs += r; mn = Math.min(mn, r); mxr = Math.max(mxr, r); });
         const Rr = rs / Ln.length; if (Rr >= 5 && Rr <= 40 && mxr - mn < Rr * 0.4 && nearRoute(cx, cz, Rr + 10)) rgAdd(cx, cz, Rr); } }
@@ -2008,7 +2008,7 @@ let gJob = null;
           if (kind === 2 && urbanAt(mx, mz)) continue;   // in paese i sentieri sono marciapiedi e piste: niente strisce di terra
           const lim = kind ? w + 10 : w + hw + 1.5, nr = nearRoad(mx, mz, lim + 1.5); if (nr && nr.r < lim) { const i = segNearIdx(mx, mz, lim + 3); if (i >= 0) { const [dx, dz] = segDir(i); if (Math.abs(ux * dx + uz * dz) > 0.75 && !oltreGiro(mx, mz, i)) continue; } }   // è la strada del percorso: c'è già
           if (nr && nr.r < lim && kind !== 2) jxCand(mx, mz, ux, uz, hw, kind);   // 22/12: sbocco sul percorso
-          const pc = [x0, z0, x1, z1, hw, kind], ck = Math.floor(mx / CH) + ',' + Math.floor(mz / CH); let l = SR.byCh.get(ck); if (!l) SR.byCh.set(ck, l = []); l.push(pc); if (touched) touched.add(ck);
+          const pc = [x0, z0, x1, z1, cicL ? 1.25 : hw, kind]; if (cicL) pc[9] = 1; const ck = Math.floor(mx / CH) + ',' + Math.floor(mz / CH); let l = SR.byCh.get(ck); if (!l) SR.byCh.set(ck, l = []); l.push(pc); if (touched) touched.add(ck);
           const ek = Math.floor(mx / 20) + ',' + Math.floor(mz / 20); let e = SR.cell.get(ek); if (!e) SR.cell.set(ek, e = []); e.push(pc); } } } }
   // un punto è sopra una strada laterale? (per non mettere marciapiedi, siepi, paletti e persone in mezzo al suo sbocco)
   function onSide(x, z, m) { const cx = Math.floor(x / 20), cz = Math.floor(z / 20);
@@ -2019,18 +2019,18 @@ let gJob = null;
       for (let i = 0; i < 2600; i++) { const v = dots[0] + Math.random() * dots[1] | 0; g.fillStyle = 'rgba(' + v + ',' + (v - a) + ',' + (v - 2 * a) + ',.45)'; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random(), 1 + Math.random()); }
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4;
       return new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 }); };
-    _srM = [mk('#4f5254', [50, 90], 0), mk('#9c8b6c', [110, 80], 8), mk('#8a7658', [90, 70], 10)]; [1.5, 1.2, 1].forEach((f, k) => { _srM[k].polygonOffsetFactor = _srM[k].polygonOffsetUnits = -f; }); return _srM; }   // dove si incrociano vince l'asfalto
+    _srM = [mk('#4f5254', [50, 90], 0), mk('#9c8b6c', [110, 80], 8), mk('#8a7658', [90, 70], 10), mk('#5b5e60', [70, 80], 0)]; [1.5, 1.2, 1, 1.1].forEach((f, k) => { _srM[k].polygonOffsetFactor = _srM[k].polygonOffsetUnits = -f; }); return _srM; }   // dove si incrociano vince l'asfalto
   function srY(x, z) { const nr = nearRoad(x, z, 12.5); if (nr && nr.r < 10.25 && !BR[nr.k]) return nr.y + 0.02 - 0.3 * Math.max(0, nr.r - nr.w) / (10.25 - nr.w); return terrainY(x, z, true) + 0.2; }
-  function srChunk(ch, add) { const l = (SR.byCh.get(ch.ci + ',' + ch.cj) || []).filter(p => !p[8] && !(PM.L.length && pmOn((p[0] + p[2]) / 2, (p[1] + p[3]) / 2))); if (!l.length) return; const P = [[], [], []], U = [[], [], []];
+  function srChunk(ch, add) { const l = (SR.byCh.get(ch.ci + ',' + ch.cj) || []).filter(p => !p[8] && !(PM.L.length && pmOn((p[0] + p[2]) / 2, (p[1] + p[3]) / 2))); if (!l.length) return; const P = [[], [], [], []], U = [[], [], [], []];   // 3 = ciclabile asfaltata
     // vicino alla strada del giro ogni pezzo si taglia a fettine e si tengono solo quelle fuori dall'asfalto: le sterrate si fermano al bordo, le strade laterali entrano di 40 cm (lì c'è il raccordo)
     const l2 = []; for (const p of l) { const [x0, z0, x1, z1, hw, kind] = p, nr = nearRoad((x0 + x1) / 2, (z0 + z1) / 2, 5.6 + hw + 4); if (!nr) { l2.push(p); continue; }
       const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L * hw, pz = (x1 - x0) / L * hw, n = Math.max(2, Math.ceil(L / 0.5)), at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], via = (x, z, m) => { const q = nearRoad(x, z, 6.6); return q && !BR[q.k] && q.r < q.w + m && !oltreGiro(x, z, q.k); };
       const fuori = k => { const a = at(k / n), b = at((k + 1) / n), c = at((k + 0.5) / n); if (!kind) return !via(c[0], c[1], -0.4); return !via(c[0], c[1], 0.05) && ![a, b].some(q => via(q[0] + px, q[1] + pz, 0.05) || via(q[0] - px, q[1] - pz, 0.05)); };
-      for (let k = 0; k < n; k++) { if (!fuori(k)) continue; let j = k; while (j + 1 < n && fuori(j + 1)) j++; const a = at(k / n), b = at((j + 1) / n); l2.push([a[0], a[1], b[0], b[1], hw, kind, kind > 0 || k > 0, kind > 0 || j + 1 < n]); k = j; } }
-    for (const [x0, z0, x1, z1, hw, kind, t0, t1] of l2) { const L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz * hw, nz = ux * hw, ex = ux * 0.35, ez = uz * 0.35;
+      for (let k = 0; k < n; k++) { if (!fuori(k)) continue; let j = k; while (j + 1 < n && fuori(j + 1)) j++; const a = at(k / n), b = at((j + 1) / n); l2.push([a[0], a[1], b[0], b[1], hw, kind, kind > 0 || k > 0, kind > 0 || j + 1 < n, 0, p[9]]); k = j; } }
+    for (const [x0, z0, x1, z1, hw, kind, t0, t1, , ci] of l2) { const L = Math.hypot(x1 - x0, z1 - z0) || 1, ux = (x1 - x0) / L, uz = (z1 - z0) / L, nx = -uz * hw, nz = ux * hw, ex = ux * 0.35, ez = uz * 0.35;
       const A = t0 ? [x0, z0] : [x0 - ex, z0 - ez], B = t1 ? [x1, z1] : [x1 + ex, z1 + ez], pts = [[A[0] - nx, A[1] - nz], [A[0] + nx, A[1] + nz], [B[0] + nx, B[1] + nz], [B[0] - nx, B[1] - nz]].map(p => [p[0], srY(p[0], p[1]), p[1]]);
       const v0 = (x0 * 0.7 + z0 * 0.3) / 4, v1 = v0 + L / 4, uw = hw / 2;
-      [[0, 0, v0], [1, uw, v0], [2, uw, v1], [0, 0, v0], [2, uw, v1], [3, 0, v1]].forEach(([k, u, v]) => { P[kind].push(...pts[k]); U[kind].push(u, v); }); }
+      [[0, 0, v0], [1, uw, v0], [2, uw, v1], [0, 0, v0], [2, uw, v1], [3, 0, v1]].forEach(([k, u, v]) => { P[ci ? 3 : kind].push(...pts[k]); U[ci ? 3 : kind].push(u, v); }); }
     { const Wl = [], Gr = [], qd = (A, a, b, c, d) => A.push(...a, ...b, ...c, ...a, ...c, ...d); let n = 0;
       for (const [x0, z0, x1, z1, hw, kind] of l) { n++; if (kind || hw < 3.6) continue; const nr = nearRoad((x0 + x1) / 2, (z0 + z1) / 2, 18); if (nr && !BR[nr.k]) continue; const L = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / L, pz = (x1 - x0) / L, at = (x, z, o, h) => { const X2 = x + px * o, Z2 = z + pz * o; return [X2, srY(X2, Z2) + h, Z2]; };
         const striscia = (o, s) => qd(Wl, at(x0, z0, o - s, 0.03), at(x0, z0, o + s, 0.03), at(x1, z1, o + s, 0.03), at(x1, z1, o - s, 0.03)); striscia(hw - 0.35, 0.08); striscia(0.35 - hw, 0.08); if (Math.floor((x0 * pz - z0 * px) / 4) % 3 === 0) striscia(0, 0.07);

@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2027-01-01-0730-v185';
+var CICLOAPP_BUILD='2027-01-01-0900-v186';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -609,7 +609,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="cicloapp-3d.js?v=2026-12-31-1250"></script>
+<script src="cicloapp-3d.js?v=2027-01-01-0900"></script>
 <script src="cicloapp-fondo.js?v=2027-01-01-0730"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
@@ -1128,12 +1128,12 @@ function gShow(hybrid){
 // L'avatar si cambia solo a bici ferma e la pagina si ricarica, quindi basta deciderlo all'avvio.
 // 24/12/2026: poteri dei 10 campioni (numeri di Max). bst = Boost %, cda = aria in meno %, curva = % in più nelle curve, vol = volata % per 15 secondi.
 // Max, Angelo e Ricky non ne hanno: fisica vera. «Poteri: no» nel Menu li spegne tutti.
-const POTERI={taddeo:{r:'Il GOAT',bst:50,cda:20,curva:15,vol:35},remo:{r:'Cronoman',bst:30,cda:10},isacco:{r:'Scattista',bst:30,vol:15},paolo:{r:'Giovane talento',bst:30},tommaso:{r:'Discesista',bst:20,curva:15},
-  giona:{r:'Scalatore',bst:40},gualtiero:{r:'Tuttofare',cda:15,vol:15},matteo:{r:'Crossista',vol:30},pippo:{r:'Locomotiva',bst:15,cda:15},gionata:{r:'Velocista',cda:10,vol:35}};
+const POTERI={taddeo:{r:'Il GOAT',bst:50,cda:20,curva:15,vol:35,ster:50},remo:{r:'Cronoman',bst:30,cda:10},isacco:{r:'Scattista',bst:30,vol:15},paolo:{r:'Giovane talento',bst:30},tommaso:{r:'Discesista',bst:20,curva:15,ster:50},
+  giona:{r:'Scalatore',bst:40},gualtiero:{r:'Tuttofare',cda:15,vol:15,ster:50},matteo:{r:'Crossista',vol:30,ster:100},pippo:{r:'Locomotiva',bst:15,cda:15},gionata:{r:'Velocista',cda:10,vol:35}};
 let POTSI=leggi('rulli.poteri')!=='0';
 const calcPot=()=>{try{const w=avWho();return POTSI&&window.CicloNuovi&&CicloNuovi.nomi[w]&&POTERI[w]?Object.assign({k:w},POTERI[w]):null;}catch(e){return null;}};
 let POT=calcPot();
-function potTxt(q){const o=[];if(q.bst)o.push('Boost '+q.bst+'%');if(q.cda)o.push('CdA −'+q.cda+'%');if(q.curva)o.push('Curve +'+q.curva+'%');if(q.vol)o.push('Volata +'+q.vol+'%');return o;}
+function potTxt(q){const o=[];if(q.bst)o.push('Boost '+q.bst+'%');if(q.cda)o.push('CdA −'+q.cda+'%');if(q.curva)o.push('Curve +'+q.curva+'%');if(q.vol)o.push('Volata +'+q.vol+'%');if(q.ster)o.push(q.ster>=100?'Sterrato come asfalto':'Sterrato −'+q.ster+'%');return o;} // ster: quanta parte della frenata dello sterrato si toglie
 // volata: parte da sola sopra il 150% della FTP tenuto per 1 secondo, dura 15 secondi, poi si ricarica in 2 minuti
 const VOL={on:0,ric:0,su:0,usata:false};
 function volTick(dt){if(!POT||!POT.vol)return;if(VOL.on>0){VOL.on=Math.max(0,VOL.on-dt);if(!VOL.on)VOL.ric=120;return;}
@@ -1165,17 +1165,18 @@ function cambiaPoteri(){POT=calcPot();CDA=calcCda();AS.b=leggi('rulli.boost')===
 function assistW(){if(!AS.eb||AS.wh<=0||watt<20)return 0;const L=EBL[AS.lv];return Math.min(L.max,watt*L.k);}
 function potenza(){return watt+AS.ast+volW();} // quella che muove la bici (il Boost ora agisce sulla pendenza)
 function bstGr(g){return g>0&&AS.b?g*(1-AS.bp/100):g;} // pendenza con il Boost (solo in salita)
-function aiuto(){return AS.b||(AS.eb&&AS.wh>0)||!!(POT&&(POT.cda||POT.curva||VOL.on>0));}
+function aiuto(){return AS.b||(AS.eb&&AS.wh>0)||!!(POT&&(POT.cda||POT.curva||VOL.on>0))||potSter();}
 // etichette degli aiuti accesi adesso (per i segmenti: il confronto col PR si mostra sempre, con l'etichetta)
-function aiutoEt(){const o=[];if(AS.b)o.push('⚡ Boost '+AS.bp+'%');if(AS.eb&&AS.wh>0)o.push('🔋 E-bike '+EBL[AS.lv].n);if(POT){if(POT.cda)o.push('💨 CdA −'+POT.cda+'%');if(POT.curva)o.push('↘ Curve +'+POT.curva+'%');if(VOL.on>0)o.push('🏁 Volata +'+POT.vol+'%');}return o;}
+function aiutoEt(){const o=[];if(AS.b)o.push('⚡ Boost '+AS.bp+'%');if(AS.eb&&AS.wh>0)o.push('🔋 E-bike '+EBL[AS.lv].n);if(POT){if(POT.cda)o.push('💨 CdA −'+POT.cda+'%');if(POT.curva)o.push('↘ Curve +'+POT.curva+'%');if(VOL.on>0)o.push('🏁 Volata +'+POT.vol+'%');if(potSter())o.push(POT.ster>=100?'🪨 Sterrato come asfalto':'🪨 Sterrato −'+POT.ster+'%');}return o;}
 function segAiu(set){return set&&set.size?`<small class="aiu">${[...set].join(' · ')}</small>`:'';}
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
 function trainerGrade(){const gr=bstGr(gradeAt(dist));if(gr<=0||!(AS.eb&&AS.wh>0))return gr;const P=Math.max(1,AS.ast+watt);return gr*watt/P;}
 let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a '+VPROVA+' km/h':'velocità libera';};
 // 01/01/2027 (Max): sullo sterrato si va più piano, come nella realtà. Quanto frena e dove lo dice cicloapp-fondo.js; se manca, tutto asfalto. Si sente anche sul rullo (fondoGr)
-function crrFondo(d){return window.CicloFondo?CicloFondo.extra(d):0;}
+function crrFondo(d){return window.CicloFondo?CicloFondo.extra(d)*(1-(POT&&POT.ster||0)/100):0;}
+function potSter(){return !!(POT&&POT.ster&&window.CicloFondo&&CicloFondo.sterrato(dist));} // il potere conta solo mentre si è sullo sterrato
 function step(dt){const gr=bstGr(gradeAt(dist))/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
-  volTick(dt);AS.ast=assistW();if(AS.b)AS.usedB=true;if(POT&&(POT.cda||POT.curva||VOL.on>0))AS.usedP=true;if(AS.ast>0)AS.usedE=true;
+  volTick(dt);AS.ast=assistW();if(AS.b)AS.usedB=true;if(POT&&(POT.cda||POT.curva||VOL.on>0)||potSter())AS.usedP=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
   // 19/12/2026: col Boost (= livello realtà di Rouvy) fisica come Rouvy: senza i 2 kg di vestiti/borracce e gomme 0,004
   // (tarata sul Passo Sella del papà: Rouvy 50% del 13/12 contro CICLOAPP Boost 50% del 19/12, scarto ~+0,5%). Senza Boost resta la taratura sul giro vero.
@@ -1497,8 +1498,13 @@ function asTxt(html){const a=[];
 // ---------- Riepilogo di fine pedalata ----------
 // vera pedalata (almeno 30 secondi col rullo) che si può ancora salvare su Strava
 const daSalvare=()=>!$('fin').hidden&&!saved&&recLive>=30&&rec.length>=10&&!!(window.CicloStrava&&CicloStrava.stato());
+// 01/01/2027 (punto 37): prima di ricominciare. Qui non si butta niente: l'uscita resta sul computer e si riprende alla prossima apertura
+function chiediRipeti(vai){if(!daSalvare()){vai();return;}
+  let b=$('finNo');if(b)b.remove();b=document.createElement('div');b.id='finNo';b.setAttribute('role','alert');b.style.cssText='margin-top:14px;padding:12px;border:1px solid #ffc400;border-radius:10px';
+  b.innerHTML='<div style="font-weight:700;color:#ffc400;margin-bottom:10px">Non l’hai salvata su Strava. Vuoi ricominciare lo stesso?</div><button id="finResta">No, prima la salvo</button> <button id="finEsci">Ricomincia</button>';$('fin').append(b);
+  $('finResta').addEventListener('click',()=>{b.remove();const q=$('toStrava');if(q)q.focus();});$('finEsci').addEventListener('click',()=>{b.remove();alSicuro().then(vai,vai);});b.scrollIntoView({block:'nearest'});$('finResta').focus();}
 function vaiElenco(){if(!daSalvare()){location.href=ELENCO;return;}
-  let b=$('finNo');if(!b){b=document.createElement('div');b.id='finNo';b.setAttribute('role','alert');b.style.cssText='margin-top:14px;padding:12px;border:1px solid #ffc400;border-radius:10px';
+  let b=$('finNo');if(b&&!b.dataset.esci){b.remove();b=null;}if(!b){b=document.createElement('div');b.id='finNo';b.dataset.esci='1';b.setAttribute('role','alert');b.style.cssText='margin-top:14px;padding:12px;border:1px solid #ffc400;border-radius:10px';
     b.innerHTML='<div style="font-weight:700;color:#ffc400;margin-bottom:10px">Non l’hai salvata su Strava. Se esci non si può più salvare: esci lo stesso?</div><button id="finResta">Resta qui</button> <button id="finEsci">Esci lo stesso</button>';$('fin').append(b);
     $('finResta').addEventListener('click',()=>b.remove());$('finEsci').addEventListener('click',()=>{buttaUscita().then(()=>{location.href=ELENCO;});});}
   b.scrollIntoView({block:'nearest'});$('finResta').focus();}
@@ -1507,7 +1513,7 @@ function showFinish(ended){const vero=recW>=30;const sp=time>0?rideDist/time*3.6
   $('fin').innerHTML=`<h2>${ended?'<b>Uscita</b> terminata':'<b>Arrivo</b> completato'}</h2><div class="fg"><div><span>Tempo</span><b>${fmtT(time)}</b></div><div><span>Potenza media</span><b>${Math.round(aw)} W</b></div><div><span>W/kg medio</span><b>${it(aw/M,2)}</b></div><div><span>Velocità media</span><b>${it(sp)} km/h</b></div>${hrT?`<div><span>FC media</span><b>${Math.round(hrSum/hrT)} bpm</b></div>`:''}</div>${asTxt()?`<div style="margin:-6px 0 14px;font-size:14px;color:#cfd6d4">${asTxt(true)}</div>`:''}${segRes.length?`<div style="text-align:left;margin:-4px 0 14px;font-size:14px"><b style="font-size:16px;color:#ffc400">⭐ Segmenti</b>${segRes.map(r=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.12);padding:5px 0"><span>${esc(r.nome)}</span><span><b style="font-size:15px">${fmtS(r.t)}</b> · ${Math.round(r.w)} W${r.delta!=null?` · <span style="color:${r.delta<0?'#5fe08a':'#ff6b5a'}">${r.delta<0?'🏆 ':''}${fmtDelta(r.delta)}</span>`:''}${r.aiu&&r.aiu.size?` <small style="color:#ffc400">${[...r.aiu].join(' · ')}</small>`:''}</span></div>`).join('')}</div>`:''}
   <div class="finB"><div class="r1">${ended&&dist<LEN?'<button class="go" id="resume">Riprendi</button>':''}<button ${ended?'':'class="go" '}id="again">Ripeti il percorso</button><button id="finHome">Elenco percorsi</button></div>${conn&&vero?'<button id="toStrava" style="background:#fc4c02;border-color:#fc4c02"><span class="lg st"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 17.9 13.3 13.7h-3.1l5.2 10.3 5.2-10.3h-3.1zM10.2 0 3.3 13.7h4.1l2.8-5.5 2.8 5.5h4.1z"/></svg></span>Salva su Strava</button>':''}</div>
   <div id="finMsg" style="margin-top:10px;font-size:13px;color:var(--mut)">${conn||!vero?'':'Per salvare su Strava collegati dalla schermata di partenza.'}</div>`;
-  $('fin').hidden=false;$('again').addEventListener('click',()=>{$('reset').click();$('play').click();});
+  $('fin').hidden=false;$('again').addEventListener('click',()=>chiediRipeti(()=>{$('reset').click();$('play').click();}));
   $('finHome').addEventListener('click',vaiElenco);
   if($('resume'))$('resume').addEventListener('click',()=>{$('fin').hidden=true;$('play').click();});
   if(conn&&vero)$('toStrava').addEventListener('click',saveStrava);
@@ -1575,7 +1581,9 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
     saved=true;alSicuro();m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
     try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
-  }catch(e){if(inviata&&!saved){inviata=false;coachSubito();}m.textContent='Non salvata: '+e.message;b.disabled=false;}}
+  }catch(e){if(inviata&&!saved){inviata=false;coachSubito();}if(!CicloStrava.stato()||/ricollegati/.test(e.message)){stravaPersa(m);b.disabled=false;return;}m.textContent='Non salvata: '+e.message;b.disabled=false;}}
+function stravaPersa(m){const ok=!!window.CicloSalva&&recW>=30;if(ok)alSicuro();log('Uscita non salvata: accesso a Strava perso');
+  m.innerHTML='<div role="alert" style="text-align:left;padding:12px;border:1px solid #ffc400;border-radius:10px;color:#fff;font-size:15px;line-height:1.45"><strong style="color:#ffc400">Non salvata: devi rientrare con Strava.</strong>'+(ok?'<br>Tranquillo, la pedalata <strong>non è persa</strong>: resta su questo computer per 7 giorni.<br>1. Premi <strong>Elenco percorsi</strong>.<br>2. Premi <strong>Accedi con Strava</strong>.<br>3. Compare «La tua ultima pedalata non è salvata»: premi <strong>Riprendila</strong>.<br>4. Premi <strong>Termina</strong> e poi <strong>Salva su Strava</strong>.':'<br>Premi <strong>Elenco percorsi</strong> e poi <strong>Accedi con Strava</strong>.')+'</div>';}
 function coachSubito(){try{window.CicloDiretta&&CicloDiretta.subito&&CicloDiretta.subito();}catch(e){}}
 // Stessa uscita (stesso FIT) anche su Intervals.icu, tramite il ponte; solo per gli account ammessi (oggi Max)
 let savedI=null;
@@ -2246,7 +2254,7 @@ async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)re
     if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);if(e.notTrainer){try{RL.dev&&RL.dev.gatt.disconnect();}catch(x){}RL.man=true;RL.dev=null;alert('Questo non è un rullo.\n\n'+e.message+'.\n\nPremi di nuovo «Rullo» e scegli il nome del tuo rullo dall’elenco (per esempio «Zwift Hub», «KICKR», «D100»).');}else alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
     if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
 async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
-  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man)SM.forget('rl');RL.dev=null;rlUi();setW(200);return;}
+  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man)SM.forget('rl');const m=RL.man;RL.dev=null;rlUi();m?toltoAMano('Hai scollegato il rullo'):setW(200);return;}
   rlUi();log('🚴 Rullo: collegamento perso, riprovo…');
   while(RL.dev&&!RL.man&&RL.rc<5){RL.rc++;await new Promise(r=>setTimeout(r,1500*RL.rc));
     try{await rlAttach(RL.dev);RL.rc=0;log('🚴 Rullo ricollegato');return;}catch(e){log('🚴 Rullo: tentativo '+RL.rc+' non riuscito ('+e.message+')');}}
@@ -2256,6 +2264,9 @@ async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.b
 function senzaWatt(chi){if(realLive()){wkMsg('<b>'+chi+'.</b> Lo sto cercando.<br>Tu continua a pedalare.',8000);return;}
   if(!(time>0&&recW>0)){setW(200);return;}watt=0;if(running){$('play').click();log('⏸ Pausa: '+chi.toLowerCase()+' e non ci sono altri watt veri');}AU.armed=true;AU.on=0;
   wkMsg('<b>'+chi+'.</b> Pedalata in pausa, non perdi niente.<br>Lo sto cercando: '+(AUTO?'quando torna, pedala e si riparte.':'quando torna, premi <b>Pedala</b>.'),20000);rlUi();}
+// 01/01/2027 (punto 23, Max): lo stesso se il rullo o i pedali li stacca la persona. Prima si ripartiva da soli con 200 W finti
+function toltoAMano(chi){if(realLive())return;if(!(time>0&&recW>0)){setW(200);return;}watt=0;if(running){$('play').click();log('⏸ Pausa: '+chi.toLowerCase()+' e non ci sono altri watt veri');}AU.armed=true;AU.on=0;
+  if($('fin').hidden)wkMsg('<b>'+chi+'.</b> Pedalata in pausa, non perdi niente.<br>Per continuare ricollegalo. Hai finito? Premi <b>Termina</b>.',12000);rlUi();}
 // --- misuratore di potenza e sensore di cadenza separati (17/12/2026, come Zwift: watt e cadenza da sorgenti scelte a parte) ---
 // Il rullo resta quello che fa la resistenza; i watt possono venire dai pedali/pedivella, la cadenza da pedali o da un sensore.
 var PM={dev:null,name:'',w:0,cad:0,last:0,crank:null,hasCad:false,man:false,rc:0,seen:false},CS={dev:null,name:'',cad:0,last:0,crank:null,hasCad:true,man:false,rc:0,seen:false};
@@ -2323,7 +2334,7 @@ async function connectSens(kind,pre){const S=SK(kind),nm=SNM(kind),auto=!!(pre&&
     if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
     if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();}}
 async function sensLost(kind){const S=SK(kind),nm=SNM(kind);if(isPm(kind))S.last=0;S.w=0;S.cad=0;batOff(kind);
-  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man)SM.forget(kind);S.dev=null;rlUi();if(!realLive())setW(200);return;}
+  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man)SM.forget(kind);const m=S.man;S.dev=null;rlUi();if(!realLive())m&&isPm(kind)?toltoAMano('Hai scollegato i pedali'):setW(200);return;}
   log('🔌 '+nm+': collegamento perso, riprovo…'+(isPm(kind)&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
   while(S.dev&&!S.man&&S.rc<5){S.rc++;await new Promise(r=>setTimeout(r,1500*S.rc));
     try{await sensAttach(kind);S.rc=0;log('🔌 '+nm+' ricollegato');return;}catch(e){log('🔌 '+nm+': tentativo '+S.rc+' non riuscito ('+e.message+')');}}
@@ -2646,7 +2657,10 @@ document.addEventListener('visibilitychange',()=>{ULT.f=performance.now();});
 $('w3d').addEventListener('webglcontextlost',()=>{REG('grafica','scheda grafica persa nel 3D'+salute());if(d3Scelta()==='auto')salva('rulli.d3auto',d3Livello()==='pieno'?'leggero':'minimo');if(G3D)salva('rulli.buchi','sat');if(!graficaPersa())via3D('scheda grafica persa');M3D='ko';});
 let avRif=0;function rifaiAvatar(perche){REG('avatar',perche+' · km '+(dist/1000).toFixed(2));avIntro=0;
   if(++avRif>3){avTick=()=>{};$('av').style.visibility='hidden';log('Avatar tolto: '+perche);return;}
-  try{mettiAvatar();log('Avatar rifatto: '+perche);}catch(e){avTick=()=>{};$('av').style.visibility='hidden';REG('avatar','non si rifà: '+e.message);}}
+  try{mettiAvatar();log('Avatar rifatto: '+perche);}catch(e){avTick=()=>{};$('av').style.visibility='hidden';REG('avatar','non si rifà: '+e.message);avRiprova(1);}}
+// 01/01/2027 (punto 66): se il browser non dà subito una grafica nuova si riprova ogni 20 secondi, 15 volte. Prima l'avatar restava nascosto fino alla ricarica
+let avRipT=0;function avRiprova(n){clearTimeout(avRipT);document.querySelectorAll('canvas.avcv').forEach(c=>{if(c.id!=='av')c.remove();});if(n>15)return;
+  avRipT=setTimeout(()=>{if(document.hidden||PREP.on){avRiprova(n);return;}try{mettiAvatar();log('Avatar tornato');REG('avatar','tornato al tentativo '+n);}catch(e){avRiprova(n+1);}},20000);}
 function salute(){const m=performance.memory;let o=' · '+Math.round(FPS.ema)+' fps · vista '+VISTA+(m?' · memoria '+Math.round(m.usedJSHeapSize/1048576)+' MB':'');try{if(window.Ciclo3D&&Ciclo3D.salute)o+=' · 3D '+JSON.stringify(Ciclo3D.salute());}catch(e){}return o;}
 setInterval(()=>{if(running&&time>5)REG('stato','km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());},120000);
 window.cicloGuai=()=>JSON.parse(JSON.stringify(GUAI));
@@ -2764,7 +2778,7 @@ async function saveIcu(FIT,DESC,EXT){let el=$('finIcu');if(!el){el=document.crea
 $('ws').addEventListener('input',e=>wsIn(+e.target.value));
 $('wm').addEventListener('click',()=>adj(-1));$('wp').addEventListener('click',()=>adj(1));
 $('play').addEventListener('click',()=>{if(photoBusy&&!running&&!LONG&&VISTA==='foto'){startWhenReady=!startWhenReady;$('play').textContent=startWhenReady?'Attendo foto…':'Pedala';$('msg').hidden=false;$('msg').innerHTML=startWhenReady?'Sto cercando le foto del percorso:<br><b>parto appena sono pronte</b>.':'Cerco le foto lungo il percorso…';return;}
-  $('msg').hidden=true;if(dist>=LEN){dist=0;hs=null;$('fin').hidden=true;azzera();}running=!running;$('play').textContent=running?'Pausa':'Pedala';wakeSync();});
+  $('msg').hidden=true;if(dist>=LEN&&!running&&daSalvare()){chiediRipeti(()=>{$('reset').click();$('play').click();});return;}if(dist>=LEN){dist=0;hs=null;$('fin').hidden=true;azzera();}running=!running;$('play').textContent=running?'Pausa':'Pedala';wakeSync();});
 // uscita nuova: tempi, medie, battito, batteria, aiuti e segmenti ripartono da zero
 function azzera(){segReset(true);time=0;wsum=0;npReset();v=0;rideDist=0;hrSum=0;hrT=0;recT0=null;rec=[];AS.wh=AS.cap;AS.used=0;AS.km=0;AS.warn=0;AS.usedB=false;AS.usedE=false;AS.usedP=false;VOL.on=VOL.ric=VOL.su=0;VOL.usata=false;}
 function seekTo(d,keep){dist=Math.max(0,Math.min(LEN-0.5,d));segReset(!keep);hs=null;if(typeof lzT!=='undefined')lzT=0;holdSince=0;$('fin').hidden=true;if(!keep){azzera();
@@ -3038,7 +3052,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2027-01-01-0730"></script>
-<script src="cicloapp-diretta.js?v=2027-01-01-0730"></script>
+<script src="cicloapp-aiuto.js?v=2027-01-01-0900"></script>
+<script src="cicloapp-diretta.js?v=2027-01-01-0900"></script>
 </body>
 </html>

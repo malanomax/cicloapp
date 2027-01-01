@@ -279,7 +279,7 @@ const TEMI={
  cic:{t:'Il ciclista',p:[
   ['Premi <b>Cambia ciclista</b>.','#avCambia'],
   ['Clicca quello che ti piace.']],
-  n:'Alcuni hanno poteri e vanno più forte. Per andare come nella realtà, spegni i poteri.'},
+  n:'Alcuni hanno poteri e vanno più forte. Sullo sterrato <b>Matteo</b> non rallenta; <b>Taddeo</b>, <b>Tommaso</b> e <b>Gualtiero</b> rallentano la metà. Per andare come nella realtà, spegni i poteri.'},
  voc:{t:'Le voci',p:[
   ['Vuoi i commenti? Scegli <b>Voce</b>.'],
   ['Vuoi silenzio? Scegli <b>Muto</b>.']]},
@@ -380,7 +380,7 @@ const I=q('#intro');if(I){const G=B.cloneNode(true);G.id='aiuG';G.className='gho
 // solo la prima volta su questo PC
 if(!PED)setTimeout(()=>{let v=1;try{v=localStorage.getItem('cicloapp.aiuto')||(JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]').length?'1':'');}catch(e){}if(v||!P.hidden)return;const u=document.createElement('div');u.id='aiu1';u.innerHTML='<span>Prima volta?</span> <button type="button">Verifica il mio '+MIO+'</button><button type="button" aria-label="Chiudi" style="color:#aab3b1">✕</button>';const[a,c]=u.querySelectorAll('button');a.onclick=()=>apri('verifica');c.onclick=()=>{u.remove();try{localStorage.setItem('cicloapp.aiuto','1');}catch(e){}};document.body.appendChild(u);},1500);
 // chi non ha l'invito: glielo dico prima del login, e se ci prova lo stesso non resta bloccato
-if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? Premi qui sopra: la richiesta parte da sola. <button type="button">Come funziona</button><button type="button" class="vt">Verifica il mio '+MIO+'</button>';d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};d.querySelector('.vt').onclick=e=>{e.stopPropagation();apri('verifica');};box.after(d);};
+if(I){const box=q('#iBox'),riga=()=>{const c=q('#iSt'),r=q('#aiuPV');if(!c||q('#ccNota.inv')){if(r)r.remove();return;}if(r)return;const d=document.createElement('div');d.id='aiuPV';d.innerHTML='Prima volta? Premi qui sopra: la richiesta parte da sola. <button type="button">Come funziona</button><button type="button" class="vt">Verifica il mio '+MIO+'</button>';d.insertAdjacentHTML('beforeend',' <a href="privacy.html" target="_blank" rel="noopener" style="color:#cfd6d4;font-weight:600;padding:4px">Privacy</a>');d.querySelector('button').onclick=e=>{e.stopPropagation();apri('invito');};d.querySelector('.vt').onclick=e=>{e.stopPropagation();apri('verifica');};box.after(d);};
  // 26/12/2026: chi aspetta l'ok di Max. L'app chiede da sola al ponte se è stato attivato: finché no, il bottone dice «Richiesta in corso»
  const RK='cicloapp.richiesta',RM='cicloapp.richiestaM',lg=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},sc=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(e){}};
  let ricE='',ricT=0,ricN=0;const ente=()=>!!lg(RK)&&!lg('cicloapp.ammesso')&&!!lg('cicloapp.richiestaK');
