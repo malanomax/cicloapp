@@ -104,6 +104,7 @@ const TEMI={
  rullo:{t:'Rullo collegato ✔',p:[
   ['Pedala. <b>Parte da solo:</b> 3, 2, 1, VIA!'],
   ['Ti fermi? Va in pausa. Pedali? Riparte.'],
+  ['Sullo <b>sterrato</b> vai più <b>piano</b> e il rullo è un po’ più <b>duro</b>, come nella realtà. Troppo duro? Metti un rapporto più facile.'],
   ['Per finire premi <b>Termina</b>.','#endBtn']],
   n:'Troppo dura? Accendi <b>Boost</b>: le salite diventano più facili.',v:['comandi','segn']},
  rulloMano:{t:'Rullo collegato ✔',p:[

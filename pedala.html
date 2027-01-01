@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2026-12-31-1250-v182';
+var CICLOAPP_BUILD='2027-01-01-0730-v185';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -610,6 +610,7 @@ button.go:hover,.strava-btn:hover{animation:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cicloapp-3d.js?v=2026-12-31-1250"></script>
+<script src="cicloapp-fondo.js?v=2027-01-01-0730"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="cicloapp-avatar.js?v=2026-12-18-0815"></script>
 <script src="cicloapp-avatar-nuovi.js?v=2026-12-28-1000"></script>
@@ -1171,12 +1172,14 @@ function segAiu(set){return set&&set.size?`<small class="aiu">${[...set].join(' 
 // pendenza da mandare al rullo vero: in salita la fatica si riduce in proporzione all'aiuto (watt veri / potenza totale)
 function trainerGrade(){const gr=bstGr(gradeAt(dist));if(gr<=0||!(AS.eb&&AS.wh>0))return gr;const P=Math.max(1,AS.ast+watt);return gr*watt/P;}
 let VPROVA=0;window.cicloVelProva=k=>{VPROVA=+k||0;return VPROVA?'bici tenuta a '+VPROVA+' km/h':'velocità libera';};
+// 01/01/2027 (Max): sullo sterrato si va più piano, come nella realtà. Quanto frena e dove lo dice cicloapp-fondo.js; se manca, tutto asfalto. Si sente anche sul rullo (fondoGr)
+function crrFondo(d){return window.CicloFondo?CicloFondo.extra(d):0;}
 function step(dt){const gr=bstGr(gradeAt(dist))/100,th=Math.atan(gr);const vv=Math.max(v,0.8);
   volTick(dt);AS.ast=assistW();if(AS.b)AS.usedB=true;if(POT&&(POT.cda||POT.curva||VOL.on>0))AS.usedP=true;if(AS.ast>0)AS.usedE=true;
   if(AS.ast>0){AS.wh=Math.max(0,AS.wh-AS.ast/0.8*dt/3600);AS.used+=AS.ast/0.8*dt/3600;AS.km+=v*dt/1000;batWarn();}
   // 19/12/2026: col Boost (= livello realtà di Rouvy) fisica come Rouvy: senza i 2 kg di vestiti/borracce e gomme 0,004
   // (tarata sul Passo Sella del papà: Rouvy 50% del 13/12 contro CICLOAPP Boost 50% del 19/12, scarto ~+0,5%). Senza Boost resta la taratura sul giro vero.
-  const RV=AS.b&&!AS.eb,MT=M+(RV?0:KIT)+(AS.eb?15:MB),CR=RV?0.004:CRR; // atleta + vestiti/borracce + bici (e-bike: 15 kg)
+  const RV=AS.b&&!AS.eb,MT=M+(RV?0:KIT)+(AS.eb?15:MB),CR=(RV?0.004:CRR)+crrFondo(dist); // atleta + vestiti/borracce + bici (e-bike: 15 kg)
   const F=potenza()*ETA/vv-(MT*G*CR*Math.cos(th)+MT*G*Math.sin(th)+0.5*RHO*CDA*v*v);
   v=Math.max(0,v+F/(MT+2)*dt);
   // 30/12/2026 (Fontana, 19,2% a 110 W: fermo coi watt): sotto 0,8 m/s la formula sopra frena fino a zero. Se si pedala, la bici sale piano alla velocità giusta per quei watt; sopra 0,8 m/s non cambia niente
@@ -1564,7 +1567,7 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
   try{const fd=new FormData();fd.append('file',new Blob([FIT],{type:'application/octet-stream'}),'cicloapp.fit');
     fd.append('data_type','fit');fd.append('name',titoloAtt());fd.append('description',DESC); // niente trainer=1 (e poi trainer:false): con «Ciclismo al coperto» Strava nasconde mappa, dislivello e analisi
     fd.append('external_id',EXT);
-    let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});
+    let u=await CicloStrava.api('/uploads',{method:'POST',body:fd});if(u.id_str&&!u.error){inviata=true;coachSubito();}
     for(let k=0;k<20&&!u.activity_id&&!u.error;k++){await new Promise(r=>setTimeout(r,2000));u=await CicloStrava.api('/uploads/'+u.id_str);}
     if(u.error)throw new Error(u.error);
     if(!u.activity_id){m.textContent='Caricato: Strava lo sta ancora elaborando, lo trovi tra poco.';saved=true;alSicuro();return;}
@@ -1572,7 +1575,8 @@ async function saveStrava(){const b=$('toStrava'),m=$('finMsg');if(saved){m.text
     saved=true;alSicuro();m.innerHTML='Salvata su Strava ✔ <a style="color:#fc4c02" target="_blank" rel="noopener" href="https://www.strava.com/activities/'+u.activity_id+'">apri l’attività</a>';
     try{const U=JSON.parse(localStorage.getItem('cicloapp.uscite')||'[]');if(U.length){U[U.length-1].strava=u.activity_id;(localStorage.setItem('cicloapp.uscite',JSON.stringify(U)),window.CicloArch&&CicloArch.uscite(U));}}catch(e){}
     log('Uscita salvata su Strava: attività '+u.activity_id);
-  }catch(e){m.textContent='Non salvata: '+e.message;b.disabled=false;}}
+  }catch(e){if(inviata&&!saved){inviata=false;coachSubito();}m.textContent='Non salvata: '+e.message;b.disabled=false;}}
+function coachSubito(){try{window.CicloDiretta&&CicloDiretta.subito&&CicloDiretta.subito();}catch(e){}}
 // Stessa uscita (stesso FIT) anche su Intervals.icu, tramite il ponte; solo per gli account ammessi (oggi Max)
 let savedI=null;
 async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT)return;if(window.CicloICU&&CicloICU.conn())return saveIcu(FIT,DESC,EXT);if(!window.CicloStrava||!CicloStrava.intervals)return;
@@ -1581,7 +1585,7 @@ async function saveIntervals(FIT,DESC,EXT){if(savedI===EXT)return;if(window.Cicl
   try{const j=await CicloStrava.intervals(FIT,{name:titoloAtt(),description:DESC,external_id:EXT});
     if(j.skip){el.remove();return;}
     if(!j.ok)throw new Error(j.error||'risposta non valida');
-    savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
+    savedI=EXT;coachSubito();el.innerHTML='Salvata su Intervals ✔'+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
     log('Uscita salvata su Intervals: '+(j.id||''));
   }catch(e){el.textContent='Intervals: non salvata ('+e.message+')';log('Intervals non salvata: '+e.message);}}
 window.cicloIntervals=()=>CicloStrava.intervals(null,{}); // in console: {ok:true,pronto:true} se il ponte ha la chiave
@@ -2024,7 +2028,10 @@ function rlLive(){return RL.live&&performance.now()-RL.last<4000;}
 function rlProf(){if(RL.prof!=='auto')return RLP[RL.prof];const n=(RL.name||'').toUpperCase();
   if(/KICKR|WAHOO/.test(n))return RLP.kickr;if(/D100|D500|DOMYOS|VAN ?RYSEL|DECATHLON|T100/.test(n))return RLP.d100;if(/ZUMO/.test(n))return RLP.zumo;return RLP.altro;}
 // pendenza da mandare: quella del percorso (con boost/e-bike) × difficoltà; in discesa come Zwift (stessa %), limiti del rullo
-function rlGradeBase(){return trainerGrade()*RL.diff/100;}
+// 01/01/2027 (Max): lo sterrato si sente nelle gambe: +0,8% di pendenza, la stessa forza che frena la bici. Non si riduce con la difficoltà (quella vale per le salite); con l'E-bike una parte la fa il motore.
+// Sta qui dentro così marce virtuali e aria misurata del rullo ne tengono conto da sole. In ERG non cambia niente.
+function fondoGr(){const f=crrFondo(dist)*100;return f&&AS.eb&&AS.wh>0?f*watt/Math.max(1,AS.ast+watt):f;}
+function rlGradeBase(){return trainerGrade()*RL.diff/100+fondoGr();}
 function rlGradeOut(){if(!running)return 0;const g=mrcGr(rlGradeBase())+ariaGr(),P=rlProf();MRC.lim=g>P.max+0.2?1:g<P.min-0.2?-1:0;return Math.max(P.min,Math.min(P.max,Math.round(g*10)/10));}
 // ---------- Marce virtuali (25/12/2026): la catena resta ferma, la marcia cambia la forza che il rullo chiede ----------
 // k = quanto la marcia è più lunga della 12 (8% a marcia). A parità di cadenza la bici virtuale andrebbe k volte più veloce della ruota vera:
@@ -2500,8 +2507,9 @@ function raceFit(){const r=$('race'),pw=$('pw');if(!r||!pw)return;r.classList.re
   for(const c of CRU.on?['f1','f2','f3','f4','f5','f6']:['f1','f2','f3','f4']){if(r.getBoundingClientRect().bottom<=pt)return;r.classList.add(c);}}
 setInterval(raceFit,500);addEventListener('resize',raceFit);
 // ---------- Registrazione dell'uscita ----------
+let inviata=false; // 01/01/2027 (punto 61): Strava ha preso il file; «saved» arriva solo a elaborazione finita, anche 40 secondi dopo, e chi chiudeva prima risultava «NON salvata» nel Coach
 let rec=[],recT0=null,recNext=0,saved=false,recLive=0,recW=0; /* recW: secondi con watt veri, da rullo o pedali (25/12/2026: le simulazioni non vanno su Strava) */ // recLive: secondi con watt dal rullo smart
-function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;recLive=0;recW=0;}
+function recTick(){if(!recT0){recT0=new Date();rec=[];recNext=0;saved=false;inviata=false;recLive=0;recW=0;}
   while(time>=recNext){const p=at(dist);if(fresh(RL)&&RL.live)recLive++;if(realLive())recW++;rec.push({t:recNext,d:rideDist,lat:p.lat,lon:p.lon,ele:sm[Math.round(dist)]??p.ele,w:Math.round(watt),c:noCad()?null:cadNow(),v,h:hrNow,ct:coreT!=null&&performance.now()-coreLast<15000?coreT:null});if(hrNow){hrSum+=hrNow;hrT++;}recNext+=1;}}
 
 // ---------- Segmenti preferiti (⭐) e salite ----------
@@ -2542,9 +2550,10 @@ function vFis(P,gr,MT,CR){const th=Math.atan(gr),a=MT*G*(Math.sin(th)+CR*Math.co
   for(let i=0;i<28;i++){const v=(lo+hi)/2;if(v*(a+k*v*v)>P*ETA)hi=v;else lo=v;}return lo;}
 function tempoResto(d0,d1,Pw){if(!(d1>d0))return 0;const RV=AS.b&&!AS.eb,MT=M+(RV?0:KIT)+(AS.eb?15:MB),CR=RV?0.004:CRR;
   const L=EBL[AS.lv],P=Math.max(30,Pw+(AS.eb&&AS.wh>0&&Pw>=20?Math.min(L.max,Pw*L.k):0));let t=0;
-  for(let d=d0;d<d1;d+=20){const st=Math.min(20,d1-d),m=d+st/2;let v=vFis(P,bstGr(gradeAt(m))/100,MT,CR);if(FRENO){const l=vLimite(m);if(l>0&&l<v)v=l;}t+=st/Math.max(v,0.5);}
+  for(let d=d0;d<d1;d+=20){const st=Math.min(20,d1-d),m=d+st/2;let v=vFis(P,bstGr(gradeAt(m))/100,MT,CR+crrFondo(m));if(FRENO){const l=vLimite(m);if(l>0&&l<v)v=l;}t+=st/Math.max(v,0.5);}
   return t;}
 const ETAC={};
+setTimeout(()=>{if(window.CicloFondo)prot('fondo strada',()=>CicloFondo.avvia({at,len:LEN,dove:()=>dist,log,fatto:()=>{for(const k in ETAC)delete ETAC[k];if(PREP.on)prTempo(0);}}));},1500);
 function etaF(key,el,dEnd,Pw){if(el<10)return null;const now=performance.now(),c=ETAC[key];if(c&&now-c.t<1000&&c.d===Math.round(dEnd))return el+Math.max(0,c.r-(time-c.tt));
   const r=tempoResto(dist,dEnd,Pw);ETAC[key]={t:now,tt:time,r,d:Math.round(dEnd)};return el+r;}
 const vamH=(m,t)=>`<span class="vam"><i>VAM</i>${t>=20&&m>0?Math.round(m/t*3600)+'<small>m/h</small>':'—'}</span>`;
@@ -2747,7 +2756,7 @@ if(WK){log('🏋 Allenamento di oggi da Intervals: «'+WK.nome+'» ('+fmtS(WK.du
 async function saveIcu(FIT,DESC,EXT){let el=$('finIcu');if(!el){el=document.createElement('div');el.id='finIcu';el.style.cssText='margin-top:6px;font-size:13px;color:var(--mut)';$('finMsg').after(el);}
   el.textContent='Carico su Intervals…';
   try{const j=await CicloICU.carica(FIT,{name:titoloAtt(),description:DESC,external_id:EXT,paired_event_id:WK&&WK.t>120?WK.id:'',file:'RULLIN.fit'});
-    savedI=EXT;el.innerHTML='Salvata su Intervals ✔'+(WK&&WK.t>120?' (abbinata a «'+esc(WK.nome)+'»)':'')+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
+    savedI=EXT;coachSubito();el.innerHTML='Salvata su Intervals ✔'+(WK&&WK.t>120?' (abbinata a «'+esc(WK.nome)+'»)':'')+(j.id?' <a style="color:#f43316" target="_blank" rel="noopener" href="https://intervals.icu/activities/'+j.id+'">apri l’attività</a>':'');
     log('Uscita salvata su Intervals: '+(j.id||''));}
   catch(e){el.textContent='Intervals: non salvata ('+e.message+')';log('Intervals non salvata: '+e.message);}}
 
@@ -3020,7 +3029,7 @@ const GRANDE=PERC&&PERC.fonte==='sal'?(()=>{let g=0,top=-1e9;const n=sm.length-1
 // 26/12/2026: stato della pedalata per la diretta col coach e le statistiche d'uso (cicloapp-diretta.js), sola lettura
 const nomeS=d=>d?d.name||'senza nome':'';
 window.cicloLive=()=>({nome:NOME,LEN,at,dist,time,rideDist,v:v*3.6,w:watt,wmed:time>0?wsum/time:0,h:hrNow,hmed:hrT>0?hrSum/hrT:0,c:noCad()?null:cadNow(),gr:gradeAt(dist),ftp:FTP,tgt:RL.mode==='erg'?(wkOn()?(wkTgt()||{}).w:RL.target):0,
-  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev||PM2.dev)+(PM.dev&&PM2.dev?' (due lati)':''),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev||CM.alt),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
+  corre:running&&!avIntro,finita:!$('fin').hidden&&time>0,vero:realLive(),recW,vista:VISTA,fonte:PERC?PERC.fonte:'demo',google:!!gPano,erg:RL.mode==='erg',boost:AS.b,boostP:AS.bp,ebike:AS.eb,ebKm:AS.km,ebDa,fotoS:NERI.fotoS||0,fotoNo:NERI.senzaS||0,fotoErr:NERI.senzaRisposta||0,marce:MRC.on,av:avWho(),sen:{rl:nomeS(RL.dev),pm:nomeS(PM.dev||PM2.dev)+(PM.dev&&PM2.dev?' (due lati)':''),cs:nomeS(CS.dev),hr:nomeS(hrDev),cm:nomeS(CM.dev||CM.alt),cv:CM.dev&&CM.ver||''},core:!coreDev?0:hrNow>0&&performance.now()-hrLast<15000?2:coreT!=null?1:0,salvata:saved||inviata,icu:!!savedI,voci:leggiJ('cicloapp.voci',{}).modo!=='no',liv:d3Livello(),errori:Object.values(GUAI).reduce((a,g)=>a+g.n,0)});
 window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo:!running,LEN,SEGS,CLIMBS,segRes,WK,wk:wkOn(),tgt:wkOn()?wkTgt():null,log,rideDist,wmed:time>0?wsum/time:0,hmed:hrT>0?hrSum/hrT:0});
 }
 </script>
@@ -3029,7 +3038,7 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   if(!/[?&]percorso=1/.test(location.search)||!window.CicloArch)return go(null);
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
-<script src="cicloapp-aiuto.js?v=2026-12-31-1250"></script>
-<script src="cicloapp-diretta.js?v=2026-12-29-1700"></script>
+<script src="cicloapp-aiuto.js?v=2027-01-01-0730"></script>
+<script src="cicloapp-diretta.js?v=2027-01-01-0730"></script>
 </body>
 </html>

@@ -121,5 +121,5 @@
     if (!db || !uid || !conn) return; Q.forEach(function(q){ if (q.v || q.p || !(q.ok || Date.now() - q.t > 20000)) return; if (q.no && Date.now() - q.no < 60000) return; q.p = 1; var o = { u: uid, t: q.t, la: q.la, lo: q.lo, km: q.km, hd: q.hd, c: q.c, vi: q.vi, b: q.b }; if (q.n) o.n = q.n; if (q.si) o.si = q.si; if (q.pr) o.pr = q.pr; var rf = q.k ? db.ref('segn/' + q.k) : db.ref('segn').push();
       rf.set(o).then(function(){ q.k = rf.key; q.v = 1; q.p = 0; segScrivi(); }).catch(function(){ q.p = 0; q.no = Date.now(); }); }); }
   var g = 0, tic = setInterval(function(){ try { if (!monta()) return; g++; if (g === 8) collega(); conta(); manda(); segManda(); if (g % 30 === 10 || (fineT && g % 5 === 0)) stat(); } catch(e){ if (!tic.e) { tic.e = 1; log('Diretta: ' + e.message); } } }, 1000);
-  window.CicloDiretta = { stato: function(){ return { on: on, conn: conn, uid: uid ? uid.slice(0, 4) + '…' : null, partita: partita, codice: cod.slice(0, 4) + '…' }; } };
+  window.CicloDiretta = { subito: stat, stato: function(){ return { on: on, conn: conn, uid: uid ? uid.slice(0, 4) + '…' : null, partita: partita, codice: cod.slice(0, 4) + '…' }; } };
 })();
