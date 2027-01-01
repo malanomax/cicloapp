@@ -1704,7 +1704,7 @@ let gJob = null;
           return; }
         // campagna: chiazze di fiori nel bordo erboso
         const patch = RY[i] + e0 > 2100 || nearSea(RX[i], RZ[i]) ? 1 : hsh(Math.floor(RD[i] / 25) * 2 + (sd > 0 ? 1 : 0) + 0.3); if (patch < 0.45) { const nf = 2 + Math.floor(hsh(i * 1.7 + sd) * 4);
-          for (let u = 0; u < nf; u++) { const off = w + 0.5 + hsh(i * 5 + u * 3 + sd) * 3, p = P(off, hsh(i * 7 + u) * 3 - 1.5); if (offRoad(p[0], p[1], 0.3) && !onSide(p[0], p[1], 0.3) && nearBuilding(p[0], p[1], 4) > 1.5) flowers.push([p[0], stripY(i, off, p[0], p[1]), p[1], hsh(i * 11 + u), FCOL[Math.floor(patch * 100 + u) % FCOL.length]]); } }
+          for (let u = 0; u < nf; u++) { const off = w + 0.5 + hsh(i * 5 + u * 3 + sd) * 3, p = P(off, hsh(i * 7 + u) * 3 - 1.5); if (offRoad(p[0], p[1], 0.3) && !onSide(p[0], p[1], 0.3) && nearBuilding(p[0], p[1], 4) > 1.5 && !mcVarco(p[0], p[1])) flowers.push([p[0], stripY(i, off, p[0], p[1]), p[1], hsh(i * 11 + u), FCOL[Math.floor(patch * 100 + u) % FCOL.length]]); } }
         // qualche tifoso anche in salita (pendenza > 5%)
         if (i > 3 && (RY[i] - RY[i - 3]) / 9 > 0.05 && hsh(i * 3.3 + sd * 1.1) < 0.025) { const off = w + 1.4, p = P(off); if (free(p[0], p[1], 0.8)) people.push({ x: p[0], y: stripY(i, off, p[0], p[1]), z: p[1], a: face, wave: 0.7 }); }
       }); });
@@ -1736,10 +1736,10 @@ let gJob = null;
   // Qui: quali servono al giro, quando costruirli (uno alla volta, solo da vicino), quota, lato della strada, compagni di strada. Se il file non arriva il 3D va avanti senza.
   const MC = { L: [], V: [], C: [], t: 0, ms: 0, n: 0 }; C3.monumenti = MC;
   async function mcInit() { try {
-      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2027-01-01-1300'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
+      if (!window.MonumentiCime) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'cicloapp-monumenti.js?v=2027-01-01-1400'; s.onload = ok; s.onerror = () => ko(new Error('file non arrivato')); setTimeout(() => ko(new Error('troppo lento')), 5000); document.head.appendChild(s); });
       const K = window.MonumentiCime; if (!K) return; K.avvia(T); const N = RX.length, vic = (x, z) => { let b = 1e18, k = 0; for (let i = 0; i < N; i++) { const q = (RX[i] - x) ** 2 + (RZ[i] - z) ** 2; if (q < b) { b = q; k = i; } } return [Math.sqrt(b), k]; };
       for (const o of K.LISTA) { let x = X(o.lo), z = Z(o.la); if (Math.abs(x - RX[0]) > 80000 || Math.abs(z - RZ[0]) > 80000) continue; const [d, i] = vic(x, z); if (d > Math.min(o.far * 0.6, 1800)) continue;
-        const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if (o.filo && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
+        const m = Object.assign({}, o, { x, z, i, d, y: null, grp: null, fermo: 0 }); if (o.picc) mcLato(m, 0); MC.L.push(m); if (o.vista) MC.V.push(m); if ((o.filo || o.varco) && chunks.size) { for (const k of [...chunks.keys()]) { const c = chunks.get(k), [a, b] = k.split(',').map(Number); if (c && !c.pending && Math.abs((a + 0.5) * CH - x) < CH && Math.abs((b + 0.5) * CH - z) < CH) dropChunk(k); } plan(true); } }
       for (const c of K.COMPAGNI) { const [d, i] = vic(X(c.lo), Z(c.la)), a = Math.max(0, i - Math.round(c.da / 3)); if (d > 60 || i - a < 100 || RY[i] - RY[a] < 25) continue; MC.C.push({ k: c.k, a, b: i, g: null, p: 0 }); }
       if (NV.ca.length) segSoon(); if (MC.L.length) log('3D: monumenti del giro: ' + MC.L.map(m => m.n || m.o.t[0]).join(', ')); } catch (e) { log('3D: monumenti saltati (' + e.message + ')'); } }
   // 01/01/2027 (Max: la chiesetta di Virle mancava, «maneggi generalizzati»): la mappa a volte ha solo il PUNTO, senza la forma della casa. Chiesa = cappella piccola; maneggio = campo, recinto, cavalli.
