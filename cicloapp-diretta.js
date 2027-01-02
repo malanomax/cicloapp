@@ -69,6 +69,8 @@
   function righe(){ var L = document.getElementById('logList'); return L ? [].map.call(L.children, function(d){ return d.textContent; }) : []; }
   var inizio = new Date().toISOString(), FP = [0, 0, 0];
   function errori(){ var o = []; try { (window.cicloRegistro ? window.cicloRegistro() : []).forEach(function(q){ if (q[0] >= inizio && q[1] !== 'stato') { var t = pulito(q[1] === 'errore' ? q[2] : q[1] + ': ' + q[2]).slice(0, 60); if (o.indexOf(t) < 0) o.push(t); } }); } catch(e){} return o.slice(-3); }
+  // 02/01/2027: fluidità e memoria ogni 2 minuti (le ultime 14 righe), per capire cosa succede prima che si perda la scheda grafica
+  function stati(){ try { var L = (window.cicloRegistro ? window.cicloRegistro() : []).filter(function(q){ return q[0] >= inizio && q[1] === 'stato'; }).slice(-14); return L.length ? '\n--- fluidità e memoria ---\n' + L.map(function(q){ return String(q[2]).split(' · 3D ')[0].slice(0, 84); }).join('\n') : ''; } catch(e){ return ''; } }
   var riga = null, S = { erg: 0, bo: 0, eb: 0, ma: 0, gg: 0, f3: 0 }, viste = {}, ultS = '';
   function stat(){ if (!db || !uid || !conn) return; var D = dati(); if (!D) return;
     var no = noto(), xx = no ? codN : cod; if (D.time < stat.t - 5 || (stat.x && stat.x !== xx)) { riga = null; ultS = ''; S = { erg: 0, bo: 0, eb: 0, ma: 0, gg: 0, f3: 0 }; viste = {}; FP = [0, 0, 0]; } stat.t = D.time; stat.x = xx;   // giro ripetuto: riga nuova
@@ -83,10 +85,10 @@
     if (no) { te('si', idS()); te('pr', D.nome); }
     var j = JSON.stringify(o); if (j === ultS) return; ultS = j; zitto(riga.set(o));
     // il Registro parte solo se qualcosa è andato storto: ogni 5 minuti e alla fine
-    if (no && riga.key && (o.er > 0 || o.cd > 0 || o.co === 1 || o.f3 || E.length) && (D.finita || !stat.r || Date.now() - stat.r > 300000)) { stat.r = Date.now(); zitto(db.ref('reg/' + riga.key).set({ x: xx, g: stat.g, t: pulito(R.slice(0, 60).join('\n')).slice(0, 5000) })); } }
+    if (no && riga.key && (o.er > 0 || o.cd > 0 || o.co === 1 || o.f3 || E.length) && (D.finita || !stat.r || Date.now() - stat.r > 300000)) { stat.r = Date.now(); zitto(db.ref('reg/' + riga.key).set({ x: xx, g: stat.g, t: (pulito(R.slice(0, 60).join('\n')).slice(0, 3700) + stati()).slice(0, 5000) })); } }
   // 02/01/2027: nomi dei sensori visti durante il giro: se la fascia si scollega alla fine non sparisce dall'elenco del Coach
   function ricorda(D){ var n = D.sen || {}, s = S.sen || (S.sen = {}); Object.keys(n).forEach(function(k){ if (n[k]) s[k] = n[k]; }); }
-  function conta(){ var D = dati(); if (!D) return; ricorda(D); if (D.core > (S.co || 0)) S.co = D.core; if (D.corre && window.cicloFPS && !document.hidden) { var fq = window.cicloFPS().fps; FP[0]++; FP[1] += fq; if (fq < (D.liv === 'minimo' ? 14 : 25)) FP[2]++; } if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) { S.bo = 1; S.bp = num(D.boostP); } if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
+  function conta(){ var D = dati(); if (!D) return; ricorda(D); if (D.core > (S.co || 0)) S.co = D.core; if (D.corre && window.cicloFPS && !document.hidden) { var fq = window.cicloFPS().fps; FP[0]++; FP[1] += fq; if (fq < (D.liv === 'minimo' || window.cicloFPS().piano ? 14 : 25)) FP[2]++; } if (D.corre) { viste[D.vista] = (viste[D.vista] || 0) + 1; if (D.erg) S.erg = 1; if (D.boost) { S.bo = 1; S.bp = num(D.boostP); } if (D.ebike) S.eb = 1; if (D.marce) S.ma = 1; }
     if (conta.v === '3d' && D.vista === 'sat' && D.corre) S.f3 = 1; conta.v = D.vista; }
 
   // ---------- pulsanti ----------

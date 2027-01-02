@@ -12,7 +12,7 @@ document.write('<meta name="viewport" content="width=device-width,initial-scale=
 <script>
 // Aggiornamento automatico: GitHub Pages fa tenere ai browser la pagina vecchia fino a 10 minuti.
 // All'apertura riscarico la pagina dal server; se la versione è cambiata, ricarico una volta.
-var CICLOAPP_BUILD='2027-01-02-0800-v191';
+var CICLOAPP_BUILD='2027-01-02-1200-v192';
 // NOME E LOGO: si cambiano solo qui (il titolo della scheda, il logo in alto, il nome dell'attività e la descrizione su Strava)
 var MARCHIO={app:'RULLIN',casa:'MALANOMAX',logo:'immagini/rullin-logo.svg',logoNome:'RULLIN'};
 /* 21/12/2026: per guardare i pixel dei riquadri Google prima di mostrarli */(function(){try{var g0=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)&&o&&o.failIfMajorPerformanceCaveat===true&&!('powerPreference' in o)&&!o.preserveDrawingBuffer)o=Object.assign({},o,{preserveDrawingBuffer:true});return g0.call(this,t,o);};}catch(e){}})();
@@ -1641,7 +1641,15 @@ function creaAvatar(avc,pronto){
   const sun=new T.DirectionalLight(0xfff4e6,1.15);sun.position.set(-2,4,3);sc.add(sun);
   const rim=new T.DirectionalLight(0xbfd8ff,0.85);rim.position.set(2.5,2.2,-4);sc.add(rim);
   const fill=new T.DirectionalLight(0xffffff,0.25);fill.position.set(3,1,2);sc.add(fill);
-  function resize(){const r=avc.getBoundingClientRect();if(!r.width)return;rd.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+  let misU='',RIT=null,ritDa=0;
+  function resize(){if(RIT)return;const r=avc.getBoundingClientRect();if(!r.width)return;const k=r.width+'x'+r.height+'x'+pr;if(k===misU)return;misU=k;rd.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+  // 02/01/2027 (papà, foto perse): in Foto e Satellite, sui PC lenti, il ciclista si disegna solo nel suo riquadro e non su tutto lo schermo. Con portali o altri ciclisti vicini si torna a schermo intero
+  function ritVia(){if(!RIT)return;RIT=null;misU='';avc.style.cssText=avc.style.cssText.replace(/(left|top|right|bottom|width|height|inset):[^;]*;?/g,'');resize();}
+  function ritaglio(dt){const F=avc.parentNode,si=FPS.rit&&!V3D&&!PREP.on&&running&&avP<=0&&F&&Math.abs(root.position.x-AVLAT)<0.03&&!sc.children.some(o=>o!==root&&o.isGroup&&o.visible);
+    if(RIT&&(!si||F.clientWidth!==RIT.W||F.clientHeight!==RIT.H||Math.abs(root.position.x-RIT.rx)>0.05))ritVia();if(!si){ritDa=0;return;}if(RIT||(ritDa+=dt)<1)return;
+    const W=F.clientWidth,H=F.clientHeight,q=new T.Vector3();let a=9,b=-9,c=9,d=-9;for(const x of[-0.8,0.8])for(const y of[-0.15,2.15])for(const z of[-1.2,1.2]){q.set(root.position.x+x,root.position.y+y,root.position.z+z).project(cam);a=Math.min(a,q.x);b=Math.max(b,q.x);c=Math.min(c,q.y);d=Math.max(d,q.y);}
+    const x0=Math.max(0,Math.floor((a+1)/2*W)),x1=Math.min(W,Math.ceil((b+1)/2*W)),y0=Math.max(0,Math.floor((1-d)/2*H)),y1=Math.min(H,Math.ceil((1-c)/2*H));if(x1-x0<20||y1-y0<20||(x1-x0)*(y1-y0)>W*H*0.6)return;
+    RIT={W,H,x:x0,y:y0,w:x1-x0,h:y1-y0,rx:root.position.x};Object.assign(avc.style,{left:x0+'px',top:y0+'px',right:'auto',bottom:'auto',width:RIT.w+'px',height:RIT.h+'px'});rd.setSize(RIT.w,RIT.h,false);if(!ritaglio.l){ritaglio.l=1;log('🖥 PC lento: disegno il ciclista solo nel suo riquadro ('+Math.round(RIT.w*RIT.h/W/H*100)+'% dello schermo)');}}
   const ro=new ResizeObserver(resize);ro.observe(avc);
   const M=(c,r=0.55,m=0.05)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const mTyre=M(0x161616,0.85),mRim=M(0xb8bfbc,0.3,0.8);
@@ -1870,10 +1878,10 @@ function creaAvatar(avc,pronto){
   let crank=0,wa=0,roll=0,bob=0,prevH=null,yaw=Math.PI,idle=0,fpsT=0,fpsN=0;
   const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
   let camP=null,rulloP=null;
-  const tick=(dt)=>{
+  const tick=(dt)=>{if(RIT&&(PREP.on||!avOn||V3D))ritVia();
     if(!avOn&&!PREP.on){rd.clear();$('tag').hidden=true;avIntro=0;avP=0;AVGP=null;return;}$('tag').hidden=PREP.on;camLargo();
     // qualità automatica: se il PC fatica (meno di ~45 fotogrammi al secondo) abbasso la risoluzione dell'avatar
-    fpsT+=dt;fpsN++;if(fpsT>2){const fps=fpsN/fpsT;fpsT=0;fpsN=0;if(fps<45&&pr>0.75){pr=Math.max(0.75,pr-0.25);rd.setPixelRatio(pr);resize();log('Avatar: risoluzione ridotta ('+pr+'x) per tenere fluida la pedalata');}}
+    fpsT+=dt;fpsN++;if(fpsT>2){const fps=fpsN/fpsT;fpsT=0;fpsN=0;if(fps<45&&pr>0.75){pr=Math.max(0.75,pr-0.25);ritVia();rd.setPixelRatio(pr);resize();log('Avatar: risoluzione ridotta ('+pr+'x) per tenere fluida la pedalata');}}
     // fermo ↔ pedala: avP = 0 in sella da dietro, 0,8 di lato in sella, 1,5 di lato col piede a terra.
     // Fermo (all'inizio, in pausa, a fine uscita): si gira di lato e mette giù il piede. Pedala: toglie il piede, si gira, parte.
     if(running){avP=Math.max(0,avP-dt);}else{avP=Math.min(1.5,avP+dt);
@@ -1909,8 +1917,8 @@ function creaAvatar(avc,pronto){
 }
     gateTick();
     if(PREP.on){if(!camP)camP=new T.PerspectiveCamera(26,1,0.1,50);const a=avc.clientWidth/Math.max(1,avc.clientHeight);camP.aspect=a;camP.fov=2*Math.atan(Math.max(1.04,1.16/a)/5)*180/Math.PI;camP.position.set(0.42,1.05,5);camP.lookAt(0.10,0.84,0);camP.updateProjectionMatrix();rd.render(sc,camP);if(rulloP)rulloP.gira(dt,PREP.cad);{const q=(x,y,z)=>{const v=new T.Vector3(x,y,z);lean.localToWorld(v);v.project(camP);return[(v.x+1)/2,(1-v.y)/2];},R=M2&&M2.asseD||AX.r,ho=FIT.hip,so=FIT.sho;PREP.pos={Rl:q(.1,R.y-.13,R.z+.07),Hr:q(.2,(ho.y+so.y*2)/3-.03,(ho.z+so.z*2)/3),Pm:q(.15,.32+FIT.CR*Math.sin(crank+Math.PI),FIT.CR*Math.cos(crank+Math.PI)),Cm:q(.1,FIT.hand.y+.03,FIT.hand.z)};}return;}
-    rd.render(sc,cam);
-    const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=avc.getBoundingClientRect();
+    ritaglio(dt);if(RIT){cam.setViewOffset(RIT.W,RIT.H,RIT.x,RIT.y,RIT.w,RIT.h);rd.render(sc,cam);cam.clearViewOffset();}else rd.render(sc,cam);
+    const hp=helm.getWorldPosition(new T.Vector3());hp.y+=0.32;hp.project(cam);const tg=$('tag'),cr=(RIT?avc.parentNode:avc).getBoundingClientRect();
     {const gp=shadow.getWorldPosition(new T.Vector3());gp.project(cam);const nx=cr.left+(gp.x+1)/2*cr.width,ny=cr.top+(1-gp.y)/2*cr.height,k=AVGP&&performance.now()-AVGP.t<500?Math.min(1,dt*3):1; // smussato: il dondolio dell'avatar non fa tremare la mappa
      AVGP={x:AVGP&&k<1?AVGP.x+(nx-AVGP.x)*k:nx,y:AVGP&&k<1?AVGP.y+(ny-AVGP.y)*k:ny,t:performance.now()};} // punto a terra sotto la bici (per la vista satellite)
     tg.style.transform=`translate(${((hp.x+1)/2*cr.width).toFixed(1)}px,${((1-hp.y)/2*cr.height).toFixed(1)}px) translate(-50%,calc(-100% + ${brkPos(tg,cr,(1-hp.y)/2*cr.height).toFixed(1)}px))`;
@@ -2014,7 +2022,7 @@ async function connectHR(pre){const auto=!!(pre&&pre.gatt);
     if(!hasHR&&!coreDev){if(!auto&&!d.__hr){try{d.gatt.disconnect();}catch(e){}wkMsg('«'+esc(d.name||'Questo sensore')+'» non manda né battito né temperatura.<br>Premi di nuovo e scegli la fascia o il CORE.',9000);}throw new Error('questo sensore non manda il battito');}
     hrDev=d;hrDa=performance.now();hrAvv=0;log('Fascia cardio collegata: '+(d.name||'senza nome'));batAttach(d,'hr');$('hrBtn').textContent='Fascia: '+(d.name||'collegata');SM.save('hr',d);HRRC=0;
     if(!d.__hr){d.__hr=1;d.addEventListener('gattserverdisconnected',async()=>{hrDev=null;hrNow=0;coreDev=false;coreT=null;batOff('hr');$('hrBtn').textContent='Collega fascia cardio';$('hrInfo').textContent=hrInfoTxt();
-      if(HRMAN){log('Fascia cardio scollegata');SM.forget('hr');return;}
+      if(HRMAN){log('Fascia cardio scollegata');if(!MUTO.on)SM.forget('hr');return;}
       log('Fascia cardio: collegamento perso, riprovo…');while(!hrDev&&!HRMAN&&HRRC<5){HRRC++;await new Promise(r=>setTimeout(r,1500*HRRC));if(hrDev||HRMAN)return;try{await connectHR(d);if(hrDev)return;}catch(e){}}
       if(!hrDev&&!HRMAN){log('Fascia cardio: non riesco a ricollegarmi, la cerco ancora');SM.auto('hr',d);}});}
     $('hrInfo').textContent=hrInfoTxt();
@@ -2254,7 +2262,7 @@ async function connectRullo(pre){const auto=!!(pre&&pre.gatt);if(auto&&RL.dev)re
     if(e.name!=='NotFoundError'){log('🚴 Rullo: '+e.message);if(e.notTrainer){try{RL.dev&&RL.dev.gatt.disconnect();}catch(x){}RL.man=true;RL.dev=null;alert('Questo non è un rullo.\n\n'+e.message+'.\n\nPremi di nuovo «Rullo» e scegli il nome del tuo rullo dall’elenco (per esempio «Zwift Hub», «KICKR», «D100»).');}else alert('Rullo non collegato: '+e.message+'\n\nControlla che Zwift, Rouvy e l’app Wahoo siano chiusi e che il rullo sia acceso.');}
     if(RL.dev&&!RL.dev.gatt.connected){RL.dev=null;}rlUi();}}
 async function rlLost(){batOff('rl');RL.live=false;RL.ctrl=null;RL.ok=false;RL.busy=false;RL.q=[];
-  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man)SM.forget('rl');const m=RL.man;RL.dev=null;rlUi();m?toltoAMano('Hai scollegato il rullo'):setW(200);return;}
+  if(RL.man||!RL.dev){log('🚴 Rullo scollegato');if(RL.man&&!MUTO.on)SM.forget('rl');const m=RL.man;RL.dev=null;rlUi();m?toltoAMano('Hai scollegato il rullo'):setW(200);return;}
   rlUi();log('🚴 Rullo: collegamento perso, riprovo…');
   while(RL.dev&&!RL.man&&RL.rc<5){RL.rc++;await new Promise(r=>setTimeout(r,1500*RL.rc));
     try{await rlAttach(RL.dev);RL.rc=0;log('🚴 Rullo ricollegato');return;}catch(e){log('🚴 Rullo: tentativo '+RL.rc+' non riuscito ('+e.message+')');}}
@@ -2334,7 +2342,7 @@ async function connectSens(kind,pre){const S=SK(kind),nm=SNM(kind),auto=!!(pre&&
     if(e.name!=='NotFoundError'){log('🔌 '+nm+': '+e.message);alert(nm+' non collegato: '+e.message+'\n\nControlla che sia sveglio (fai girare i pedali) e che nessun’altra app lo stia usando.');}
     if(S.dev&&!S.dev.gatt.connected)S.dev=null;rlUi();}}
 async function sensLost(kind){const S=SK(kind),nm=SNM(kind);if(isPm(kind))S.last=0;S.w=0;S.cad=0;batOff(kind);
-  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man)SM.forget(kind);const m=S.man;S.dev=null;rlUi();if(!realLive())m&&isPm(kind)?toltoAMano('Hai scollegato i pedali'):setW(200);return;}
+  if(S.man||!S.dev){log('🔌 '+nm+' scollegato');if(S.man&&!MUTO.on)SM.forget(kind);const m=S.man;S.dev=null;rlUi();if(!realLive())m&&isPm(kind)?toltoAMano('Hai scollegato i pedali'):setW(200);return;}
   log('🔌 '+nm+': collegamento perso, riprovo…'+(isPm(kind)&&fresh(RL)?' Intanto uso i watt del rullo.':''));rlUi();
   while(S.dev&&!S.man&&S.rc<5){S.rc++;await new Promise(r=>setTimeout(r,1500*S.rc));
     try{await sensAttach(kind);S.rc=0;log('🔌 '+nm+' ricollegato');return;}catch(e){log('🔌 '+nm+': tentativo '+S.rc+' non riuscito ('+e.message+')');}}
@@ -2514,7 +2522,26 @@ function rlUi(){const b=$('rlBtn');if(!b)return;const c=!!RL.dev;
   else{ws.min=50;ws.max=600;ws.step=5;ws.disabled=false;ws.title='Potenza simulata';ws.value=Math.round(watt);$('wv').textContent=Math.round(watt)+' W';}
   ergUi();}
 function rlSave(){try{localStorage.setItem('rulli.diff',RL.diff);localStorage.setItem('rulli.rullo',RL.prof);localStorage.setItem('rulli.erg',RL.target);}catch(e){}RL.sent=null;RL.sentT=0;rlUi();}
-setInterval(()=>{const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}for(const S of[PM,PM2])if(S.dev&&now-S.last>4000){S.w=0;S.cad=0;}latiTick();
+// 02/01/2027 (Max, 9:42: rullo, pedali e CORE muti tutti insieme, Chrome non avvisa): i sensori risultano collegati ma non arriva più niente mentre si stava spingendo.
+// Dopo circa 10 secondi: pausa; 5 secondi dopo li stacco e riattacco; se dopo altri 30 non tornano c'è il pulsante per riaprire RULLIN senza perdere la pedalata.
+const MUTO={on:false,n:0,w:0,t:0,rip:false};
+function mutoTick(){const now=performance.now();if(MUTO.on){
+    if(realLive()){mutoFine();wkMsg('<b>I sensori sono tornati.</b> '+(AUTO?'Pedala e si riparte.':'Premi <b>Pedala</b>.'),8000);log('🔌 I sensori mandano di nuovo i dati');return;}
+    if(!$('fin').hidden){mutoFine();return;}
+    if(!MUTO.rip&&now-MUTO.t>5000){MUTO.rip=true;log('🔌 Sensori fermi: li stacco e li ricollego');const L=[RL,PM,PM2,CS].filter(S=>S.dev&&!S.man).map(S=>S.dev);if(hrDev&&now-hrLast>5000)L.push(hrDev);L.forEach(d=>{try{d.gatt.disconnect();}catch(e){}});}
+    if(now-MUTO.t>35000&&!$('mutoP'))mutoPannello();return;}
+  const w=srcW();if(w!==null){MUTO.n=0;MUTO.w=w;return;}
+  if(!running||avIntro||recW<30||!RL.dev||!RL.live||RL.man||MUTO.w<20||fresh(CS)){MUTO.n=0;return;}
+  if(++MUTO.n<6)return;MUTO.n=0;MUTO.on=true;MUTO.rip=false;MUTO.t=now;watt=0;$('play').click();AU.armed=true;AU.on=0;
+  REG('sensori','muti tutti insieme · km '+(dist/1000).toFixed(2)+' · '+fmtT(time));log('🔌 Dai sensori non arriva più niente, ma risultano collegati: pausa');
+  wkMsg('<b>I sensori non mandano più i dati.</b><br>Pedalata in pausa, non perdi niente. Li ricollego io, aspetta un momento.',30000);rlUi();}
+function mutoFine(){MUTO.on=false;MUTO.n=0;MUTO.w=0;const b=$('mutoP');if(b)b.remove();}
+function mutoPannello(){const b=document.createElement('div');b.id='mutoP';b.setAttribute('role','alertdialog');
+  b.style.cssText='position:fixed;z-index:9000;left:50%;top:104px;transform:translateX(-50%);width:min(460px,calc(100vw - 32px));box-sizing:border-box;padding:18px;border-radius:12px;background:#16191c;color:#fff;border:1px solid #3a4046;border-left:5px solid #ffc400;box-shadow:0 12px 40px rgba(0,0,0,.6);font:600 16px/1.4 Muli,sans-serif';
+  b.innerHTML='<div style="font-size:19px;font-weight:800">Il Bluetooth del computer si è bloccato</div><div style="margin:8px 0 14px">Premi <b>Riapri RULLIN</b>: la pedalata riprende da qui, non perdi niente. Poi ricollega i sensori.</div><div style="display:flex;gap:10px"><button id="mutoSi" style="flex:1;padding:12px;border:0;border-radius:8px;background:#ff3d14;color:#fff;font:800 16px Muli,sans-serif;cursor:pointer">Riapri RULLIN</button><button id="mutoNo" style="padding:12px 16px;border:1px solid #5a6269;border-radius:8px;background:transparent;color:#fff;font:700 15px Muli,sans-serif;cursor:pointer">Aspetto</button></div>';
+  document.body.appendChild(b);$('mutoNo').onclick=()=>{b.hidden=true;b.style.display='none';};
+  $('mutoSi').onclick=async()=>{$('mutoSi').disabled=true;try{await alSicuro();if(recT0)sessionStorage.setItem('cicloapp.recupera',JSON.stringify({id:recT0.toISOString(),t:Date.now()}));}catch(e){}location.reload();};}
+setInterval(()=>{try{mutoTick();}catch(e){}const now=performance.now();if(RL.dev&&RL.live&&now-RL.last>4000){RL.w=0;RL.cad=0;}for(const S of[PM,PM2])if(S.dev&&now-S.last>4000){S.w=0;S.cad=0;}latiTick();
   if(RL.dev||PM.dev||PM2.dev||CS.dev){if(srcW()===null&&(RL.dev||PM.dev||PM2.dev))watt=0;else applyW();rlUi();}},1000);
 window.cicloRullo=()=>({cadenza_vera:cadReal(),senza_cadenza:noCad(),cadenza_avatar:cadNow(),registrate:rec.slice(-3).map(r=>r.c),lati:{modo:LATI.modo,totale:pmTot(),primo:PM.w,altro:PM2.dev?PM2.w:null,manca:pmManca()},misuratore:PM.dev?{nome:PM.name,live:fresh(PM),watt:PM.w,cadenza:PM.hasCad?PM.cad:null}:null,sensore_cad:CS.dev?{nome:CS.name,live:fresh(CS),cadenza:CS.cad}:null,watt_da:SRC.w,cadenza_da:SRC.c,cadenza_usata:srcC(),nome:RL.name,dati:RL.kind,comandi:RL.cmode||'nessuno',live:rlLive(),watt:RL.w,cadenza:RL.cad,kmh_rullo:RL.kmh,
   modalita:RL.mode,erg:RL.target,difficolta:RL.diff,profilo:rlProf().n,inviata:RL.sent,pacchetti:RL.stats.pk,comandi_ok:RL.stats.cmd,errori:RL.stats.err,app_watt:Math.round(watt),app_kmh:+(v*3.6).toFixed(1),app_cadenza:cadNow(),metri:Math.round(dist),in_corsa:running});
@@ -2621,12 +2648,14 @@ function drawRaceBands(){const svg=$('elev');if(!svg||!svg._x)return;const o=svg
   svg.insertAdjacentHTML('beforeend',`<g id="rbG">${g}</g>`);}
 // 18/12/2026: misuro i fotogrammi al secondo; se il PC fatica (sotto 30 per 5 s) passo alle foto leggere, se torna sopra 45 per 20 s riprendo quelle grandi
 let FQ=leggi('rulli.fotoq');if(!['auto','big','small'].includes(FQ))FQ='auto';
-const FPS={ema:60,lento:false,t:0};const FQN={auto:'automatiche',big:'sempre grandi',small:'sempre leggere'};
+const FPS={ema:60,lento:false,t:0,rit:false,piano:false,s:0,n:0};const FQN={auto:'automatiche',big:'sempre grandi',small:'sempre leggere'};
 function fpsTick(dt){if(!dt||document.hidden)return;FPS.ema+=(1/Math.max(dt,0.004)-FPS.ema)*0.05;const now=performance.now();
+  // 02/01/2027: in Foto e Satellite, se in pedalata il PC resta lento anche col ciclista ritagliato (media sotto 28 per un minuto), ci si ferma a 20 al secondo: la scheda grafica respira
+  if(running&&time>20&&!V3D){if(FPS.lento)FPS.rit=true;if(!FPS.piano){FPS.s+=dt;FPS.n++;if(FPS.s>=60){const m=FPS.n/FPS.s;FPS.s=FPS.n=0;if(FPS.rit&&m<28){FPS.piano=true;log('🖥 PC lento ('+Math.round(m)+' fotogrammi al secondo): mi fermo a 20 per non sforzare la grafica');}}}}
   if(!FPS.lento){if(FPS.ema<30){if(!FPS.t)FPS.t=now;else if(now-FPS.t>5000){FPS.lento=true;FPS.t=0;log('🖥 Il PC fatica ('+Math.round(FPS.ema)+' fotogrammi al secondo): uso le foto leggere');}}else FPS.t=0;}
   else{if(FPS.ema>45){if(!FPS.t)FPS.t=now;else if(now-FPS.t>20000){FPS.lento=false;FPS.t=0;log('🖥 Il PC va bene ('+Math.round(FPS.ema)+' fps): torno alle foto grandi');}}else FPS.t=0;}}
 const fotoLeggere=()=>FQ==='small'||(FQ==='auto'&&FPS.lento);
-window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere()});
+window.cicloFPS=()=>({fps:Math.round(FPS.ema),pc_lento:FPS.lento,foto:FQN[FQ],leggere_ora:fotoLeggere(),ritaglio:FPS.rit,piano:FPS.piano&&!V3D});
 // 25/12/2026 (Lecce): sui PC lenti, sotto 10 fotogrammi al secondo, il tempo rallentava e i blocchi dell'allenamento si allungavano.
 // Ora si recupera tutto il tempo vero, a passetti di 0,1 s (al massimo 5 s per volta, così una scheda nascosta resta in pausa).
 // 25/12/2026 (blocco di Max dopo 1:04:59 in 3D): prima il fotogramma successivo si chiedeva solo alla fine, senza protezione: un errore solo fermava tutto.
@@ -2640,7 +2669,7 @@ function motore(t){const vero=last?Math.max(0,(t-last)/1000):0,dt=Math.min(0.1,v
   if(running&&!avIntro&&!holdTick()){for(let r=Math.min(5,vero);r>1e-6&&running;r-=0.1){const h=Math.min(0.1,r);prot('pedalata',()=>step(h));prot('allenamento',()=>wkTick(h));prot('registrazione',recTick);prot('segmenti',segTick);}}
   if((wakeSync.n=(wakeSync.n||0)+1)%60===0)wakeSync();else if(!running&&holdSince){holdSince=0;$('buf').hidden=true;}
   prot('rullo',rlTick);return[vero,dt];}
-function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const mi=minOn();if(mi&&t-(ULT.m||0)<45&&t>=(ULT.m||0))return;ULT.m=t;const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
+function loop(t){requestAnimationFrame(loop);ULT.f=performance.now();const mi=minOn();if((mi||FPS.piano&&!V3D&&running)&&t-(ULT.m||0)<45&&t>=(ULT.m||0))return;ULT.m=t;const[vero,dt]=motore(t);fpsTick(dt);prot('pc lento',()=>lentoTick(vero));
   prot('vista',render);if(window.CicloInsieme)prot('insieme',()=>CicloInsieme.tick(dt));if((V3D||G3D)&&window.Ciclo3D&&Ciclo3D.ready)prot('3D',()=>Ciclo3D.tick(dist,hs==null?headAt(dist):hs,V3D||W3OP>0.01));
   if(!mi||t-(ULT.u||0)>190||t<ULT.u){ULT.u=t;prot('cruscotto',ui);}prot('gara',raceUi);prot('allenamento a schermo',wkUi);prot('avatar',()=>avTick(dt));}
 // dal 3D alla mappa senza fermare la pedalata; la scelta dell'atleta non si cambia: la prossima volta si riapre in 3D
@@ -2648,10 +2677,14 @@ function via3D(perche){if(performance.now()-ULT.d3<3000&&ULT.d3)return;const era
   log('🖥 3D fermato ('+perche+'): passo al satellite');if(era)VISTA='sat';BUCHI='sat';if(perche!=='fermo')M3D='ko';avviaVista(true);
   wkMsg('Il 3D si è bloccato.<br>Ti ho messo la <b>mappa</b>. Tu continua a pedalare.',9000);}
 // 31/12/2026 (papà, km 8,7 in Foto): persa la scheda grafica si fermano anche i riquadri di Google e la foto restava lì. Ora si passa da soli al Satellite, che non la usa.
-let GMORTA=false; // i riquadri Google vanno rifatti se si torna alle Foto
-function graficaPersa(){if(VISTA!=='foto'||!gPano)return false;GMORTA=true;ULT.d3=performance.now();REG('foto','grafica persa: passo al satellite · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
+const TORNA={da:0,ok:0,n:0,no:false};let GMORTA=false; // i riquadri Google vanno rifatti se si torna alle Foto
+function graficaPersa(){if(VISTA!=='foto'||!gPano)return false;GMORTA=true;TORNA.da=performance.now();TORNA.ok=0;TORNA.no=TORNA.n>0;ULT.d3=performance.now();REG('foto','grafica persa: passo al satellite · km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());
   log('🖥 Scheda grafica persa: le foto non vanno più, passo al satellite');VISTA='sat';BUCHI='sat';avviaVista(true);
-  wkMsg('La grafica del computer si è bloccata.<br>Ti ho messo il <b>Satellite</b>. Tu continua a pedalare.',9000);return true;}
+  wkMsg('La grafica del computer si è bloccata.<br>Ti ho messo il <b>Satellite</b>. Tu continua a pedalare.'+(TORNA.no?'':'<br>Le foto tornano tra poco.'),9000);return true;}
+// 02/01/2027 (papà, km 28): un minuto dopo, se la scheda grafica risponde due volte di fila, le foto tornano da sole. Una volta sola per pedalata: se si perde ancora resta il Satellite
+function graficaOK(){try{const g=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});if(!g||g.isContextLost())return false;const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return true;}catch(e){return false;}}
+setInterval(()=>{if(!GMORTA||TORNA.no||VISTA!=='sat'||document.hidden||PREP.on||!$('fin').hidden||performance.now()-TORNA.da<60000)return;
+  if(!graficaOK()){TORNA.ok=0;return;}if(++TORNA.ok<2)return;TORNA.n++;TORNA.ok=0;VISTA='foto';BUCHI='sat';REG('foto','tornate da sole · km '+(dist/1000).toFixed(2)+' · '+fmtT(time));log('🖥 La grafica è tornata: rimetto le foto');avviaVista(true);wkMsg('La grafica è tornata: ecco le <b>foto</b>.',6000);},10000);
 function rifaiFoto(){GMORTA=false;GP2=null;gPano=null;if(gList.length)try{gShow(mode==='hybrid');}catch(e){log('Foto Google non riaperte: '+e.message);}}
 $('gsv').addEventListener('webglcontextlost',()=>graficaPersa(),true);
 // guardiano: gira da solo, senza aspettare lo schermo
@@ -2668,7 +2701,7 @@ let avRif=0;function rifaiAvatar(perche){REG('avatar',perche+' · km '+(dist/100
 // 01/01/2027 (punto 66): se il browser non dà subito una grafica nuova si riprova ogni 20 secondi, 15 volte. Prima l'avatar restava nascosto fino alla ricarica
 let avRipT=0;function avRiprova(n){clearTimeout(avRipT);document.querySelectorAll('canvas.avcv').forEach(c=>{if(c.id!=='av')c.remove();});if(n>15)return;
   avRipT=setTimeout(()=>{if(document.hidden||PREP.on){avRiprova(n);return;}try{mettiAvatar();log('Avatar tornato');REG('avatar','tornato al tentativo '+n);}catch(e){avRiprova(n+1);}},20000);}
-function salute(){const m=performance.memory;let o=' · '+Math.round(FPS.ema)+' fps · vista '+VISTA+(m?' · memoria '+Math.round(m.usedJSHeapSize/1048576)+' MB':'');try{if(window.Ciclo3D&&Ciclo3D.salute)o+=' · 3D '+JSON.stringify(Ciclo3D.salute());}catch(e){}return o;}
+function salute(){const m=performance.memory;let o=' · '+Math.round(FPS.ema)+' fps · vista '+VISTA+(gPano?' · '+GT.toFixed(1)+' s a foto':'')+(m?' · memoria '+Math.round(m.usedJSHeapSize/1048576)+' MB':'');try{if(window.Ciclo3D&&Ciclo3D.salute)o+=' · 3D '+JSON.stringify(Ciclo3D.salute());}catch(e){}return o;}
 setInterval(()=>{if(running&&time>5)REG('stato','km '+(dist/1000).toFixed(2)+' · '+fmtT(time)+salute());},120000);
 window.cicloGuai=()=>JSON.parse(JSON.stringify(GUAI));
 // 25/12/2026 (Lecce, 3D su un Mac del 2015): se pedalando il 3D resta sotto 12 fotogrammi al secondo per 10 secondi si passa da soli al satellite.
@@ -2905,7 +2938,7 @@ function mSeg(id,attr,val){document.querySelectorAll('#'+id+' button').forEach(b
 function mDraw(){mSeg('mFonte','f',FONTE==='mapillary'?'mapillary':'auto');mSeg('mVista','v',VISTA);mSeg('mBuchi','b',BUCHI);mSeg('mFq','q',FQ);const k=avScelto();mSeg('mAv','a',k);mSeg('mAv2','a',k);
   $('mFotoOpt').hidden=VISTA!=='foto';if(typeof d3Ui==='function')d3Ui();}
 function mFermo(){if(running){$('avScN').textContent='Metti in pausa per cambiare: poi riparti da dove eri.';$('avScN').hidden=false;mNote('Metti in pausa per cambiare: poi riparti da dove eri.');return false;}return true;}
-document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v===VISTA||(v!=='sat'&&!mFermo()))return;if(v==='3d'&&leggi('rulli.d3lento')==='1')salva('rulli.d3voluto','1');salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
+document.querySelectorAll('#mVista button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='foto')gVia('scelte dal Menu');if(v==='sat')TORNA.no=true;if(v===VISTA||(v!=='sat'&&!mFermo()))return;if(v==='3d'&&leggi('rulli.d3lento')==='1')salva('rulli.d3voluto','1');salva('rulli.vista',v);VISTA=v;avviaVista(true);}));
 document.querySelectorAll('#mFonte button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.f,cur=FONTE==='mapillary'?'mapillary':'auto';if(f===cur||!mFermo())return;salva('rulli.fonte',f);FONTE=f;avviaVista(true);}));
 document.querySelectorAll('#mBuchi button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.b;if(v===BUCHI||!mFermo())return;if(v==='3d')salva('rulli.buchiMin','1');salva('rulli.buchi',v);BUCHI=v;avviaVista(true);}));
 document.querySelectorAll('#mFq button').forEach(b=>b.addEventListener('click',()=>{const q=b.dataset.q;if(q===FQ)return;FQ=q;salva('rulli.fotoq',FQ);log('🖼 Foto '+FQN[FQ]+(FQ==='auto'?' (leggere quando vai forte o se il PC fatica)':''));
@@ -3062,6 +3095,6 @@ window.cicloDati=()=>({grande:GRANDE,dist,time,v,running:running&&!avIntro,fermo
   CicloArch.pronto.then(function(){var k=(location.search.match(/[?&]k=([^&]+)/)||[])[1];if(k){var r=(CicloArch.list||[]).find(function(x){return x.key===decodeURIComponent(k);});if(r)return r;}return CicloArch.getPercorso();}).then(go,function(){go(null);});})();
 </script>
 <script src="cicloapp-aiuto.js?v=2027-01-01-0900"></script>
-<script src="cicloapp-diretta.js?v=2027-01-02-0800"></script>
+<script src="cicloapp-diretta.js?v=2027-01-02-1200"></script>
 </body>
 </html>
